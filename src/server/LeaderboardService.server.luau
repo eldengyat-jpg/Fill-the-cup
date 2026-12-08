@@ -107,8 +107,8 @@ end
 local bg = frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1) })
 gradient(bg, Color3.fromHex("C87A3C"), Color3.fromHex("8A4A1E"))
 local panel = frame(bg, {
-	Position = UDim2.fromOffset(20, 70),
-	Size = UDim2.new(1, -40, 1, -88),
+	Position = UDim2.fromOffset(20, 76), -- starts below the banner (4..68) so the column headers never sit under it
+	Size = UDim2.new(1, -40, 1, -92),
 	BackgroundColor3 = Color3.new(1, 1, 1),
 }, UDim.new(0, 18), 5, Color3.fromHex("3A1A08"))
 gradient(panel, Color3.fromHex("5E2BA8"), Color3.fromHex("38156E"))
@@ -121,8 +121,8 @@ frame(panel, { -- divider
 -- Orange splash banner across the top edge, flanked by juice glasses.
 local banner = frame(bg, {
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 6),
-	Size = UDim2.fromOffset(420, 80),
+	Position = UDim2.new(0.5, 0, 0, 4),
+	Size = UDim2.fromOffset(420, 64),
 	BackgroundColor3 = Color3.new(1, 1, 1),
 }, PILL, 5, Color3.fromHex("5A2600"))
 gradient(banner, Color3.fromHex("FFB43A"), Color3.fromHex("FF7400"))
@@ -147,7 +147,7 @@ local HEADERS = {
 	{ "MOST WINS", Catalog.ICONS.trophy },
 	{ "BEST STREAK", "rbxassetid://127398284872844" }, -- StreakTags 5-streak flame
 }
-local COL_W, ROW_TOP, TOP_H, ROW_H, GAP = 316, 66, 36, 29, 4
+local COL_W, ROW_TOP, TOP_H, ROW_H, GAP = 316, 66, 36, 28, 4 -- 10 rows end at y 410, inside the 424 px panel
 local columns = {}
 for i, h in HEADERS do
 	local col = Instance.new("Frame")

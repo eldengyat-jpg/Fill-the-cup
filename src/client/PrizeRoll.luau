@@ -166,8 +166,8 @@ function PrizeRoll.play(gui, tier, secs)
 		table.insert(odds, ("%s %d%%"):format(p.rarity:sub(1, 1) .. p.rarity:sub(2):lower(), p.weight))
 	end
 	Style.label(panel, {
-		Position = UDim2.new(0, 0, 1, -30),
-		Size = UDim2.new(1, 0, 0, 20),
+		Position = UDim2.new(0, 0, 1, -34),
+		Size = UDim2.new(1, 0, 0, 26), -- 26 x the 0.55 small-screen scale = 14 px minimum
 		Text = "Odds: " .. table.concat(odds, " · "),
 		TextColor3 = Style.MID,
 		ZIndex = 51,

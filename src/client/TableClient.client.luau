@@ -215,7 +215,7 @@ for side = 1, 2 do
 	face.Size = UDim2.fromScale(1, 1)
 	face.ZIndex = 3
 	Style.corner(face, 22)
-	Style.stroke(face, 3.5)
+	p.edge = Style.stroke(face, 3.5) -- turns gold on the leader's plate
 	face.Parent = holder
 	p.grad = Instance.new("UIGradient")
 	p.grad.Rotation = 90
@@ -249,7 +249,7 @@ for side = 1, 2 do
 	}, { font = CARTOON, stroke = 3 })
 	local fit = Instance.new("UITextSizeConstraint")
 	fit.MaxTextSize = 32
-	fit.MinTextSize = 22
+	fit.MinTextSize = 24 -- x the 0.6 phone HUD floor = 14 px
 	fit.Parent = p.name
 	for k = 1, Config.WIN_TARGET do
 		local cup = img(holder, Catalog.ICONS.cupEmpty, {
@@ -543,6 +543,10 @@ local function setScore(score, drinks)
 		local c = Catalog.color(id)
 		p.grad.Color = ColorSequence.new(c:Lerp(Style.WHITE, 0.22), c:Lerp(Style.INK, 0.28))
 		p.icon.Image = Catalog.byId[id] and Catalog.byId[id].icon or ""
+		-- Gold edge on the leader's plate; set here, so it waits for the reveal like the cups.
+		local leads = score[side] > score[3 - side]
+		p.edge.Color = leads and GOLD or Style.INK
+		p.edge.Thickness = leads and 5 or 3.5
 		for k, cup in p.cups do
 			cup.liquid.ImageColor3 = c
 			local won = k <= score[side]
@@ -602,17 +606,13 @@ controls.Position = UDim2.new(0.5, 0, 1, -20)
 controls.Size = UDim2.new(0.9, 0, 0, 150)
 controls.Visible = false
 controls.Parent = hud
-local myPct = text(controls, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0.5, 0, 0, 40), Text = "0% FULL" }, { stroke = 3 })
-local myLeft = text(controls, {
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 40),
-	Size = UDim2.new(0.5, 0, 0, 24),
-	TextScaled = false,
-	TextSize = 20,
-	Text = "100% LEFT IN BOTTLE",
-	TextColor3 = GOLD,
-}, { font = SUB_FONT, stroke = 2.5 })
-local compactHud = false
+-- Cup readout on its own dark plate (it used to sit on the cyan table glow), tinted with your drink.
+-- Bottle left is on the scoreboard chips, so no second copy here.
+local pctPlate = Style.panel(controls, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0.44, 0, 0, 56) }, 14)
+local myPct = text(pctPlate, { Position = UDim2.fromScale(0.04, 0.1), Size = UDim2.fromScale(0.92, 0.8), Text = "0% IN CUP" }, { stroke = 3 })
+local pctFit = Instance.new("UITextSizeConstraint")
+pctFit.MaxTextSize = 44
+pctFit.Parent = myPct
 -- LOCK IN on the left, away from the pour thumb; POUR BACK sits beside POUR so the thumb rolls between them.
 local KEYS = Device.kind() == "pc" and UserInputService.KeyboardEnabled
 local pourBtn = button(controls, KEYS and "POUR · LMB" or "HOLD TO POUR", "pour", {
@@ -638,7 +638,7 @@ local lockBtn = button(controls, "LOCK IN", "go", {
 -- Ability buttons: arm before you lock, tap again to disarm. With no charges they offer the product.
 local MarketplaceService = game:GetService("MarketplaceService")
 local PERFECT_COLOR = "premium"
-local STEAL_COLOR = "danger"
+local STEAL_COLOR = "purple" -- red stays for LEAVE only
 local perfectBtn = button(controls, "PERFECT POUR", PERFECT_COLOR, {
 	Position = UDim2.new(0, 0, 0, 0),
 	Size = UDim2.new(0.22, 0, 0, 52),
@@ -720,7 +720,7 @@ end
 -- Two match layouts picked by Device.kind(): "pc" (mouse, keyboard, console pad) and "mobile" (touch
 -- first). applyLayout places the top HUD, LEAVE, the pour controls, the panels and the coach line from
 -- the profile and the match frame's size, so nothing overlaps; it reruns on every resize and when the
--- first-person pour view opens or closes. Top HUD floor 0.5 keeps its smallest text (24 px) at 12 px.
+-- first-person pour view opens or closes. Top HUD floor 0.6 keeps its smallest text (24 px) at 14 px on phones.
 local LAYOUT = {
 	pc = {
 		hudMin = 0.6, hudMax = 1.1, hudHeight = 0.22, leaveClear = 150,
@@ -728,7 +728,7 @@ local LAYOUT = {
 		ctrlW = 0.9, ctrlMaxW = 1150, btnH = 80, abilityH = 52, abilityW = 0.22, bottom = 20, bottleRow = true,
 	},
 	mobile = {
-		hudMin = 0.5, hudMax = 1, hudHeight = 0.3, leaveClear = 112,
+		hudMin = 0.6, hudMax = 1, hudHeight = 0.3, leaveClear = 112,
 		leave = Vector2.new(96, 46), edge = 6,
 		ctrlW = 0.97, ctrlMaxW = 1200, btnH = 62, abilityH = 48, abilityW = 0.27, bottom = 8, bottleRow = false,
 	},
@@ -769,7 +769,6 @@ function applyLayout()
 	-- Pour controls: a readout row (abilities left and right, % in the middle) over the button row.
 	local btnH = short and math.min(L.btnH, 64) or L.btnH
 	local bottleRow = L.bottleRow and not short
-	compactHud = not bottleRow
 	local rowH = math.max(L.abilityH, bottleRow and 64 or 40)
 	local ctrlH = rowH + btnH + 6
 	controls.Size = UDim2.fromOffset(math.min(size.X * L.ctrlW, L.ctrlMaxW), ctrlH)
@@ -777,7 +776,7 @@ function applyLayout()
 	for _, b in { pourBtn, backBtn, lockBtn } do
 		b.Size = UDim2.new(b.Size.X.Scale, 0, 0, btnH)
 	end
-	myPct.Size = UDim2.new(0.44, 0, 0, bottleRow and 40 or rowH - 4)
+	pctPlate.Size = UDim2.new(0.44, 0, 0, bottleRow and 56 or rowH - 4)
 	perfectBtn.Size = UDim2.new(L.abilityW, 0, 0, L.abilityH)
 	stealBtn.Size = UDim2.new(L.abilityW, 0, 0, L.abilityH)
 
@@ -1432,6 +1431,7 @@ local function renderMine(s, idx)
 		end
 	end
 	local opp = 3 - idx
+	myPct.TextColor3 = Catalog.color(s.drinks and s.drinks[idx] or "water"):Lerp(Style.WHITE, 0.35)
 	ribbonText.Text = ("ROUND %d"):format(math.max(1, (s.phase == "Reveal" or s.phase == "Results") and s.round - 1 or s.round))
 	ribbon.ImageColor3 = #mp > 0 and Style.WHITE or RIBBON_RED -- gold ribbon on match point
 	if s.phase ~= "Reveal" then
@@ -1600,7 +1600,6 @@ local function onTable(s)
 			locked = s.locks[idx]
 			stopPour()
 			myPct.Text = locked and (s.bottle[idx] == 0 and "BOTTLE EMPTY · AUTO-LOCKED" or "LOCKED · 0%") or "0% IN CUP"
-			myLeft.Text = ("%d%% LEFT IN BOTTLE"):format(s.bottle[idx])
 			lockBtn.Text = locked and "LOCKED" or "LOCK IN"
 			for _, b in { lockBtn, pourBtn, backBtn } do
 				Style.setDim(b, locked)
@@ -2075,8 +2074,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	-- The pour view shows these numbers on the cup and bottle; the HUD copy returns once it is gone.
 	local inView = VM.active() and not VM.exiting()
-	myPct.Visible = not inView
-	myLeft.Visible = not inView and not compactHud
+	pctPlate.Visible = not inView
 	if inView ~= pourViewHud then
 		pourViewHud = inView
 		applyLayout()
@@ -2086,7 +2084,6 @@ RunService.RenderStepped:Connect(function(dt)
 	if key and key ~= lastPreview then
 		Guide.draft(n)
 		myPct.Text = n .. "% IN CUP"
-		myLeft.Text = ("%d%% LEFT IN BOTTLE"):format(s.bottle[mySeat.idx] - n)
 		-- Live private preview on my own cup and bottle only.
 		local w = W[mySeat.id]
 		setFill(w.lanes[mySeat.idx].cupFill, n / Config.BOTTLE)

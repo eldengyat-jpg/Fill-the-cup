@@ -20,6 +20,15 @@ local C = {
 	orange = Color3.fromHex("FF8A2B"),
 	berry = Color3.fromHex("9B4DCA"),
 	water = Color3.fromHex("2FA8FF"),
+	-- Ground tones (polish plan 2026-12-08): about 20 % less saturated than the old neon grass, in three shades.
+	turf = Color3.fromRGB(104, 190, 78),
+	turfDark = Color3.fromRGB(80, 160, 62),
+	turfLight = Color3.fromRGB(134, 206, 96),
+	bush = Color3.fromRGB(58, 142, 64),
+	dirt = Color3.fromHex("8A5A35"),
+	rock = Color3.fromHex("9C8C7A"),
+	rockTint = Color3.fromRGB(255, 228, 198), -- multiplies the kit rocks' grey vertex colours toward warm sandstone
+	soil = Color3.fromHex("6B4429"),
 }
 
 local function part(props): Part
@@ -228,14 +237,66 @@ return function()
 	local island = Models.MainIsland:Clone()
 	island:PivotTo(CFrame.new())
 	island.Parent = world
-	-- Bands (x0, x1, y0, y1); the first, biggest one keeps the old name "Island".
-	for i, b in { { -92, 92, -26, 20 }, { 10, 38, -96, -92 }, { -84, 84, -92, -88 }, { -88, 88, -88, -84 }, { -92, 92, -84, -50 },
-		{ -96, 92, -50, -26 }, { -92, 96, 20, 44 }, { -92, 92, 44, 84 }, { -88, 88, 84, 88 }, { -84, 84, 88, 92 }, { -40, -12, 92, 96 } } do
-		part({ Name = i == 1 and "Island" or "IslandFloor", Size = Vector3.new(b[2] - b[1], 2, b[4] - b[3]), CFrame = CFrame.new(-(b[1] + b[2]) / 2, -1, (b[3] + b[4]) / 2), Transparency = 1, Parent = world })
+	-- Bands (x0, x1, y0, y1); the first, biggest one keeps the old name "Island". They are visible turf now (top TURF,
+	-- just over the mesh's flat pale patches at 0.12), so the ground is one calmer green the props can sit on.
+	local TURF = 0.15
+	local bands = { { -92, 92, -26, 20 }, { 10, 38, -96, -92 }, { -84, 84, -92, -88 }, { -88, 88, -88, -84 }, { -92, 92, -84, -50 },
+		{ -96, 92, -50, -26 }, { -92, 96, 20, 44 }, { -92, 92, 44, 84 }, { -88, 88, 84, 88 }, { -84, 84, 88, 92 }, { -40, -12, 92, 96 } }
+	for i, b in bands do
+		part({ Name = i == 1 and "Island" or "IslandFloor", Size = Vector3.new(b[2] - b[1], 2, b[4] - b[3]), CFrame = CFrame.new(-(b[1] + b[2]) / 2, TURF - 1, (b[3] + b[4]) / 2), Color = C.turf, CastShadow = false, Parent = world })
 	end
-	-- Raised edge blocks (x, y, w, d), z -0.7 to 1.9.
+	-- Island edge: a dirt band under a thin grass lip, then a stepped rock skirt, so the island reads thick instead of
+	-- like a sheet. Every band edge that no neighbour band covers gets a strip (Blender x/y; Roblox X = -x, Z = y).
+	local edge = Instance.new("Folder")
+	edge.Name = "IslandEdge"
+	edge.Parent = world
+	local function strip(ax, a0, a1, at, out, inset, w, y0, y1, color)
+		-- ax "x": a run along Blender x at y = at; ax "y": along Blender y at x = at. Ends grow by inset + w to close corners.
+		local len = a1 - a0 + 2 * (inset + w)
+		local off = at + out * (inset + w / 2)
+		local mid = (a0 + a1) / 2
+		local size = ax == "x" and Vector3.new(len, y1 - y0, w) or Vector3.new(w, y1 - y0, len)
+		local pos = ax == "x" and Vector3.new(-mid, (y0 + y1) / 2, off) or Vector3.new(-off, (y0 + y1) / 2, mid)
+		part({ Name = "IslandEdge", Size = size, CFrame = CFrame.new(pos), Color = color, CanQuery = false, CanTouch = false, Parent = edge })
+	end
+	local function runs(ax, a0, a1, at, out)
+		strip(ax, a0, a1, at, out, 0.2, 1, -6, 0, C.dirt)
+		strip(ax, a0, a1, at, out, 1.2, 1.4, -12, -3, C.rock)
+	end
+	for _, b in bands do
+		runs("y", b[3], b[4], b[1], -1)
+		runs("y", b[3], b[4], b[2], 1)
+		for _, e in { { b[3], -1, 4 }, { b[4], 1, 3 } } do -- bottom edge (neighbour's top is y0), top edge (neighbour's bottom is y1)
+			local n
+			for _, o in bands do
+				if o[e[3]] == e[1] then
+					n = o
+				end
+			end
+			if not n then
+				runs("x", b[1], b[2], e[1], e[2])
+			else
+				if b[1] < n[1] then
+					runs("x", b[1], math.min(b[2], n[1]), e[1], e[2])
+				end
+				if n[2] < b[2] then
+					runs("x", math.max(b[1], n[2]), b[2], e[1], e[2])
+				end
+			end
+		end
+	end
+	-- Raised edge blocks (x, y, w, d), mesh top 1.9: now raised planters, a stone box with a turf bed and flowers on top
+	-- (they used to read as leftover pale-green zone parts). The stone box is the collider.
+	local flowerColors = { Color3.fromHex("FF8AC8"), Color3.fromHex("FFE066"), Color3.fromHex("FFFFFF"), Color3.fromHex("C99BFF") }
+	local blockRnd = Random.new(11)
 	for _, b in { { 81, 81, 16, 16 }, { -81, 81, 16, 16 }, { 81, -81, 16, 16 }, { -81, -81, 16, 16 }, { 87.6, -32, 9, 22 }, { -87.6, 30, 9, 22 }, { 52, 87.6, 22, 9 }, { -56, -87.6, 22, 9 } } do
-		part({ Name = "IslandBlockCollider", Size = Vector3.new(b[3], 2.6, b[4]), CFrame = CFrame.new(-b[1], 0.6, b[2]), Transparency = 1, Parent = world })
+		local pos = Vector3.new(-b[1], 0, b[2])
+		part({ Name = "IslandBlockCollider", Size = Vector3.new(b[3] + 0.8, 2.65, b[4] + 0.8), CFrame = CFrame.new(pos + Vector3.new(0, 0.625, 0)), Color = C.stoneEdge, Parent = world })
+		part({ Name = "PlanterTurf", Size = Vector3.new(b[3] - 0.6, 0.35, b[4] - 0.6), CFrame = CFrame.new(pos + Vector3.new(0, 1.975, 0)), Color = C.turfDark, CanQuery = false, Parent = world })
+		for _ = 1, math.floor(b[3] * b[4] / 14) do
+			local fx, fz = blockRnd:NextNumber(-0.5, 0.5) * (b[3] - 1.6), blockRnd:NextNumber(-0.5, 0.5) * (b[4] - 1.6)
+			part({ Name = "Flower", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.55, CFrame = CFrame.new(pos + Vector3.new(fx, 2.2, fz)), Color = flowerColors[blockRnd:NextInteger(1, #flowerColors)], CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
+		end
 	end
 	-- Sea far below: depth for the floating islands. Not solid; a fall still respawns.
 	part({ Name = "Sea", Size = Vector3.new(2048, 2, 2048), CFrame = CFrame.new(0, -75, 0), Color = Color3.fromHex("2E9BE6"), Reflectance = 0, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
@@ -320,13 +381,45 @@ return function()
 	end
 	-- Palms on every raised edge block (top 1.9) and along the fence; rocks in the gaps between them.
 	local rnd = Random.new(7)
-	local palms = { { 81, 1.9, 81 }, { -81, 1.9, 81 }, { 81, 1.9, -81 }, { -81, 1.9, -81 }, { 87.6, 1.9, 30 }, { -87.6, 1.9, -32 }, { -52, 1.9, 87.6 }, { 56, 1.9, -87.6 },
+	local palms = { { 81, 2.1, 81 }, { -81, 2.1, 81 }, { 81, 2.1, -81 }, { -81, 2.1, -81 }, { 87.6, 2.1, 30 }, { -87.6, 2.1, -32 }, { -52, 2.1, 87.6 }, { 56, 2.1, -87.6 },
 		{ 84, 0, -36 }, { -84, 0, 36 }, { 30, 0, 84 }, { -30, 0, 84 }, { -28, 0, -85 } }
 	for _, c in palms do
 		deco(prop("PalmTree", CFrame.new(c[1], c[2], c[3]) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0)))
 	end
-	for i, c in { { 86, 4 }, { -86, -12 }, { 86, 62 }, { -86, 60 }, { 86, -58 }, { -86, -72 } } do
-		prop(({ "Rock_A", "Rock_B", "Rock_C" })[(i - 1) % 3 + 1], CFrame.new(c[1], -0.3, c[2]) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
+	-- Rocks: clusters of two or three low boulders, half buried and warm-tinted (single upright slabs read as gravestones).
+	local function rocks(x, z)
+		local base = rnd:NextNumber(0, math.pi * 2)
+		for k, r in { { "Rock_A", 0.95, 0 }, { "Rock_B", 0.6, 2.7 }, { "Rock_A", 0.5, 2.4 } } do
+			local a = base + k * 2.1
+			local m = Models[r[1]]:Clone()
+			m:ScaleTo(r[2])
+			local h = m:GetExtentsSize().Y
+			m:PivotTo(CFrame.new(x + math.cos(a) * r[3], TURF - h * 0.4, z + math.sin(a) * r[3]) * CFrame.Angles(rnd:NextNumber(-0.15, 0.15), rnd:NextNumber(0, math.pi * 2), rnd:NextNumber(-0.15, 0.15)))
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.Color = C.rockTint
+				end
+			end
+			m.Parent = props
+		end
+	end
+	for _, c in { { 86, 4 }, { -86, -12 }, { 86, 62 }, { -86, 60 }, { 86, -58 }, { -86, -72 } } do
+		rocks(c[1], c[2])
+	end
+	-- Round bushes with flower dots (they replace the 1-stud kit hedge strips, which read as plastic curbs).
+	local function bush(x, z, r)
+		r = r or 3.6
+		local c = Vector3.new(x, TURF + r * 0.28, z)
+		part({ Name = "Bush", Shape = Enum.PartType.Ball, Size = Vector3.one * r, CFrame = CFrame.new(c), Color = C.bush, CanCollide = false, CanQuery = false, CanTouch = false, Parent = props })
+		for _ = 1, 3 do
+			local a, e = rnd:NextNumber(0, math.pi * 2), rnd:NextNumber(0.5, 1.1)
+			local off = Vector3.new(math.cos(e) * math.cos(a), math.sin(e), math.cos(e) * math.sin(a)) * (r / 2 - 0.05)
+			part({ Name = "Flower", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.55, CFrame = CFrame.new(c + off), Color = flowerColors[rnd:NextInteger(1, #flowerColors)], CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = props })
+		end
+	end
+	local function bushRun(x, z)
+		bush(x, z, 3.6)
+		bush(x + 2.4, z + 0.4, 2.6)
 	end
 	local sky = Instance.new("Folder")
 	sky.Name = "SkyIslands"
@@ -367,15 +460,14 @@ return function()
 	-- South flanks (x 40..86, z 40..86) were bare grass: a hedge run, a palm and rock clusters on each side.
 	for _, s in { -1, 1 } do
 		for x = 46, 70, 8 do
-			deco(prop("Hedge", CFrame.new(s * x, 0, 62)))
+			bushRun(s * x, 62)
 		end
 		deco(prop("PalmTree", CFrame.new(s * 64, 0, 74) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0)))
-		prop("Rock_A", CFrame.new(s * 52, -0.3, 47) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
-		prop("Rock_C", CFrame.new(s * 56, -0.3, 50) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
-		prop("Rock_B", CFrame.new(s * 76, -0.3, 74) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
+		rocks(s * 54, 48)
+		rocks(s * 76, 74)
 	end
-	for _, c in { { -24, 47, "Rock_B" }, { 26, 52, "Rock_A" }, { -30, 40, "Rock_C" } } do
-		prop(c[3], CFrame.new(c[1], -0.3, c[2]) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
+	for _, c in { { -26, 46 }, { 27, 52 } } do
+		rocks(c[1], c[2])
 	end
 
 	-- Low hedges frame the duel zone: north of the back row and south of the front row, clear of the path and plaza.
@@ -383,7 +475,7 @@ return function()
 		local x0 = z < 0 and 14 or 26
 		for x = x0, 78, 8 do
 			for _, s in { -1, 1 } do
-				deco(prop("Hedge", CFrame.new(s * x, 0, z)))
+				bushRun(s * x, z)
 			end
 		end
 	end
@@ -534,13 +626,44 @@ return function()
 
 	-- Info stage at the north end of the path (z -74, pushed out to the fence): raised stone (top 1 stud), a step, pink carpet, banners and planters.
 	-- Centre block holds the how-to board; the east wing is kept free for the runtime leaderboard board.
-	local ST = 1
+	local ST = 3 -- raised 3 studs (polish plan) so it reads as a stage, not a carpet on the grass
 	part({ Name = "Stage", Size = Vector3.new(40, ST, 20), CFrame = CFrame.new(0, ST / 2, -74), Color = C.stoneDark, Parent = world })
 	for _, s in { -1, 1 } do
 		part({ Name = "StageWing", Size = Vector3.new(30, ST, 14), CFrame = CFrame.new(s * 35, ST / 2, -71), Color = C.stoneDark, Parent = world })
 	end
 	part({ Name = "StageTrim", Size = Vector3.new(100.4, 0.2, 0.6), CFrame = CFrame.new(0, ST - 0.08, -63.9), Color = C.stoneEdge, CanCollide = false, CanQuery = false, Parent = world })
-	part({ Name = "StageStep", Size = Vector3.new(12, 0.5, 2), CFrame = CFrame.new(0, 0.25, -63), Color = C.stoneEdge, Parent = world })
+	-- Two 1-stud steps up the front, and a row of party bulbs under the lip.
+	part({ Name = "StageStep", Size = Vector3.new(12, 2, 2), CFrame = CFrame.new(0, 1, -63), Color = C.stoneEdge, Parent = world })
+	part({ Name = "StageStep", Size = Vector3.new(12, 1, 2), CFrame = CFrame.new(0, 0.5, -61), Color = C.stoneEdge, Parent = world })
+	local bulbColors = { Color3.fromHex("FF5EA8"), Color3.fromHex("FFD23A"), Color3.fromHex("4FD8FF"), Color3.fromHex("A56BFF") }
+	local nb = 0
+	for x = -49, 49, 2.5 do
+		if math.abs(x) > 6.5 then -- not on the steps
+			nb += 1
+			part({ Name = "StageBulb", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, CFrame = CFrame.new(x, ST - 0.7, -63.85), Color = bulbColors[nb % #bulbColors + 1], Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
+		end
+	end
+	-- Back truss arch over the how-to board, with three coloured spot heads hanging from the beam.
+	for _, s in { -1, 1 } do
+		local t = Instance.new("TrussPart")
+		t.Name = "StageTruss"
+		t.Anchored = true
+		t.Size = Vector3.new(2, 36, 2)
+		t.CFrame = CFrame.new(s * 19, ST + 18, -82)
+		t.Color = C.dusk
+		t.Parent = world
+	end
+	local beam = Instance.new("TrussPart")
+	beam.Name = "StageTruss"
+	beam.Anchored = true
+	beam.Size = Vector3.new(40, 2, 2)
+	beam.CFrame = CFrame.new(0, ST + 37, -82)
+	beam.Color = C.dusk
+	beam.Parent = world
+	for i, x in { -12, 0, 12 } do
+		part({ Name = "StageSpot", Size = Vector3.new(1.6, 1.6, 2.2), CFrame = CFrame.lookAt(Vector3.new(x, ST + 35.2, -81.2), Vector3.new(x * 0.5, ST + 18, -60)), Color = C.ink, CanCollide = false, CanQuery = false, Parent = world })
+		part({ Name = "StageSpotLens", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 1.3, 1.3), CFrame = CFrame.lookAt(Vector3.new(x, ST + 35.2, -81.2), Vector3.new(x * 0.5, ST + 18, -60)) * CFrame.new(0, 0, -1.1) * CFrame.Angles(0, math.pi / 2, 0), Color = bulbColors[i], Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CanTouch = false, Parent = world })
+	end
 	part({ Name = "StageCarpet", Size = Vector3.new(9, 0.06, 8), CFrame = CFrame.new(0, ST + 0.03, -68), Color = C.pink, CanQuery = false, Parent = world })
 	for _, s in { -1, 1 } do
 		deco(prop("Banner", CFrame.new(s * 17, ST, -74)))
@@ -575,10 +698,11 @@ return function()
 	bg.BackgroundColor3 = Color3.fromRGB(22, 22, 33) -- the graphic's own edge colour, so the thin top/bottom bars blend in
 	bg.BorderSizePixel = 0
 	bg.Parent = sg
+	bg.ClipsDescendants = true
 	local frame = Instance.new("Frame")
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromScale(1, 1)
+	frame.Size = UDim2.fromScale(1.05, 1.05) -- crop: the art's own 1-3 % dark margin falls outside the screen, the panels stay in
 	frame.BackgroundTransparency = 1
 	frame.Parent = bg
 	local ar = Instance.new("UIAspectRatioConstraint")
@@ -592,26 +716,50 @@ return function()
 		img.Image = id
 		img.Parent = frame
 	end
-	-- Header plate: dark text straight on the gold, no heavy stroke (the old stroke made it look squished).
+	-- Topper: the kit's gold header block (tiny dark text) is hidden; a chunky orange sign in the leaderboard's style
+	-- stands in front of it and of the frame's star, with gradient lettering and a thick dark outline.
+	board.Header.Transparency = 1
+	local fr = board.LeaderboardFrame
+	local topY = board.Header.Position.Y + 2.3
+	local sign = part({ Name = "HowToTopper", Size = Vector3.new(19, 8.4, 0.1), CFrame = CFrame.lookAt(Vector3.new(0, topY, fr.Position.Z + fr.Size.Z / 2 + 0.25), Vector3.new(0, topY, 40)), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = world })
 	local g = Instance.new("SurfaceGui")
 	g.Face = Enum.NormalId.Front
-	g.PixelsPerStud = 50
+	g.PixelsPerStud = 40
 	g.LightInfluence = 0
-	g.Parent = board.Header
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.fromScale(1, 1)
-	t.Font = Enum.Font.LuckiestGuy
-	t.TextScaled = true
-	t.Text = "HOW TO PLAY"
-	t.TextColor3 = C.ink
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0.2, 0)
-	pad.PaddingBottom = UDim.new(0.12, 0)
-	pad.PaddingLeft = UDim.new(0.1, 0)
-	pad.PaddingRight = UDim.new(0.1, 0)
-	pad.Parent = t
-	t.Parent = g
+	g.Parent = sign
+	local plate = Instance.new("Frame")
+	plate.Size = UDim2.fromScale(1, 1)
+	plate.BackgroundColor3 = Color3.new(1, 1, 1)
+	plate.BorderSizePixel = 0
+	plate.Parent = g
+	local pc = Instance.new("UICorner")
+	pc.CornerRadius = UDim.new(0.3, 0)
+	pc.Parent = plate
+	local pst = Instance.new("UIStroke")
+	pst.Thickness = 10
+	pst.Color = Color3.fromHex("5A2600")
+	pst.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	pst.Parent = plate
+	local pg = Instance.new("UIGradient")
+	pg.Rotation = 90
+	pg.Color = ColorSequence.new(Color3.fromHex("FFB43A"), Color3.fromHex("FF7400"))
+	pg.Parent = plate
+	local gloss = Instance.new("Frame")
+	gloss.Position = UDim2.new(0.06, 0, 0.08, 0)
+	gloss.Size = UDim2.fromScale(0.88, 0.3)
+	gloss.BackgroundColor3 = Color3.new(1, 1, 1)
+	gloss.BackgroundTransparency = 0.72
+	gloss.BorderSizePixel = 0
+	gloss.Parent = plate
+	local gc = Instance.new("UICorner")
+	gc.CornerRadius = UDim.new(0.5, 0)
+	gc.Parent = gloss
+	local tbox = Instance.new("Frame")
+	tbox.BackgroundTransparency = 1
+	tbox.Position = UDim2.fromScale(0.07, 0.14)
+	tbox.Size = UDim2.fromScale(0.86, 0.72)
+	tbox.Parent = plate
+	fancyText(tbox, "HOW TO PLAY", Color3.fromHex("FFFBEA"), Color3.fromHex("FFE066"), Color3.fromHex("5A2600"), 8)
 	-- Clean flat paths with a darker border. The cross path sits 0.02 higher so the overlap never z-fights.
 	local function walk(name, size, pos, lift)
 		part({ Name = name .. "Edge", Size = size + Vector3.new(1, -0.04, 1), CFrame = CFrame.new(pos + Vector3.new(0, lift - 0.02, 0)), Color = Color3.fromHex("D9C49A"), CanQuery = false, Parent = world })
@@ -627,6 +775,7 @@ return function()
 	spawn.CFrame = CFrame.new(0, 0.2, 40)
 	spawn.Color = C.gold
 	spawn.Material = Enum.Material.SmoothPlastic
+	spawn.Transparency = 1 -- the round pad below is the look; the box still does the spawning
 	spawn.Duration = 0
 	spawn.Neutral = true
 	spawn.Parent = world
@@ -634,6 +783,8 @@ return function()
 	if decal then
 		decal:Destroy()
 	end
+	disc("SpawnRing", 5, 0.06, 0.37, C.cream)
+	disc("SpawnPad", 4.3, 0.06, 0.41, C.gold)
 
 	-- Eight tables in two rows of four, either side of the path. Rotated so chairs face away from spawn.
 	local tables = Instance.new("Folder")
@@ -647,6 +798,79 @@ return function()
 	end
 	for i, pos in spots do
 		buildTable(tables, i, CFrame.new(pos) * CFrame.Angles(0, math.pi, 0))
+		-- Wooden deck under each table (it floated on bare grass), joined to the cross path (z -9..-3) by a boardwalk spur.
+		part({ Name = "DeckEdge", Size = Vector3.new(16.8, 0.24, 12.8), CFrame = CFrame.new(pos.X, 0.12, pos.Z), Color = C.oakDark, Parent = world })
+		part({ Name = "Deck", Size = Vector3.new(16, 0.26, 12), CFrame = CFrame.new(pos.X, 0.13, pos.Z), Color = C.oak, Parent = world })
+		for k = -2, 2 do
+			part({ Name = "DeckSeam", Size = Vector3.new(16, 0.02, 0.12), CFrame = CFrame.new(pos.X, 0.265, pos.Z + k * 2.4), Color = C.oakDark, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
+		end
+		local z0, z1 = pos.Z > 0 and -2.5 or pos.Z + 6.4, pos.Z > 0 and pos.Z - 6.4 or -9.5
+		part({ Name = "DeckSpur", Size = Vector3.new(4, 0.24, z1 - z0), CFrame = CFrame.new(pos.X, 0.12, (z0 + z1) / 2), Color = C.oak, Parent = world })
+	end
+
+	-- Fill the open grass (polish plan: fill space rather than shrink it): parasol tables between the front-row decks,
+	-- flower beds between the back-row decks, benches on the path, a north row of both, all on darker grass patches.
+	local fill = Instance.new("Folder")
+	fill.Name = "Dressing"
+	fill.Parent = world
+	local function dec(props)
+		props.CanQuery = false
+		props.CanTouch = false
+		props.Parent = props.Parent or fill
+		return part(props)
+	end
+	local function flat(name, x, z, r, h, top, color, collide)
+		return dec({ Name = name, Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, r * 2, r * 2), CFrame = CFrame.new(x, top - h / 2, z) * CFrame.Angles(0, 0, math.pi / 2), Color = color, CanCollide = collide == true })
+	end
+	local function patch(x, z, r, color)
+		flat("GrassPatch", x, z, r, 0.1, TURF + 0.02, color)
+	end
+	local function parasol(x, z, color)
+		patch(x, z, 7, C.turfDark)
+		flat("ParasolPole", x, z, 0.2, 7, TURF + 7, C.white, true)
+		local canopy = flat("Parasol", x, z, 4.2, 0.5, TURF + 7, color)
+		canopy.CastShadow = true
+		flat("ParasolTop", x, z, 1.8, 0.3, TURF + 7.3, C.white)
+		flat("ParasolTable", x, z, 1.7, 0.3, TURF + 2.6, C.white, true)
+		for _, s in { -1, 1 } do
+			flat("Stool", x + s * 2.6, z, 0.75, 1.5, TURF + 1.5, color:Lerp(C.white, 0.4), true)
+		end
+	end
+	local function flowerBed(x, z, r)
+		patch(x, z, r + 2, C.turfDark)
+		flat("BedRim", x, z, r + 0.6, 0.6, TURF + 0.45, C.stoneEdge, true)
+		flat("BedSoil", x, z, r, 0.6, TURF + 0.55, C.soil)
+		bush(x - r * 0.4, z, 3)
+		bush(x + r * 0.45, z + r * 0.2, 2.4)
+		for _ = 1, 10 do
+			local a, d = rnd:NextNumber(0, math.pi * 2), rnd:NextNumber(0.2, 0.85) * r
+			dec({ Name = "Flower", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, CFrame = CFrame.new(x + math.cos(a) * d, TURF + 0.75, z + math.sin(a) * d), Color = flowerColors[rnd:NextInteger(1, #flowerColors)], CanCollide = false, CastShadow = false })
+		end
+	end
+	local function bench(x, z, yaw, y) -- the sitter faces yaw (0 = -Z)
+		local cf = CFrame.new(x, y or TURF, z) * CFrame.Angles(0, yaw, 0)
+		dec({ Name = "BenchSeat", Size = Vector3.new(5, 0.4, 1.5), CFrame = cf * CFrame.new(0, 1.4, 0), Color = C.oak, CanCollide = true })
+		dec({ Name = "BenchBack", Size = Vector3.new(5, 1.2, 0.3), CFrame = cf * CFrame.new(0, 2.3, 0.65) * CFrame.Angles(math.rad(-10), 0, 0), Color = C.oak, CanCollide = false })
+		for _, s in { -1, 1 } do
+			dec({ Name = "BenchLeg", Size = Vector3.new(0.4, 1.2, 1.3), CFrame = cf * CFrame.new(s * 2, 0.6, 0), Color = C.oakDark, CanCollide = false })
+		end
+	end
+	local parasolColors = { Color3.fromHex("FF6FA8"), Color3.fromHex("FFB43A"), Color3.fromHex("4FC0FF"), Color3.fromHex("A56BFF") }
+	for i, s in { -1, 1 } do
+		parasol(s * 51, 18, parasolColors[i])
+		flowerBed(s * 51, -30, 3.6)
+		parasol(s * 30, -54, parasolColors[i + 2])
+		flowerBed(s * 60, -54, 3.6)
+		bench(s * 11, 14, s * math.pi / 2) -- faces the path
+		bench(s * 11, -38, s * math.pi / 2)
+		patch(s * 66, 72, 11, C.turfDark)
+		patch(s * 22, -16, 6, C.turfLight)
+		patch(s * 52, -6 + 12, 5, C.turfLight)
+	end
+	-- Corner planters get a bench each, facing the plaza.
+	for _, c in { Vector3.new(1, 0, 1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, -1) } do
+		local at = c * 77
+		bench(at.X, at.Z, math.atan2(c.X, c.Z), 2.15) -- faces the island centre
 	end
 
 	world.Parent = workspace
@@ -682,7 +906,7 @@ return function()
 	end
 	fx("Atmosphere", "PourAtmosphere", { Density = 0.28, Offset = 0.15, Color = Color3.fromRGB(205, 228, 255), Decay = Color3.fromRGB(110, 160, 230), Haze = 0.6, Glare = 0.15 })
 	fx("BloomEffect", "PourBloom", { Intensity = 0.35, Size = 20, Threshold = 1.6 })
-	fx("ColorCorrectionEffect", "PourGrade", { Brightness = 0.03, Contrast = 0.1, Saturation = 0.18, TintColor = Color3.fromRGB(255, 251, 244) })
+	fx("ColorCorrectionEffect", "PourGrade", { Brightness = 0.03, Contrast = 0.1, Saturation = 0.1, TintColor = Color3.fromRGB(255, 251, 244) }) -- Saturation was 0.18: it pushed the grass to neon
 	fx("SunRaysEffect", "PourSunRays", { Intensity = 0.04, Spread = 0.6 })
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	if sky then
