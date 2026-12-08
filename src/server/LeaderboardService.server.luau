@@ -24,7 +24,7 @@ local MEDALS = {
 
 local world = workspace:WaitForChild("PourWorld")
 local spot = world:FindFirstChild("LeaderboardSpot")
-local pos = Vector3.new(30, 9, -61)
+local pos = Vector3.new(30, 9, -71)
 local cf = spot and spot.CFrame or CFrame.lookAt(pos, Vector3.new(0, pos.Y, 40))
 
 local board = Instance.new("Part")

@@ -254,36 +254,50 @@ return function()
 		local a = math.rad(deg)
 		return Vector3.new(r * math.cos(a), y or 0, r * math.sin(a))
 	end
-	-- Square picket fence at +-80, matching the square island. Each side runs -72..72 (18 segments, 8 studs each, so
-	-- neighbours share posts); the raised corner blocks (|x| and |z| 73..89) close the corners and carry a palm.
-	-- The kit segment runs along X: X axis = side tangent derived from the outward normal, so pickets face the same way on every side.
-	local FENCE, FENCE_SEG = 80, 18
-	for _, out in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+	-- Square picket fence on the island's edge (grass ends at +-92; the notched corners pull in to +-84).
+	-- Each side runs -84..84; the raised edge blocks (top 1.9) stand in the wall as pillars, so a side breaks
+	-- around its mid block, and the corner blocks close the notches. Runs are split into equal segments of at most 8
+	-- (the kit segment's post spacing) so neighbours meet post to post. X axis = side tangent from the outward normal,
+	-- so pickets face the same way on every side.
+	local FENCE = 91
+	for _, side in {
+		{ out = Vector3.xAxis, cut = { 19, 41 } },
+		{ out = -Vector3.xAxis, cut = { -43, -21 } },
+		{ out = Vector3.zAxis, cut = { -63, -41 } },
+		{ out = -Vector3.zAxis, cut = { 45, 67 } },
+	} do
+		local out = side.out
 		local right = Vector3.new(-out.Z, 0, out.X)
-		for k = 0, FENCE_SEG - 1 do
-			prop("FenceSegment", CFrame.fromMatrix(out * FENCE + right * (k * 8 - 68), right, Vector3.yAxis))
+		local along = Vector3.new(math.abs(right.X), 0, math.abs(right.Z))
+		for _, r in { { -84, side.cut[1] }, { side.cut[2], 84 } } do
+			local n = math.ceil((r[2] - r[1]) / 8)
+			local step = (r[2] - r[1]) / n
+			for k = 0, n - 1 do
+				prop("FenceSegment", CFrame.fromMatrix(out * FENCE + along * (r[1] + step * (k + 0.5)), right, Vector3.yAxis))
+			end
 		end
 	end
-	-- Lanterns along the inside of the fence, clear of the cross path (z -2), the stage and the showroom.
-	for _, z in { -48, -18, 14, 44 } do
+	-- Lanterns just inside the fence, clear of the cross path (z -6), the edge blocks, the stage and the showroom.
+	for _, z in { -64, -16, 12, 56 } do
 		for _, s in { -1, 1 } do
-			prop("LanternPost", CFrame.new(s * 76, 0, z))
+			prop("LanternPost", CFrame.new(s * 87, 0, z))
 		end
 	end
 	for _, s in { -1, 1 } do
-		prop("LanternPost", CFrame.new(s * 42, 0, -76))
-		prop("LanternPost", CFrame.new(s * 44, 0, 76))
+		prop("LanternPost", CFrame.new(s * 36, 0, -87))
+		prop("LanternPost", CFrame.new(s * 36, 0, 87))
 	end
-	for _, c in { { 6.5, 6 }, { -6.5, 6 }, { 6.5, -10 }, { -6.5, -10 }, { 6.5, -46 }, { -6.5, -46 } } do
+	for _, c in { { 6.5, 8 }, { -6.5, 8 }, { 6.5, -20 }, { -6.5, -20 }, { 6.5, -54 }, { -6.5, -54 } } do
 		prop("LanternPost", CFrame.new(c[1], 0, c[2]))
 	end
-	-- Palms on the four corner blocks (top 1.9) and along the sides; rocks in the gaps between them.
+	-- Palms on every raised edge block (top 1.9) and along the fence; rocks in the gaps between them.
 	local rnd = Random.new(7)
-	local palms = { { 78, 1.9, 78 }, { -78, 1.9, 78 }, { 78, 1.9, -78 }, { -78, 1.9, -78 }, { 73, 0, -33 }, { -73, 0, -33 }, { 73, 0, 30 }, { -73, 0, 30 }, { 28, 0, 74 }, { -28, 0, 74 }, { 64, 0, -72 }, { -64, 0, -72 } }
+	local palms = { { 81, 1.9, 81 }, { -81, 1.9, 81 }, { 81, 1.9, -81 }, { -81, 1.9, -81 }, { 87.6, 1.9, 30 }, { -87.6, 1.9, -32 }, { -52, 1.9, 87.6 }, { 56, 1.9, -87.6 },
+		{ 84, 0, -36 }, { -84, 0, 36 }, { 30, 0, 84 }, { -30, 0, 84 }, { -28, 0, -85 } }
 	for _, c in palms do
 		prop("PalmTree", CFrame.new(c[1], c[2], c[3]) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
 	end
-	for i, c in { { 74, 6 }, { -74, -10 }, { 66, 72 }, { -66, 72 }, { 74, -62 }, { -74, 58 } } do
+	for i, c in { { 86, 4 }, { -86, -12 }, { 86, 62 }, { -86, 60 }, { 86, -58 }, { -86, -66 } } do
 		prop(({ "Rock_A", "Rock_B", "Rock_C" })[(i - 1) % 3 + 1], CFrame.new(c[1], -0.3, c[2]) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
 	end
 	local sky = Instance.new("Folder")
@@ -337,9 +351,9 @@ return function()
 	end
 
 	-- Low hedges frame the duel zone: north of the back row and south of the front row, clear of the path and plaza.
-	for _, z in { -36, 32 } do
+	for _, z in { -44, 32 } do
 		local x0 = z < 0 and 14 or 26
-		for x = x0, 66, 8 do
+		for x = x0, 78, 8 do
 			for _, s in { -1, 1 } do
 				deco(prop("Hedge", CFrame.new(s * x, 0, z)))
 			end
@@ -349,7 +363,7 @@ return function()
 	-- Chair showroom at the south edge (owner sheet w9, 2026-12-08): a curved cream-stone stage with a pink and cream
 	-- scalloped backdrop (kit mesh ChairShowroom), five round pedestals tinted to their chair on a soft arc (tallest in
 	-- the middle), a nameplate on each, warm lantern light and a soft glow under every chair. Chairs face the arc centre.
-	local SZ0 = 63 -- showroom origin: front centre on the ground
+	local SZ0 = 72 -- showroom origin: front centre on the ground
 	local C0 = Vector3.new(0, 0, SZ0 - 6) -- arc centre, toward the plaza
 	local function arc(r, deg, y)
 		local a = math.rad(deg)
@@ -490,36 +504,36 @@ return function()
 		sub.Parent = pill
 	end
 
-	-- Info stage at the north end of the path (z -64, pushed toward the square fence): raised stone (top 1 stud), a step, pink carpet, banners and planters.
+	-- Info stage at the north end of the path (z -74, pushed out to the fence): raised stone (top 1 stud), a step, pink carpet, banners and planters.
 	-- Centre block holds the how-to board; the east wing is kept free for the runtime leaderboard board.
 	local ST = 1
-	part({ Name = "Stage", Size = Vector3.new(40, ST, 20), CFrame = CFrame.new(0, ST / 2, -64), Color = C.stoneDark, Parent = world })
+	part({ Name = "Stage", Size = Vector3.new(40, ST, 20), CFrame = CFrame.new(0, ST / 2, -74), Color = C.stoneDark, Parent = world })
 	for _, s in { -1, 1 } do
-		part({ Name = "StageWing", Size = Vector3.new(30, ST, 14), CFrame = CFrame.new(s * 35, ST / 2, -61), Color = C.stoneDark, Parent = world })
+		part({ Name = "StageWing", Size = Vector3.new(30, ST, 14), CFrame = CFrame.new(s * 35, ST / 2, -71), Color = C.stoneDark, Parent = world })
 	end
-	part({ Name = "StageTrim", Size = Vector3.new(100.4, 0.2, 0.6), CFrame = CFrame.new(0, ST - 0.08, -53.9), Color = C.stoneEdge, CanCollide = false, CanQuery = false, Parent = world })
-	part({ Name = "StageStep", Size = Vector3.new(12, 0.5, 2), CFrame = CFrame.new(0, 0.25, -53), Color = C.stoneEdge, Parent = world })
-	part({ Name = "StageCarpet", Size = Vector3.new(9, 0.06, 8), CFrame = CFrame.new(0, ST + 0.03, -58), Color = C.pink, CanQuery = false, Parent = world })
+	part({ Name = "StageTrim", Size = Vector3.new(100.4, 0.2, 0.6), CFrame = CFrame.new(0, ST - 0.08, -63.9), Color = C.stoneEdge, CanCollide = false, CanQuery = false, Parent = world })
+	part({ Name = "StageStep", Size = Vector3.new(12, 0.5, 2), CFrame = CFrame.new(0, 0.25, -63), Color = C.stoneEdge, Parent = world })
+	part({ Name = "StageCarpet", Size = Vector3.new(9, 0.06, 8), CFrame = CFrame.new(0, ST + 0.03, -68), Color = C.pink, CanQuery = false, Parent = world })
 	for _, s in { -1, 1 } do
-		deco(prop("Banner", CFrame.new(s * 17, ST, -64)))
-		deco(prop("Planter", CFrame.new(s * 17, ST, -56.5)))
+		deco(prop("Banner", CFrame.new(s * 17, ST, -74)))
+		deco(prop("Planter", CFrame.new(s * 17, ST, -66.5)))
 	end
 	-- West wing: planters and a banner, mirroring the leaderboard's weight on the east.
 	for _, x in { -27, -43 } do
-		deco(prop("Planter", CFrame.new(x, ST, -58)))
+		deco(prop("Planter", CFrame.new(x, ST, -68)))
 	end
-	deco(prop("Banner", CFrame.new(-35, ST, -64)))
+	deco(prop("Banner", CFrame.new(-35, ST, -74)))
 	-- Free spot for the leaderboard board (LeaderboardService builds an 18 x 13 board centred on this part's CFrame,
 	-- front face = LookVector, toward the spawn side). Two wooden posts behind it carry it; its bottom edge clears the stage by 1.5.
-	local LB = CFrame.lookAt(Vector3.new(30, ST + 8, -61), Vector3.new(30, ST + 8, 40))
+	local LB = CFrame.lookAt(Vector3.new(30, ST + 8, -71), Vector3.new(30, ST + 8, 40))
 	part({ Name = "LeaderboardSpot", Size = Vector3.new(18, 13, 0.6), CFrame = LB, Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = world })
 	for _, s in { -1, 1 } do
-		part({ Name = "LeaderboardPost", Size = Vector3.new(0.9, 14.5, 0.9), CFrame = CFrame.new(30 + s * 8.4, ST + 7.25, -61.8), Color = C.oakDark, Parent = world })
+		part({ Name = "LeaderboardPost", Size = Vector3.new(0.9, 14.5, 0.9), CFrame = CFrame.new(30 + s * 8.4, ST + 7.25, -71.8), Color = C.oakDark, Parent = world })
 	end
 
 	-- How-to board on the stage, straight ahead of the spawn.
-	local board = prop("Leaderboard", CFrame.lookAt(Vector3.new(0, ST, -62), Vector3.new(0, ST, 40)))
-	board:ScaleTo(2.2) -- read from the spawn, 102 studs away
+	local board = prop("Leaderboard", CFrame.lookAt(Vector3.new(0, ST, -72), Vector3.new(0, ST, 40)))
+	board:ScaleTo(2.2) -- read from the spawn, 112 studs away
 	-- Screen: the owner-approved How to Play graphic (assets/ui/how-to-play.png, 1344x756) as two halves,
 	-- because Roblox caps one image at 1024 px; side by side they keep full sharpness.
 	local sg = Instance.new("SurfaceGui")
@@ -574,8 +588,8 @@ return function()
 		part({ Name = name .. "Edge", Size = size + Vector3.new(1, -0.04, 1), CFrame = CFrame.new(pos + Vector3.new(0, lift - 0.02, 0)), Color = Color3.fromHex("D9C49A"), CanQuery = false, Parent = world })
 		part({ Name = name, Size = size, CFrame = CFrame.new(pos + Vector3.new(0, lift, 0)), Color = Color3.fromHex("F5E9CC"), Parent = world })
 	end
-	walk("Path", Vector3.new(7, 0.2, 100), Vector3.new(0, 0.1, -5), 0)
-	walk("CrossPath", Vector3.new(148, 0.2, 6), Vector3.new(0, 0.1, -2), 0.02)
+	walk("Path", Vector3.new(7, 0.2, 110), Vector3.new(0, 0.1, -9), 0)
+	walk("CrossPath", Vector3.new(176, 0.2, 6), Vector3.new(0, 0.1, -6), 0.02)
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "Spawn"
@@ -597,8 +611,8 @@ return function()
 	tables.Name = "Tables"
 	tables.Parent = world
 	local spots = {}
-	for _, z in { 18, -22 } do
-		for _, x in { -60, -26, 26, 60 } do
+	for _, z in { 18, -30 } do
+		for _, x in { -68, -34, 34, 68 } do
 			table.insert(spots, Vector3.new(x, 3.1, z))
 		end
 	end
