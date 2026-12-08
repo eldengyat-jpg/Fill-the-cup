@@ -75,7 +75,10 @@ function Meta.postScores(player)
 		-- UpdateAsync with max: an out-of-order or older write can never lower a score.
 		local function raise(store, v)
 			pcall(store.UpdateAsync, store, key, function(old)
-				return (typeof(old) == "number" and old >= v) and nil or v
+				if typeof(old) == "number" and old >= v then
+					return nil
+				end
+				return v
 			end)
 		end
 		if wins > 0 then

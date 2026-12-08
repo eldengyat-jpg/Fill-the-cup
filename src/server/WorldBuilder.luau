@@ -237,7 +237,7 @@ return function()
 		part({ Name = "IslandBlockCollider", Size = Vector3.new(b[3], 2.6, b[4]), CFrame = CFrame.new(-b[1], 0.6, b[2]), Transparency = 1, Parent = world })
 	end
 	-- Sea far below: depth for the floating islands. Not solid; a fall still respawns.
-	part({ Name = "Sea", Size = Vector3.new(2048, 2, 2048), CFrame = CFrame.new(0, -75, 0), Color = Color3.fromHex("2E9BE6"), Reflectance = 0.05, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
+	part({ Name = "Sea", Size = Vector3.new(2048, 2, 2048), CFrame = CFrame.new(0, -75, 0), Color = Color3.fromHex("2E9BE6"), Reflectance = 0, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
 	-- Sky islands around the main one (x, y, z, size): blocky kit islands with their own trees.
 	local skySpots = { { 150, 8, 60, 34 }, { -160, -6, -40, 40 }, { 40, 16, -165, 30 }, { -70, 12, 160, 28 }, { 170, -14, -100, 24 }, { -140, 22, 120, 22 } }
 
@@ -248,6 +248,17 @@ return function()
 		local m = Models[name]:Clone()
 		m:PivotTo(cf)
 		m.Parent = props
+		return m
+	end
+	-- Decoration: no collision, queries or touches (cheaper physics; walls and colliders do the blocking).
+	local function deco(m)
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+			end
+		end
 		return m
 	end
 	local function polar(deg, r, y)
@@ -273,19 +284,26 @@ return function()
 			local n = math.ceil((r[2] - r[1]) / 8)
 			local step = (r[2] - r[1]) / n
 			for k = 0, n - 1 do
-				prop("FenceSegment", CFrame.fromMatrix(out * FENCE + along * (r[1] + step * (k + 0.5)) + Vector3.new(0, r[3], 0), right, Vector3.yAxis))
+				deco(prop("FenceSegment", CFrame.fromMatrix(out * FENCE + along * (r[1] + step * (k + 0.5)) + Vector3.new(0, r[3], 0), right, Vector3.yAxis)))
 			end
 		end
 	end
 	for _, c in { Vector3.new(1, 0, 1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, -1) } do
 		local out = c.Unit
-		prop("FenceSegment", CFrame.fromMatrix(c * 87.5 + Vector3.new(0, BLOCK_TOP, 0), Vector3.new(-out.Z, 0, out.X), Vector3.yAxis))
+		deco(prop("FenceSegment", CFrame.fromMatrix(c * 87.5 + Vector3.new(0, BLOCK_TOP, 0), Vector3.new(-out.Z, 0, out.X), Vector3.yAxis)))
 	end
 	-- Invisible walls just outside the fence: nobody jumps or walks off the island. CanQuery off so cameras and
 	-- raycasts ignore them.
 	for _, out in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
 		part({ Name = "EdgeBarrier", Size = Vector3.new(math.abs(out.X) + math.abs(out.Z) * 188, 80, math.abs(out.Z) + math.abs(out.X) * 188), CFrame = CFrame.new(out * 92.7 + Vector3.new(0, 39, 0)), Transparency = 1, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
 	end
+	-- Corners: a diagonal wall on the corner fence line keeps players out of the notch, and an invisible floor at
+	-- grass height fills the slivers between the corner blocks (end at 89) and the side bands (run to 92).
+	for _, c in { Vector3.new(1, 0, 1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, -1) } do
+		local out = c.Unit
+		part({ Name = "EdgeBarrier", Size = Vector3.new(16, 80, 1), CFrame = CFrame.fromMatrix(c * 88.6 + Vector3.new(0, 39, 0), Vector3.new(-out.Z, 0, out.X), Vector3.yAxis), Transparency = 1, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
+	end
+	part({ Name = "EdgeFloor", Size = Vector3.new(185, 1, 185), CFrame = CFrame.new(0, -0.5, 0), Transparency = 1, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
 	-- Lanterns just inside the fence, clear of the cross path (z -6), the edge blocks, the stage and the showroom.
 	for _, z in { -64, -16, 12, 56 } do
 		for _, s in { -1, 1 } do
@@ -304,9 +322,9 @@ return function()
 	local palms = { { 81, 1.9, 81 }, { -81, 1.9, 81 }, { 81, 1.9, -81 }, { -81, 1.9, -81 }, { 87.6, 1.9, 30 }, { -87.6, 1.9, -32 }, { -52, 1.9, 87.6 }, { 56, 1.9, -87.6 },
 		{ 84, 0, -36 }, { -84, 0, 36 }, { 30, 0, 84 }, { -30, 0, 84 }, { -28, 0, -85 } }
 	for _, c in palms do
-		prop("PalmTree", CFrame.new(c[1], c[2], c[3]) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
+		deco(prop("PalmTree", CFrame.new(c[1], c[2], c[3]) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0)))
 	end
-	for i, c in { { 86, 4 }, { -86, -12 }, { 86, 62 }, { -86, 60 }, { 86, -58 }, { -86, -66 } } do
+	for i, c in { { 86, 4 }, { -86, -12 }, { 86, 62 }, { -86, 60 }, { 86, -58 }, { -86, -72 } } do
 		prop(({ "Rock_A", "Rock_B", "Rock_C" })[(i - 1) % 3 + 1], CFrame.new(c[1], -0.3, c[2]) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
 	end
 	local sky = Instance.new("Folder")
@@ -318,16 +336,6 @@ return function()
 	end
 	-- Lobby zones from the owner's blueprint (sheet w1, 2026-12-07). North (-Z) = info stage, centre = duel
 	-- tables, south (+Z) = spawn plaza with the juice statue, then the chair showcase at the south edge.
-	local function deco(m)
-		for _, p in m:GetDescendants() do
-			if p:IsA("BasePart") then
-				p.CanCollide = false
-				p.CanQuery = false
-				p.CanTouch = false
-			end
-		end
-		return m
-	end
 	-- Spawn plaza: round stone floor with a paving ring and a low wall, open to the north (path) and south (showcase).
 	local PLAZA, PR = Vector3.new(0, 0, 40), 18
 	local function disc(name, r, h, y, color)
@@ -355,6 +363,16 @@ return function()
 	deco(prop("JuiceStatue", CFrame.new(STATUE) * CFrame.Angles(0, math.rad(-30), 0)))
 	part({ Name = "StatueCollider", Shape = Enum.PartType.Cylinder, Size = Vector3.new(14, 9, 9), CFrame = CFrame.new(STATUE + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, math.pi / 2), Transparency = 1, CanQuery = false, Parent = props })
 	part({ Name = "StatuePlinthCollider", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.8, 12.4, 12.4), CFrame = CFrame.new(STATUE + Vector3.new(0, 0.9, 0)) * CFrame.Angles(0, 0, math.pi / 2), Transparency = 1, CanQuery = false, Parent = props })
+	-- South flanks (x 40..86, z 40..86) were bare grass: a hedge run, a palm and rock clusters on each side.
+	for _, s in { -1, 1 } do
+		for x = 46, 70, 8 do
+			deco(prop("Hedge", CFrame.new(s * x, 0, 62)))
+		end
+		deco(prop("PalmTree", CFrame.new(s * 64, 0, 74) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0)))
+		prop("Rock_A", CFrame.new(s * 52, -0.3, 47) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
+		prop("Rock_C", CFrame.new(s * 56, -0.3, 50) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
+		prop("Rock_B", CFrame.new(s * 76, -0.3, 74) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
+	end
 	for _, c in { { -24, 47, "Rock_B" }, { 26, 52, "Rock_A" }, { -30, 40, "Rock_C" } } do
 		prop(c[3], CFrame.new(c[1], -0.3, c[2]) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0))
 	end
@@ -531,6 +549,7 @@ return function()
 	for _, x in { -27, -43 } do
 		deco(prop("Planter", CFrame.new(x, ST, -68)))
 	end
+	deco(prop("Planter", CFrame.new(44, ST, -68))) -- east wing end, past the leaderboard
 	deco(prop("Banner", CFrame.new(-35, ST, -74)))
 	-- Free spot for the leaderboard board (LeaderboardService builds an 18 x 13 board centred on this part's CFrame,
 	-- front face = LookVector, toward the spawn side). Two wooden posts behind it carry it; its bottom edge clears the stage by 1.5.
@@ -547,7 +566,7 @@ return function()
 	-- because Roblox caps one image at 1024 px; side by side they keep full sharpness.
 	local sg = Instance.new("SurfaceGui")
 	sg.Face = Enum.NormalId.Front
-	sg.PixelsPerStud = 80
+	sg.PixelsPerStud = 50 -- matches the ~1344 px source art; 80 wasted memory
 	sg.LightInfluence = 0
 	sg.Parent = board.Screen
 	local bg = Instance.new("Frame")
@@ -660,7 +679,7 @@ return function()
 		end
 		e.Parent = Lighting
 	end
-	fx("Atmosphere", "PourAtmosphere", { Density = 0.28, Offset = 0.15, Color = Color3.fromRGB(205, 228, 255), Decay = Color3.fromRGB(110, 160, 230), Haze = 0.9, Glare = 0.15 })
+	fx("Atmosphere", "PourAtmosphere", { Density = 0.28, Offset = 0.15, Color = Color3.fromRGB(205, 228, 255), Decay = Color3.fromRGB(110, 160, 230), Haze = 0.6, Glare = 0.15 })
 	fx("BloomEffect", "PourBloom", { Intensity = 0.35, Size = 20, Threshold = 1.6 })
 	fx("ColorCorrectionEffect", "PourGrade", { Brightness = 0.03, Contrast = 0.1, Saturation = 0.18, TintColor = Color3.fromRGB(255, 251, 244) })
 	fx("SunRaysEffect", "PourSunRays", { Intensity = 0.04, Spread = 0.6 })

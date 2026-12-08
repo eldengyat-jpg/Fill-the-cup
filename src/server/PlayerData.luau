@@ -325,7 +325,7 @@ game:BindToClose(function()
 		end)
 	end
 	local t0 = os.clock()
-	while n > 0 and os.clock() - t0 < 25 do
+	while (n > 0 or next(profiles)) and os.clock() - t0 < 25 do -- also waits for PlayerRemoving's saves
 		task.wait(0.2)
 	end
 end)
