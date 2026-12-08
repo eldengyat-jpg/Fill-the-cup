@@ -112,6 +112,8 @@ function Troll.tryFire(buyer)
 		return false, why
 	end
 	Troll.intents[buyer.UserId] = nil
+	-- shortcut: the spend saves on the next autosave or leave, so a server crash in between hands the
+	-- charge back (buyer's favour, never a lost purchase); save here first if that ever matters.
 	env.data.update(buyer, function(q)
 		q.charges.troll -= 1
 	end)
