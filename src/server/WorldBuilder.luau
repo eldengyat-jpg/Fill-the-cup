@@ -219,28 +219,22 @@ return function()
 	local world = Instance.new("Folder")
 	world.Name = "PourWorld"
 
-	-- Blocky floating islands (owner 2026-12-07: big chunky blocks, not round tiers; no terrain).
-	-- Main island: square grass slab, dirt band, then rock blocks that step in to a point, each tier
-	-- split into offset chunks so the underside reads as stacked blocks.
+	-- Main island: kit mesh MainIsland (assets/models/main_island.fbx, owner-approved sheet w10 variant A, 2026-12-08),
+	-- pivot = centre of the grass top (y 0). The mesh does not collide: invisible boxes per outline band (top y 0)
+	-- and per raised edge block (top 1.9) do. Sizes come from assets/models/README.md (main_island), in Blender
+	-- coordinates: Roblox X = -x, Roblox Z = y.
 	workspace.Terrain:Clear()
-	local grassRim, dirt, rockA, rockB = Color3.fromRGB(52, 160, 60), Color3.fromHex("A0703F"), Color3.fromHex("8E8A92"), Color3.fromHex("75707C")
-	local function block(name, size, pos, color)
-		part({ Name = name, Size = size, CFrame = CFrame.new(pos), Color = color, Parent = world })
+	local island = Models.MainIsland:Clone()
+	island:PivotTo(CFrame.new())
+	island.Parent = world
+	-- Bands (x0, x1, y0, y1); the first, biggest one keeps the old name "Island".
+	for i, b in { { -92, 92, -26, 20 }, { 10, 38, -96, -92 }, { -84, 84, -92, -88 }, { -88, 88, -88, -84 }, { -92, 92, -84, -50 },
+		{ -96, 92, -50, -26 }, { -92, 96, 20, 44 }, { -92, 92, 44, 84 }, { -88, 88, 84, 88 }, { -84, 84, 88, 92 }, { -40, -12, 92, 96 } } do
+		part({ Name = i == 1 and "Island" or "IslandFloor", Size = Vector3.new(b[2] - b[1], 2, b[4] - b[3]), CFrame = CFrame.new(-(b[1] + b[2]) / 2, -1, (b[3] + b[4]) / 2), Transparency = 1, Parent = world })
 	end
-	local d = 176
-	block("Island", Vector3.new(d, 2, d), Vector3.new(0, -1, 0), C.grass)
-	block("IslandRim", Vector3.new(d + 1.4, 1.2, d + 1.4), Vector3.new(0, -2.4, 0), grassRim)
-	block("IslandDirt", Vector3.new(d - 4, 6, d - 4), Vector3.new(0, -5.8, 0), dirt)
-	local rockRnd = Random.new(11)
-	for tier, t in { { 0.84, 8, -12.8 }, { 0.62, 8, -20.8 }, { 0.4, 7, -28.3 }, { 0.2, 6, -34.8 } } do
-		local w, h, y = d * t[1], t[2], t[3]
-		-- 2x2 chunks per tier, each nudged and a little taller or shorter, alternating rock tones.
-		for i = 0, 3 do
-			local sx, sz = i % 2 == 0 and -1 or 1, i < 2 and -1 or 1
-			local hh = h + rockRnd:NextNumber(-1.5, 1.5)
-			block("IslandRock" .. tier, Vector3.new(w / 2 + rockRnd:NextNumber(-3, 1), hh, w / 2 + rockRnd:NextNumber(-3, 1)),
-				Vector3.new(sx * w / 4, y + (h - hh) / 2, sz * w / 4), (i + tier) % 2 == 0 and rockA or rockB)
-		end
+	-- Raised edge blocks (x, y, w, d), z -0.7 to 1.9.
+	for _, b in { { 81, 81, 16, 16 }, { -81, 81, 16, 16 }, { 81, -81, 16, 16 }, { -81, -81, 16, 16 }, { 87.6, -32, 9, 22 }, { -87.6, 30, 9, 22 }, { 52, 87.6, 22, 9 }, { -56, -87.6, 22, 9 } } do
+		part({ Name = "IslandBlockCollider", Size = Vector3.new(b[3], 2.6, b[4]), CFrame = CFrame.new(-b[1], 0.6, b[2]), Transparency = 1, Parent = world })
 	end
 	-- Sea far below: depth for the floating islands. Not solid; a fall still respawns.
 	part({ Name = "Sea", Size = Vector3.new(2048, 2, 2048), CFrame = CFrame.new(0, -75, 0), Color = Color3.fromHex("2E9BE6"), Reflectance = 0.05, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })

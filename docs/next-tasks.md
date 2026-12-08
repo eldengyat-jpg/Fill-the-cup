@@ -1,0 +1,31 @@
+# Next tasks (owner list, 2026-12-08). Read this first in a new Claude account.
+
+Status: UI v2, new main island, kit models, chair display are live in the Studio place (Team Create, last save v61). Nothing is published. Owner said today's remaining focus is the CHAIR MODELS; everything below is the backlog.
+
+## Do first: chairs
+- Chair prompts per chair are in `docs/chair-art-prompts.md` (C1 Default, C2 Throne, C3 Gamer, C4 Candy, C5 Lava, C6 Cloud). Owner pastes them into ChatGPT, brings images back, then model in Blender (kit rules in `assets/models/README.md`) and import to Studio.
+- Chair display platforms/pedestals glitch (flicker / z-fighting). Fix.
+- Remove the "CHAIR SKINS" backdrop board/button above the display: the owner doesn't know why it exists. Delete it.
+
+## UI / HUD
+- Left rail buttons: SHOP, SKINS (chair skins), CODES, TROLL. Same Juice Bar style as the shop (`src/shared/Style.luau`).
+- Shop/menu panel background: transparent studded texture look.
+- Leaderboard board (`src/server/LeaderboardService.server.luau` + board in WorldBuilder): the "TOP PLAYERS" / "MOST WINS" / "BEST STREAK" headers overlap. Keep the working layout, stop the overlap.
+- "HOW TO PLAY" board: looks low quality, image not cropped, star on top looks bad. Redo crop and topper.
+
+## Map
+- The fence is a circle on a square island. Make the fence square and spread the whole lobby (tables, props) across the full square, like the concept art (`assets/ui/sheets/world/`). Make the island/lobby a bit bigger. Review the whole map layout after.
+
+## Cups, bottles, tables
+- Cup and bottle (and the little pictures) still look ugly. Research how top games make them look better, then redo (glass/bottle models are `assets/models/glass.fbx`, `bottle.fbx`).
+
+## TROLL feature (new)
+- A cute TROLL button opens a menu: pick a player, pick a troll, pay 19 Robux, it fires on that player.
+- Simple trolls: (1) screen flash/blind (single short white flash, NO strobing or rapid flashing), (2) make their character ugly for a few seconds, (3) a mild scare only if the owner re-enables it.
+- Constraints: the jumpscare stays DISABLED unless the owner turns it on. Purchases must go through a Developer Product and ProcessReceipt on the server (`src/server/PurchaseService.server.luau`); product IDs are not set yet, so keep it switched off until the owner enters real IDs. Server validates target and cooldown. Must follow Roblox rules (no harassment, photosensitivity safe, target can opt out).
+
+## Core loop (plan in `docs/core-loop-plan.md`, owner OK still pending on v3 + "POUR BACK" name)
+- First-person pour, left-click pour, right-click pour back (take juice back out), drum roll, third-person reveal with percentages.
+
+## Standing rules
+No public publishing. Products off until real IDs. Jumpscare off. Genre conventions only, never copy a specific game.

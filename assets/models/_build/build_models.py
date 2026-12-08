@@ -743,6 +743,138 @@ def p_island(c, name, W, D, seed, kind="S"):
               "Decoration: CanCollide off, Anchored.")
 
 
+def _bands(rects, pad=0.0):
+    """Union of axis-aligned rects (x0, x1, y0, y1) as horizontal bands (y0, y1, xl, xr). Padding each rect first
+    is an exact square offset of the union. Assumes the union is orthogonally convex (one x-run per band)."""
+    R = [(a - pad, b + pad, c - pad, d + pad) for a, b, c, d in rects]
+    ys = sorted({v for r in R for v in r[2:]})
+    out = []
+    for a, b in zip(ys, ys[1:]):
+        m = (a + b) / 2; cov = [r for r in R if r[2] < m < r[3]]
+        if not cov: continue
+        xl, xr = min(r[0] for r in cov), max(r[1] for r in cov)
+        assert all(r[0] <= xr and r[1] >= xl for r in cov), "union not orthogonally convex"
+        if out and out[-1][1] == a and out[-1][2:] == (xl, xr): out[-1] = (out[-1][0], b, xl, xr)
+        else: out.append((a, b, xl, xr))
+    return out
+
+
+def _outline(bands):
+    """CCW outline (seen from +Z) of a band stack: up the right side, back down the left side."""
+    pts = [p for y0, y1, xl, xr in bands for p in ((xr, y0), (xr, y1))]
+    pts += [p for y0, y1, xl, xr in reversed(bands) for p in ((xl, y1), (xl, y0))]
+    out = []
+    for p in pts:
+        if out and out[-1] == p: continue
+        out.append(p)
+    if out[0] == out[-1]: out.pop()
+    keep = []                                                   # drop collinear points
+    for i, p in enumerate(out):
+        a, b = out[i - 1], out[(i + 1) % len(out)]
+        if not ((a[0] == p[0] == b[0]) or (a[1] == p[1] == b[1])): keep.append(p)
+    return keep
+
+
+def p_main_island(c):
+    """Sheet w10 variant A: the main lobby island. A notched square slab (stepped corners, a few outward bumps), all
+    one flat grass top at z 0, darker grass drips over a brown dirt band, raised light-green edge blocks outside the
+    fence ring, then chunky grey rock tiers stepping in to a blunt point about 38 below, vines and floating cubes.
+    Origin = centre of the grass top. Gameplay needs the r 80 fence circle flat: everything inside r 84 is the plain top."""
+    rnd = random.Random(1010)
+    GR, RIM, DRIP, DIRT, DIRT2, PATCH, BLOCK = P7["grass"], P7["rim"], "#3CB83F", P7["dirt"], "#8E6236", "#5FD858", "#7CE05A"
+    STONE = [P7["rockA"], P7["rockB"], "#A19DA6"]
+    t = B("MainIsland", w=0.5, seg=1)
+    H = 92.0
+    rects = [(-H, H, -84, 84), (-84, 84, -H, H), (-88, 88, -88, 88),               # stepped corners
+             (H - 1, 96, 20, 44), (-96, -H + 1, -50, -26), (-40, -12, H - 1, 96), (10, 38, -96, -H + 1)]   # outward bumps
+    def prism(pts, z0, z1, col, w=None):
+        def fn():
+            lo = [t.bm.verts.new((x, y, z0)) for x, y in pts]; hi = [t.bm.verts.new((x, y, z1)) for x, y in pts]
+            n = len(pts)
+            for i in range(n):
+                j = (i + 1) % n; t.bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+            t.bm.faces.new(hi); t.bm.faces.new(lo[::-1])
+        return t._run(col, fn, w)
+    core = _outline(_bands(rects))
+    grass = _outline(_bands(rects, 0.6))
+    prism(grass, -2.0, 0.0, GR, w=0.45)                                                     # grass slab with a 0.6 lip
+    prism(core, -8.0, -1.6, DIRT, w=0.6)                                                    # dirt band (top hidden in the grass)
+    # dirt seams: slightly proud darker bricks on the dirt sides
+    def along(pts, step, margin, fn):
+        n = len(pts)
+        for i in range(n):
+            p, q = Vector((*pts[i], 0)), Vector((*pts[(i + 1) % n], 0))
+            L = (q - p).length
+            if L < 2 * margin + 2: continue
+            d = (q - p) / L; nrm = Vector((d.y, -d.x, 0)); s = margin + rnd.uniform(0, step / 2)
+            while s < L - margin:
+                fn(p + d * s, d, nrm); s += step * rnd.uniform(0.7, 1.3)
+    ang = lambda d: math.degrees(math.atan2(d.y, d.x))
+    def brick(o, d, nrm):
+        if rnd.random() < 0.55:
+            w, h = rnd.uniform(5, 10), rnd.uniform(1.6, 2.6)
+            t.box((w, 0.9, h), DIRT2, loc=o + nrm * 0.2 + Vector((0, 0, rnd.choice((-4.0, -6.2)))), rot=(0, 0, ang(d)), w=0.2)
+    along(core, 11, 4, brick)
+    def drip(o, d, nrm):
+        if rnd.random() < 0.7:
+            w, h = rnd.uniform(5, 12), rnd.uniform(1.5, 3.8)
+            t.box((w, 1.4, h + 0.8), DRIP, loc=o + nrm * 0.35 + Vector((0, 0, -1.2 - (h + 0.8) / 2)), rot=(0, 0, ang(d)), w=0.4)
+    along(grass, 15, 5, drip)
+    def vine(o, d, nrm):
+        if rnd.random() < 0.4:
+            for j in range(rnd.randint(4, 7)):
+                zz = -3.6 - j * 2.4
+                t.box((2.0, 1.6, 2.6), LEAF if j % 2 else LEAF2, loc=o + nrm * 0.6 + Vector((0, 0, zz)), rot=(0, 0, ang(d) + (j % 2) * 15), w=0.25)
+                sd = 1 if j % 2 else -1
+                t.box((2.4, 1.0, 1.3), LEAF2 if j % 2 else LEAF, loc=o + nrm * 0.9 + d * 1.9 * sd + Vector((0, 0, zz + 0.4)), rot=(0, 0, ang(d) + 30 * sd), w=0.2)
+    along(core, 22, 8, vine)
+    # raised light-green edge blocks, all outside r 84 (fence ring r 80 and its props stay on the flat top)
+    blocks = [(81, 81, 16, 16), (-81, 81, 16, 16), (81, -81, 16, 16), (-81, -81, 16, 16),
+              (87.6, -32, 9, 22), (-87.6, 30, 9, 22), (52, 87.6, 22, 9), (-56, -87.6, 22, 9)]
+    for x, y, w, d in blocks:
+        t.box((w, d, 2.6), BLOCK, loc=(x, y, 0.6), w=0.6)                                  # z -0.7 .. 1.9
+    # lighter grass patches, 0.08-0.12 above the top, never overlapping
+    used = []
+    for k in range(9):
+        for _ in range(100):
+            w, d = rnd.choice((10, 12, 16)), rnd.choice((8, 10, 12))
+            x, y = rnd.uniform(-72, 72), rnd.uniform(-72, 72)
+            if all(abs(x - u) > (w + uw) / 2 + 2 or abs(y - v) > (d + ud) / 2 + 2 for u, v, uw, ud in used):
+                used.append((x, y, w, d)); break
+        else: continue
+        th = 0.08 + 0.005 * k
+        t.box((w, d, th + 0.05), PATCH, loc=(x, y, th - (th + 0.05) / 2), w=0)
+    # rock tiers (own part, keeps each mesh under 10k tris): offset chunks that step in, random heights so no two tops are coplanar
+    top = t
+    t = B("MainIslandRock", w=0.5, seg=1)
+    z = -7.4
+    for frac, h, n in ((0.9, 10.0, 4), (0.7, 9.0, 3), (0.5, 8.0, 3), (0.3, 7.0, 2)):
+        cs = 2 * H * frac / n
+        for i in range(n):
+            for j in range(n):
+                cx, cy = (i - (n - 1) / 2) * cs + rnd.uniform(-1.5, 1.5), (j - (n - 1) / 2) * cs + rnd.uniform(-1.5, 1.5)
+                hh = h * rnd.uniform(0.8, 1.3)
+                t.box((cs + rnd.uniform(0.5, 3), cs + rnd.uniform(0.5, 3), hh), rnd.choice(STONE), loc=(cx, cy, z - hh / 2), w=0.8)
+        for k in range(n * 2):                                                              # bricks proud of the tier sides
+            side = rnd.randrange(4); a = rnd.uniform(-0.8, 0.8) * H * frac
+            e = H * frac + rnd.uniform(-0.5, 1.5)
+            x, y = [(e, a), (-e, a), (a, e), (a, -e)][side]
+            bw, bh = rnd.uniform(8, 18), h * rnd.uniform(0.4, 0.7)
+            t.box((bw, 4.0, bh) if side > 1 else (4.0, bw, bh), rnd.choice(STONE), loc=(x, y, z - rnd.uniform(0.3, 0.7) * h), w=0.5)
+        z -= h * 0.92
+    t.box((14.5, 13.5, 5.5), STONE[1], loc=(0.8, -0.6, z - 2.2), w=0.8)                     # blunt point
+    for k in range(5):                                                                     # floating cubes
+        a = math.radians(72 * k + rnd.uniform(-20, 20)); r = rnd.uniform(55, 95); s = rnd.uniform(5, 8)
+        t.box((s, s, s), rnd.choice(STONE), loc=(r * math.cos(a), r * math.sin(a), -rnd.uniform(30, 50)), rot=(rnd.uniform(-15, 15), 0, rnd.uniform(0, 90)), w=0.4)
+    ob = top.obj(c, smooth=False); rock = t.obj(c, smooth=False)
+    walk = [(round(xl, 2), round(xr, 2), round(y0, 2), round(y1, 2)) for y0, y1, xl, xr in _bands(rects)]
+    return [ob, rock], dict(cls={"MainIsland": "building", "MainIslandRock": "building"}, cap=20000, sym=None, walk=walk, blocks=blocks, view=(0.8, -1.0, 0.15),
+        pivot="Centre of the grass top (file origin at z 0); everything hangs below except the raised edge blocks (top 1.9) and patches (top 0.12).",
+        notes="v1 (sheet w10 variant A) main lobby island, 184 x 184 notched square (bumps to 96), grass top z 0, rock to about -44 (part MainIslandRock), "
+              "floating cubes to -50. Decoration mesh: CanCollide off; walkable top = invisible box colliders per band "
+              f"(Blender x0, x1, y0, y1, top z 0): {walk}; raised edge blocks (x, y, w, d, top 1.9) {blocks}.")
+
+
 def p_hedge(c):
     t = B("Hedge", w=0.3, seg=2)
     t.box((8.0, 1.6, 1.6), LEAF, loc=(0, 0, 0.8))
@@ -930,7 +1062,7 @@ MODELS = {
     "island_m": lambda c: p_island(c, "IslandBlockM", 30, 24, 19, kind="M"),
     "island_l": lambda c: p_island(c, "IslandBlockL", 42, 34, 41, kind="L"),
     "hedge": p_hedge, "planter": p_planter, "banner": p_banner, "showcase_arch": p_arch, "juice_statue": p_statue,
-    "chair_showroom": p_showroom,
+    "chair_showroom": p_showroom, "main_island": p_main_island,
 }
 
 
@@ -1061,7 +1193,7 @@ def run():
             finally:
                 sh_ob.data.materials[0] = old; bpy.data.materials.remove(gm)
         else:
-            render(parts, pv, pretty=True)
+            render(parts, pv, pretty=True, d=meta.get("view", (0.75, -1.0, 0.55)))
         render(parts, os.path.join(REVIEW, name + "_silhouette.png"), silhouette=True, size=256)
         render(parts, os.path.join(REVIEW, name + "_front.png"), d=(0, -1, 0.12), size=512, xray=meta.get("xray", False))
         for o in parts:

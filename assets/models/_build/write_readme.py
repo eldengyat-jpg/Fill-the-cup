@@ -5,7 +5,7 @@ st = json.load(open(os.path.join(HERE, "stats.json")))
 rub = json.load(open(os.path.join(HERE, "rubric.json"))) if os.path.exists(os.path.join(HERE, "rubric.json")) else {}
 order = ["glass", "bottle", "table", "chair_default", "chair_throne", "chair_gamer", "chair_candy", "chair_lava",
          "chair_cloud", "palm_tree", "rock_a", "rock_b", "rock_c", "fence_segment", "lantern_post", "leaderboard_frame",
-         "island_s", "island_m", "island_l", "hedge", "planter", "banner", "showcase_arch", "juice_statue", "chair_showroom"]
+         "island_s", "island_m", "island_l", "hedge", "planter", "banner", "showcase_arch", "juice_statue", "chair_showroom", "main_island"]
 L = ["""# Pour or Lose! [1v1] - 3D models
 
 Chunky low-poly cartoon models for Roblox, built in Blender 5.1 by `_build/build_models.py`.

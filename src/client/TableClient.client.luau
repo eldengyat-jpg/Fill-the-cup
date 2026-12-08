@@ -22,6 +22,7 @@ local VM = require(script.Parent:WaitForChild("ViewModel"))
 local PrizeRoll = require(script.Parent:WaitForChild("PrizeRoll"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local Guide = require(script.Parent:WaitForChild("Guide"))
+local Device = require(script.Parent:WaitForChild("Device"))
 local INK = Style.INK
 local GOLD = Style.GOLD
 local GREEN = Style.GREEN
@@ -56,6 +57,15 @@ local qpLimit = Instance.new("UISizeConstraint")
 qpLimit.MinSize = Vector2.new(220, 64)
 qpLimit.MaxSize = Vector2.new(420, 90)
 qpLimit.Parent = quickPlay
+-- Phones: a wider, slightly shorter button closer to the bottom edge, under the thumbs.
+local function layoutLobby()
+	local mobile = Device.kind() == "mobile"
+	quickPlay.Position = UDim2.new(0.5, 0, 1, mobile and -10 or -22)
+	quickPlay.Size = UDim2.new(mobile and 0.42 or 0.34, 0, 0, mobile and 68 or 84)
+	qpLimit.MinSize = Vector2.new(mobile and 240 or 220, mobile and 56 or 64)
+end
+layoutLobby()
+player:GetAttributeChangedSignal("ForceDevice"):Connect(layoutLobby)
 Style.pulse(quickPlay)
 
 -- Hint toast: a dark pill that pops in mid-screen and fades away.
@@ -165,7 +175,7 @@ for side = 1, 2 do
 	local chip = Style.panel(holder, {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(onLeft and 0.45 or 0.55, 0, 1, -6),
-		Size = UDim2.fromOffset(156, 34),
+		Size = UDim2.fromOffset(164, 36),
 		BackgroundTransparency = 0.1,
 		ZIndex = 1,
 	}, 17)
@@ -173,7 +183,7 @@ for side = 1, 2 do
 		Position = UDim2.fromOffset(0, 6),
 		Size = UDim2.new(1, 0, 1, -6),
 		TextScaled = false,
-		TextSize = 22,
+		TextSize = 24,
 		Text = "BOTTLE 100%",
 		TextColor3 = GOLD,
 	}, { stroke = 2.5 })
@@ -214,6 +224,7 @@ for side = 1, 2 do
 	gloss.Parent = face
 	-- Content starts after the medallion on the right plate; the left plate's cups end under it.
 	local x0 = onLeft and 0 or 28
+	p.x0 = x0
 	p.icon = img(holder, "", { Position = UDim2.fromOffset(x0 - 8, 2), Size = UDim2.fromOffset(90, 90), ZIndex = 4 })
 	p.name = text(holder, {
 		Position = UDim2.fromOffset(x0 + 84, 10),
@@ -221,7 +232,7 @@ for side = 1, 2 do
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextColor3 = CREAM,
-		ZIndex = 4,
+		ZIndex = 6, -- over the pour stream, which passes behind the name
 	}, { font = CARTOON, stroke = 3 })
 	local fit = Instance.new("UITextSizeConstraint")
 	fit.MaxTextSize = 32
@@ -229,7 +240,8 @@ for side = 1, 2 do
 	fit.Parent = p.name
 	for k = 1, Config.WIN_TARGET do
 		local cup = img(holder, Catalog.ICONS.cupEmpty, {
-			Position = UDim2.fromOffset(x0 + 84 + (k - 1) * (CUP + 2), 52),
+			AnchorPoint = Vector2.new(0.5, 0.5), -- scales about its centre in the pour
+			Position = UDim2.fromOffset(x0 + 84 + (k - 1) * (CUP + 2) + CUP / 2, 52 + CUP / 2),
 			Size = UDim2.fromOffset(CUP, CUP),
 			ZIndex = 4,
 		})
@@ -284,7 +296,8 @@ local med = img(topBar, Catalog.ICONS.medallion, {
 	Size = UDim2.fromOffset(MED, MED),
 	ZIndex = 4,
 })
-local RING_D, RING_T, RING_PAD = 70, 7, 9
+local RING_D, RING_T, RING_PAD = 60, 8, 10
+local RING_R = RING_D / 2 + RING_T / 2 -- the stroke draws outside the circle, so its centre line sits here
 local ring = Instance.new("Frame")
 ring.BackgroundTransparency = 1
 ring.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -292,6 +305,22 @@ ring.Position = UDim2.fromScale(0.5, 0.566) -- centre of the medallion's dark fa
 ring.Size = UDim2.fromOffset(RING_D + 2 * RING_PAD, RING_D + 2 * RING_PAD)
 ring.Visible = false
 ring.Parent = med
+local function roundFrame(parent)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	c.Parent = f
+	f.Parent = parent
+	return f
+end
+-- Faint track under the coloured arc, so the drained part still reads as part of the dial.
+local track = roundFrame(ring)
+track.BackgroundTransparency = 1
+track.Position = UDim2.fromScale(0.5, 0.5)
+track.Size = UDim2.fromOffset(RING_D, RING_D)
+Style.stroke(track, RING_T, Color3.new(1, 1, 1)).Transparency = 0.86
 local halves = {}
 for h = 1, 2 do
 	local clip = Instance.new("Frame")
@@ -319,11 +348,41 @@ for h = 1, 2 do
 	g.Parent = st
 	halves[h] = { stroke = st, grad = g }
 end
+-- Round caps hide the gradient's hard cut: one fixed at 12 o'clock, one riding the moving end with a bright core.
+local startCap = roundFrame(ring)
+startCap.Size = UDim2.fromOffset(RING_T, RING_T)
+startCap.Position = UDim2.new(0.5, 0, 0.5, -RING_R)
+local headCap = roundFrame(ring)
+headCap.Size = UDim2.fromOffset(RING_T + 2, RING_T + 2)
+local headCore = roundFrame(headCap)
+headCore.Position = UDim2.fromScale(0.5, 0.5)
+headCore.Size = UDim2.fromScale(0.45, 0.45)
+headCore.BackgroundColor3 = Color3.new(1, 1, 1)
+headCore.BackgroundTransparency = 0.1
+-- Green while there is time, fading through gold to red over the last half.
+local function ringColor(frac)
+	if frac >= 0.5 then
+		return Style.GREEN
+	elseif frac >= 0.25 then
+		return Style.GOLD:Lerp(Style.GREEN, (frac - 0.25) / 0.25)
+	end
+	return Style.RED:Lerp(Style.GOLD, frac / 0.25)
+end
 -- Each half shows the arc that is still left: the right half covers 0..180 degrees, the left 180..360.
 local function setRing(frac)
 	frac = math.clamp(frac, 0, 1)
 	halves[1].grad.Rotation = math.min(frac, 0.5) * 360
 	halves[2].grad.Rotation = 180 + math.clamp(frac - 0.5, 0, 0.5) * 360
+	local col = ringColor(frac)
+	for _, half in halves do
+		half.stroke.Color = col
+	end
+	startCap.BackgroundColor3 = col
+	headCap.BackgroundColor3 = col
+	startCap.Visible = frac > 0
+	headCap.Visible = frac > 0
+	local a = frac * 2 * math.pi
+	headCap.Position = UDim2.new(0.5, math.sin(a) * RING_R, 0.5, -math.cos(a) * RING_R)
 end
 local timerText = text(med, {
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -340,9 +399,6 @@ timerText:GetPropertyChangedSignal("Text"):Connect(function()
 	local n = tonumber(timerText.Text)
 	local hurry = n ~= nil and n <= 3
 	ring.Visible = n ~= nil
-	for _, half in halves do
-		half.stroke.Color = hurry and Style.RED or Style.GREEN
-	end
 	timerText.TextColor3 = hurry and Style.RED:Lerp(Color3.new(1, 1, 1), 0.25) or CREAM
 	if n then
 		popScale(med, hurry and 1.16 or 1.06)
@@ -371,6 +427,101 @@ local function setBottles(bottle)
 	end
 end
 
+-- Round win pour (about 1.3 s). Staging: the winning cup grows to 2x and lifts so the fill reads;
+-- anticipation and overshoot via Back easing; the plate's drink glass flies over at full size, tips
+-- in, one clean stream drops while the cup fills, then the stream cuts, the glass flies home and the
+-- cup settles back with a bounce. The plate rises above the medallion while it pours.
+local POUR = {
+	grow = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	fly = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	tip = TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	stream = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+	fill = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+	untip = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	home = TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+	settle = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+}
+local POUR_SCALE, POUR_LIFT = 2, 10
+local function pourInto(p, k, color)
+	local cup = p.cups[k]
+	local holder = cup.img.Parent
+	local rest = cup.img.Position
+	local cx = rest.X.Offset
+	local cy = rest.Y.Offset - POUR_LIFT
+	local home = UDim2.fromOffset(p.x0 + 37, 47) -- centre of the plate's drink icon
+	local sc = cup.img:FindFirstChildOfClass("UIScale")
+	if not sc then
+		sc = Instance.new("UIScale")
+		sc.Parent = cup.img
+	end
+	holder.ZIndex = 6
+	cup.img.ZIndex = 8
+	cup.clip.Size = UDim2.fromScale(1, LIQ_LOW)
+	TweenService:Create(sc, POUR.grow, { Scale = POUR_SCALE }):Play()
+	TweenService:Create(cup.img, POUR.grow, { Position = UDim2.fromOffset(cx, cy) }):Play()
+
+	-- The glass flies in from the icon and parks up-left of the cup; tipped 70 degrees its lip sits
+	-- over the cup's centre (lip offset worked out for the 96 px glass art).
+	local glass = img(holder, p.icon.Image, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = home,
+		Size = UDim2.fromOffset(90, 90),
+		Rotation = -8,
+		ZIndex = 10,
+	})
+	p.icon.ImageTransparency = 1
+	local top = cy - CUP * POUR_SCALE / 2 -- rim of the grown cup
+	TweenService:Create(glass, POUR.fly, { Position = UDim2.fromOffset(cx - 44, top - 14), Size = UDim2.fromOffset(96, 96) }):Play()
+
+	local stream = Instance.new("Frame")
+	stream.AnchorPoint = Vector2.new(0.5, 0)
+	stream.Position = UDim2.fromOffset(cx, top - 6)
+	stream.Size = UDim2.fromOffset(11, 0)
+	stream.BackgroundColor3 = color:Lerp(Style.WHITE, 0.12)
+	stream.BorderSizePixel = 0
+	stream.ZIndex = 9
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(0.5, 0)
+	cr.Parent = stream
+	Style.stroke(stream, 2.5)
+	local fall = math.floor(CUP * POUR_SCALE * 0.78) -- lip down to the cup's low liquid line
+
+	task.delay(0.24, function()
+		TweenService:Create(glass, POUR.tip, { Rotation = 70 }):Play()
+	end)
+	task.delay(0.34, function()
+		stream.Parent = holder
+		TweenService:Create(stream, POUR.stream, { Size = UDim2.fromOffset(11, fall) }):Play()
+		TweenService:Create(cup.clip, POUR.fill, { Size = UDim2.fromScale(1, 1) }):Play()
+	end)
+	task.delay(0.86, function()
+		-- Cut off from the top so the last of the juice falls in.
+		stream.AnchorPoint = Vector2.new(0.5, 1)
+		stream.Position = UDim2.fromOffset(cx, top - 6 + fall)
+		local cut = TweenService:Create(stream, POUR.stream, { Size = UDim2.fromOffset(11, 0) })
+		cut.Completed:Connect(function()
+			stream:Destroy()
+		end)
+		cut:Play()
+		TweenService:Create(glass, POUR.untip, { Rotation = 0 }):Play()
+	end)
+	task.delay(1.0, function()
+		local back = TweenService:Create(glass, POUR.home, { Position = home, Size = UDim2.fromOffset(90, 90) })
+		back.Completed:Connect(function()
+			p.icon.ImageTransparency = 0
+			glass:Destroy()
+		end)
+		back:Play()
+		TweenService:Create(sc, POUR.settle, { Scale = 1 }):Play()
+		local settle = TweenService:Create(cup.img, POUR.settle, { Position = rest })
+		settle.Completed:Connect(function()
+			cup.img.ZIndex = 4
+			holder.ZIndex = 1
+		end)
+		settle:Play()
+	end)
+end
+
 -- Plate colours follow each drink; a round win fills the next cup bottom-up and pops it.
 local function setScore(score, drinks)
 	for side = 1, 2 do
@@ -384,10 +535,8 @@ local function setScore(score, drinks)
 			local won = k <= score[side]
 			if won ~= cup.won then
 				cup.won = won
-				if won and not Style.reduced() then
-					cup.clip.Size = UDim2.fromScale(1, LIQ_LOW)
-					TweenService:Create(cup.clip, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1, 1) }):Play()
-					popScale(cup.img, 1.5)
+				if won and k == score[side] and not Style.reduced() then
+					pourInto(p, k, c)
 				else
 					cup.clip.Size = UDim2.fromScale(1, won and 1 or LIQ_LOW)
 				end
@@ -424,24 +573,8 @@ statusText:GetPropertyChangedSignal("Text"):Connect(function()
 	end
 end)
 
--- The top HUD scales to clear the LEAVE button (top left) and to stay under ~28% of the screen
--- height; 0.56 keeps its smallest text (22 px) at 12 px drawn. Short screens shrink the status pill.
-local pourViewHud = false -- first-person pour view: clear the middle of the screen
-local function layoutCompact()
-	local size = gui.AbsoluteSize
-	local compact = size.Y < 520 or pourViewHud
-	local s = math.clamp(math.min((size.X - 2 * 136) / HUD_W, size.Y * 0.28 / HUD_H), 0.56, 1)
-	if pourViewHud then
-		s = math.max(0.56, s * 0.85)
-	end
-	topScale.Scale = s
-	statusPill.Position = UDim2.new(0.5, 0, 0, 6 + math.floor(HUD_H * s) + 4)
-	statusPill.Size = UDim2.fromOffset(0, compact and 28 or 36)
-	statusText.Size = UDim2.fromOffset(0, compact and 28 or 36)
-	statusText.TextSize = compact and 16 or 20
-end
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutCompact)
-layoutCompact()
+local pourViewHud = false -- first-person pour view: clear the middle of the screen (applyLayout)
+local applyLayout -- device layouts, defined once every HUD piece exists
 
 local leaveBtn = button(hud, "LEAVE", "danger", {
 	Position = UDim2.new(0, 12, 0, 12),
@@ -468,7 +601,7 @@ local myLeft = text(controls, {
 }, { font = SUB_FONT, stroke = 2.5 })
 local compactHud = false
 -- LOCK IN on the left, away from the pour thumb; POUR BACK sits beside POUR so the thumb rolls between them.
-local KEYS = UserInputService.KeyboardEnabled
+local KEYS = Device.kind() == "pc" and UserInputService.KeyboardEnabled
 local pourBtn = button(controls, KEYS and "POUR · LMB" or "HOLD TO POUR", "pour", {
 	AnchorPoint = Vector2.new(1, 1),
 	Position = UDim2.new(1, 0, 1, -6),
@@ -488,17 +621,6 @@ local lockBtn = button(controls, "LOCK IN", "go", {
 	Size = UDim2.new(0.3, 0, 0, 80),
 })
 
--- Short screens: lower buttons, and BOTTLE LEFT is already in the score bar.
-local function layoutControls()
-	local compact = gui.AbsoluteSize.Y < 520
-	controls.Size = UDim2.new(0.9, 0, 0, compact and 124 or 150)
-	pourBtn.Size = UDim2.new(0.36, 0, 0, compact and 64 or 80)
-	backBtn.Size = UDim2.new(0.24, 0, 0, compact and 64 or 80)
-	lockBtn.Size = UDim2.new(0.3, 0, 0, compact and 64 or 80)
-	compactHud = compact
-end
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutControls)
-layoutControls()
 
 -- Ability buttons: arm before you lock, tap again to disarm. With no charges they offer the product.
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -580,6 +702,78 @@ local function renderStreak()
 		resStreak.Text = ""
 	end
 end
+
+----------------------------------------------------------------- device layouts
+-- Two match layouts picked by Device.kind(): "pc" (mouse, keyboard, console pad) and "mobile" (touch
+-- first). applyLayout places the top HUD, LEAVE, the pour controls, the panels and the coach line from
+-- the profile and the match frame's size, so nothing overlaps; it reruns on every resize and when the
+-- first-person pour view opens or closes. Top HUD floor 0.5 keeps its smallest text (24 px) at 12 px.
+local LAYOUT = {
+	pc = {
+		hudMin = 0.6, hudMax = 1.1, hudHeight = 0.22, leaveClear = 150,
+		leave = Vector2.new(110, 46), edge = 12,
+		ctrlW = 0.9, ctrlMaxW = 1150, btnH = 80, abilityH = 52, abilityW = 0.22, bottom = 20, bottleRow = true,
+	},
+	mobile = {
+		hudMin = 0.5, hudMax = 1, hudHeight = 0.3, leaveClear = 104,
+		leave = Vector2.new(88, 40), edge = 6,
+		ctrlW = 0.97, ctrlMaxW = 1200, btnH = 62, abilityH = 44, abilityW = 0.27, bottom = 8, bottleRow = false,
+	},
+}
+local panelScale = {}
+for _, panel in { solo, results } do
+	local sc = Instance.new("UIScale")
+	sc.Parent = panel
+	panelScale[panel] = sc
+end
+
+function applyLayout()
+	local L = LAYOUT[Device.kind()]
+	local size = hud.AbsoluteSize
+	if size.X < 2 then
+		return
+	end
+	local short = size.Y < 520
+	-- Top HUD: clear of LEAVE on both sides and under hudHeight of the screen.
+	local s = math.clamp(math.min((size.X - 2 * L.leaveClear) / HUD_W, size.Y * L.hudHeight / HUD_H), L.hudMin, L.hudMax)
+	if pourViewHud then
+		s = math.max(L.hudMin, s * 0.85)
+	end
+	topScale.Scale = s
+	local hudBottom = 6 + math.ceil(HUD_H * s)
+	local pillH = short and 28 or 36
+	statusPill.Position = UDim2.new(0.5, 0, 0, hudBottom + 4)
+	statusPill.Size = UDim2.fromOffset(0, pillH)
+	statusText.Size = UDim2.fromOffset(0, pillH)
+	statusText.TextSize = short and 16 or 20
+
+	leaveBtn.Position = UDim2.fromOffset(L.edge, L.edge)
+	leaveBtn.Size = UDim2.fromOffset(L.leave.X, L.leave.Y)
+
+	-- Pour controls: a readout row (abilities left and right, % in the middle) over the button row.
+	local btnH = short and math.min(L.btnH, 64) or L.btnH
+	local bottleRow = L.bottleRow and not short
+	compactHud = not bottleRow
+	local rowH = math.max(L.abilityH, bottleRow and 64 or 40)
+	local ctrlH = rowH + btnH + 6
+	controls.Size = UDim2.fromOffset(math.min(size.X * L.ctrlW, L.ctrlMaxW), ctrlH)
+	controls.Position = UDim2.new(0.5, 0, 1, -L.bottom)
+	for _, b in { pourBtn, backBtn, lockBtn } do
+		b.Size = UDim2.new(b.Size.X.Scale, 0, 0, btnH)
+	end
+	myPct.Size = UDim2.new(0.44, 0, 0, bottleRow and 40 or rowH - 4)
+	perfectBtn.Size = UDim2.new(L.abilityW, 0, 0, L.abilityH)
+	stealBtn.Size = UDim2.new(L.abilityW, 0, 0, L.abilityH)
+
+	-- Solo and results panels shrink to fit between the top HUD and the bottom edge.
+	local ps = math.clamp((size.Y - hudBottom - 34) / 250, 0.6, 1)
+	panelScale[solo].Scale = ps
+	panelScale[results].Scale = ps
+	Guide.offsets(L.bottom + ctrlH + 10, 16 + math.ceil(250 * ps) + 10)
+end
+hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout)
+player:GetAttributeChangedSignal("ForceDevice"):Connect(applyLayout)
+applyLayout()
 
 ----------------------------------------------------------------- world visuals
 local fillBase = {} -- part -> {bottom CFrame, cross-section, max height}
@@ -1752,7 +1946,7 @@ RunService.RenderStepped:Connect(function(dt)
 	myLeft.Visible = not inView and not compactHud
 	if inView ~= pourViewHud then
 		pourViewHud = inView
-		layoutCompact()
+		applyLayout()
 	end
 	if s.phase == "Choosing" and not locked then
 		local n = math.floor(draft)

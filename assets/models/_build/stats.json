@@ -735,5 +735,36 @@
   "passed": true,
   "pivot": "Front centre on the ground (file origin). Arc centre C = (0, -6) in Blender = 6 studs toward the plaza.",
   "notes": "Sheet w9 chair showroom: platform annulus r 9.5-18.4 around C over +-64 deg, top 1.0; steps r 7.6-9.5 (tops 0.34 / 0.67); backdrop r 18.4-18.9 up to 6.9, rail to 7.45; header plate centre (0, 11.95, 8.5), faces -Y. Glow = lantern cores (Neon). Decoration: collision via Studio collider parts."
+ },
+ "main_island": {
+  "parts": {
+   "MainIsland": {
+    "tris": 7604,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "building",
+    "budget_note": "over target - justify or simplify"
+   },
+   "MainIslandRock": {
+    "tris": 2992,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "building",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   194.3,
+   194.3,
+   51.18
+  ],
+  "tris": 10596,
+  "cap": 20000,
+  "passed": true,
+  "pivot": "Centre of the grass top (file origin at z 0); everything hangs below except the raised edge blocks (top 1.9) and patches (top 0.12).",
+  "notes": "v1 (sheet w10 variant A) main lobby island, 184 x 184 notched square (bumps to 96), grass top z 0, rock to about -44 (part MainIslandRock), floating cubes to -50. Decoration mesh: CanCollide off; walkable top = invisible box colliders per band (Blender x0, x1, y0, y1, top z 0): [(10.0, 38.0, -96.0, -92.0), (-84.0, 84.0, -92.0, -88.0), (-88.0, 88.0, -88.0, -84.0), (-92.0, 92.0, -84.0, -50.0), (-96.0, 92.0, -50.0, -26.0), (-92.0, 92.0, -26.0, 20.0), (-92.0, 96.0, 20.0, 44.0), (-92.0, 92.0, 44.0, 84.0), (-88.0, 88.0, 84.0, 88.0), (-84.0, 84.0, 88.0, 92.0), (-40.0, -12.0, 92.0, 96.0)]; raised edge blocks (x, y, w, d, top 1.9) [(81, 81, 16, 16), (-81, 81, 16, 16), (81, -81, 16, 16), (-81, -81, 16, 16), (87.6, -32, 9, 22), (-87.6, 30, 9, 22), (52, 87.6, 22, 9), (-56, -87.6, 22, 9)]."
  }
 }

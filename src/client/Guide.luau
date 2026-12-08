@@ -35,13 +35,24 @@ function Guide.mount(parent, hint)
 	sc.Parent = pill
 end
 
+local offsetControls, offsetAbove = 182, 272 -- px from the bottom edge
+local lastAbove = false
+
+function Guide.offsets(controls, above)
+	offsetControls, offsetAbove = controls, above
+	if pill then
+		pill.Position = UDim2.new(0.5, 0, 1, -(lastAbove and offsetAbove or offsetControls))
+	end
+end
+
 local function say(msg, above)
 	if not pill then
 		return
 	end
 	label.Text = msg
-	-- Above the pour controls (150 px) or the results panel (240 px).
-	pill.Position = UDim2.new(0.5, 0, 1, above and -272 or -182)
+	lastAbove = above == true
+	-- Above the pour controls or the results panel (TableClient's applyLayout sets both).
+	pill.Position = UDim2.new(0.5, 0, 1, -(above and offsetAbove or offsetControls))
 	if not pill.Visible then
 		pill.Visible = true
 		local sc = pill:FindFirstChildOfClass("UIScale")

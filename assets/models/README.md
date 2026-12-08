@@ -69,6 +69,7 @@ The kit follows the owner's reference screenshots (`docs/refs/`) and the vault's
 | `showcase_arch.fbx` | 16.2 x 2.2 x 11.5 | 1004 (2500) | Bottom centre (floor). | `ShowcaseArch` (1004) | PASS |
 | `juice_statue.fbx` | 12.42 x 12.42 x 18.41 | 1872 (4000) | Bottom centre (floor), all parts. | `StatueGlass` (392), `JuiceStatue` (1368), `StatueJuice` (112) | PASS |
 | `chair_showroom.fbx` | 35.18 x 14.95 x 10.7 | 2924 (4000) | Front centre on the ground (file origin). Arc centre C = (0, -6) in Blender = 6 studs toward the plaza. | `ChairShowroom` (2836), `Glow` (88) | PASS |
+| `main_island.fbx` | 194.3 x 194.3 x 51.18 | 10596 (20000) | Centre of the grass top (file origin at z 0); everything hangs below except the raised edge blocks (top 1.9) and patches (top 0.12). | `MainIsland` (7604), `MainIslandRock` (2992) | PASS |
 
 ## Notes per model
 
@@ -97,6 +98,7 @@ The kit follows the owner's reference screenshots (`docs/refs/`) and the vault's
 - **showcase_arch**: Showcase arch: pillars at X +-7 (14 apart), clear span 12.4, about 11.5 tall, gold crown medallion faces -Y.
 - **juice_statue**: Landmark juice glass, about 17.5 tall, plinth 12.4 across. StatueGlass: SmoothPlastic, Transparency ~0.45. StatueJuice: SmoothPlastic, can glow lightly. Straw bends toward +X.
 - **chair_showroom**: Sheet w9 chair showroom: platform annulus r 9.5-18.4 around C over +-64 deg, top 1.0; steps r 7.6-9.5 (tops 0.34 / 0.67); backdrop r 18.4-18.9 up to 6.9, rail to 7.45; header plate centre (0, 11.95, 8.5), faces -Y. Glow = lantern cores (Neon). Decoration: collision via Studio collider parts.
+- **main_island**: v1 (sheet w10 variant A) main lobby island, 184 x 184 notched square (bumps to 96), grass top z 0, rock to about -44 (part MainIslandRock), floating cubes to -50. Decoration mesh: CanCollide off; walkable top = invisible box colliders per band (Blender x0, x1, y0, y1, top z 0): [(10.0, 38.0, -96.0, -92.0), (-84.0, 84.0, -92.0, -88.0), (-88.0, 88.0, -88.0, -84.0), (-92.0, 92.0, -84.0, -50.0), (-96.0, 92.0, -50.0, -26.0), (-92.0, 92.0, -26.0, 20.0), (-92.0, 96.0, 20.0, 44.0), (-92.0, 92.0, 44.0, 84.0), (-88.0, 88.0, 84.0, 88.0), (-84.0, 84.0, 88.0, 92.0), (-40.0, -12.0, 92.0, 96.0)]; raised edge blocks (x, y, w, d, top 1.9) [(81, 81, 16, 16), (-81, 81, 16, 16), (81, -81, 16, 16), (-81, -81, 16, 16), (87.6, -32, 9, 22), (-87.6, 30, 9, 22), (52, 87.6, 22, 9), (-56, -87.6, 22, 9)].
 
 ## Quality gate (LihFolk `roblox-blender-modeling`)
 

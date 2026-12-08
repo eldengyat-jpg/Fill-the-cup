@@ -13,6 +13,7 @@ local Style = require(ReplicatedStorage.Shared:WaitForChild("Style"))
 local net = ReplicatedStorage:WaitForChild("PourNet")
 local ShopNet = net:WaitForChild("Shop")
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local Device = require(script.Parent:WaitForChild("Device"))
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "ShopHud"
@@ -49,13 +50,17 @@ rail.Parent = gui
 local shopBtn = Style.tile(rail, "", "SHOP", "pour", { Size = UDim2.fromOffset(104, 104) })
 image(shopBtn.Icon, Catalog.ICON_SHOP, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(1.15, 1.15), ZIndex = shopBtn.ZIndex })
 
--- Bottom-left cash readout.
+-- Bottom-left cash readout. The wrap carries the device scale; cashBox keeps its own pop scale.
+local cashWrap = Instance.new("Frame")
+cashWrap.BackgroundTransparency = 1
+cashWrap.AnchorPoint = Vector2.new(0, 1)
+cashWrap.Position = UDim2.new(0, 18, 1, -14)
+cashWrap.Size = UDim2.fromOffset(300, 64)
+cashWrap.Parent = gui
 local cashBox = Instance.new("Frame")
 cashBox.BackgroundTransparency = 1
-cashBox.AnchorPoint = Vector2.new(0, 1)
-cashBox.Position = UDim2.new(0, 18, 1, -14)
-cashBox.Size = UDim2.fromOffset(300, 64)
-cashBox.Parent = gui
+cashBox.Size = UDim2.fromScale(1, 1)
+cashBox.Parent = cashWrap
 image(cashBox, Catalog.ICON_CASH, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(68, 68) })
 local coinsLabel = label(cashBox, {
 	Position = UDim2.fromOffset(74, 4),
@@ -66,6 +71,25 @@ local coinsLabel = label(cashBox, {
 }, { stroke = 4 })
 local coinsScale = Instance.new("UIScale")
 coinsScale.Parent = cashBox
+
+-- Lobby layout by device: phones get a smaller rail and cash readout tucked to the edges, PC scales
+-- with screen height. Text stays >= 12 px drawn (smallest lobby text is the 20 px tile caption).
+local railScale = Instance.new("UIScale")
+railScale.Parent = rail
+local wrapScale = Instance.new("UIScale")
+wrapScale.Parent = cashWrap
+local function layoutLobby()
+	local h = gui.AbsoluteSize.Y
+	local mobile = Device.kind() == "mobile"
+	local sc = mobile and math.clamp(h / 520, 0.62, 0.9) or math.clamp(h / 900, 0.8, 1.15)
+	railScale.Scale = sc
+	wrapScale.Scale = sc
+	rail.Position = UDim2.new(0, mobile and 8 or 16, mobile and 0.4 or 0.45, 0)
+	cashWrap.Position = UDim2.new(0, mobile and 8 or 18, 1, mobile and -6 or -14)
+end
+layoutLobby()
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutLobby)
+player:GetAttributeChangedSignal("ForceDevice"):Connect(layoutLobby)
 
 -- Shop window.
 local panel, body, close = Style.window(gui, "SHOP", "pink", {
