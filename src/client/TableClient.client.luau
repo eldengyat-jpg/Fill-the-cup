@@ -100,7 +100,9 @@ local function fitToast()
 	toastMax.MaxSize = Vector2.new(math.max(200, (cam and cam.ViewportSize.X or 800) * 0.85 - 44), math.huge)
 end
 fitToast()
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitToast)
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitToast)
+end
 local toastToken = 0
 -- high: sit above the cup (first-person pour view) instead of on it.
 local function showToast(msg, secs, high)
@@ -977,6 +979,10 @@ local function setTableCamera(w)
 	elseif camOn then
 		camOn = false
 		camFocused = false
+		if camTween then
+			camTween:Cancel() -- a late table tween must not drag the free camera back
+			camTween = nil
+		end
 		camera.CameraType = Enum.CameraType.Custom
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if hum then
@@ -1195,11 +1201,12 @@ local function runReveal(id, s, late)
 		Style.announce(gui, "AND THE WINNER IS...", "info", suspense - 0.25)
 		drum = Sfx.play("Drum")
 	end
-	if stale(suspense) then
-		return
-	end
+	local cancelled = stale(suspense)
 	if drum then
-		Sfx.fadeOut(drum, 0.15)
+		Sfx.fadeOut(drum, 0.15) -- also on a cancelled reveal, or the drum roll plays on
+	end
+	if cancelled then
+		return
 	end
 	if stale(0.45) then
 		return

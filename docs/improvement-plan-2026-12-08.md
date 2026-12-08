@@ -1,0 +1,55 @@
+# Improvement plan, 2026-12-08 (after the second blind review)
+
+Sources: 9 blind Sonnet reviews (wave 1: bugs, data, client; wave 2: quality score, FTUE, UI, security, data/monetization, performance, regression, map).
+Owner rules still apply: no public publish, product ids stay 0, jumpscare off, genre conventions only.
+
+Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [owner] needs an owner decision first.
+
+## Batch A: correctness (small, safe)
+- [x] Phone UI: top HUD drops below LEAVE on narrow screens, cash readout top-left on phones, LEAVE 96x46 and ability buttons 48 tall.
+- [ ] runReveal: fade the drum and clear the announce when a reveal is cancelled (regression #1).
+- [ ] Bot op: per-table spawn token so only the latest BOT press may start or clean up (regression #2).
+- [ ] PurchaseService: pcall the commit, always clear `pending`; PlayerData.commit pcalls `fn` so `committing` never sticks (regression #3).
+- [ ] PlayerData: leave save waits at most 8 s for commits (fits BindToClose) (regression #4, data #10).
+- [ ] PlayerData: session token in `_lock`; a bare job match is not ours, a missing lock on a non-release save means lost (data #4, #5).
+- [ ] PlayerData: autosave skips a player while a commit is in flight (data #6).
+- [ ] Leaderboard name lookup: cache failures for 5 min (regression #6).
+- [ ] TableClient: nil-guard CurrentCamera at load; cancel the camera tween when the table camera is released (regression #7).
+- [ ] Meta.postScores: UpdateAsync with math.max instead of SetAsync (data #13).
+- [ ] PurchaseService: startup assert that product ids are distinct; warn once per unknown id (data #8).
+
+## Batch B: security and economy
+- [ ] Rate-limit bucket (~30/s) for draft/arm; `arm` echo only on change (security #5).
+- [ ] `invited`: once per 60 s per player, does not reset the solo timeout, hard cap on the hold (security #3).
+- [ ] LaunchData join: only seat the joiner when the inviter fired `invited` recently and they are friends (security #4).
+- [ ] Anti-collusion: after 3 human matches against the same opponent in an hour, no prize, wins, streak or leaderboard credit (security #1).
+- [ ] Buy buttons only when the feature is on and the profile is durable (server sends `purchasable`) (data #2, #3).
+- [ ] Streak Saver: server decides when the prompt is allowed; a receipt with nothing to restore grants one Perfect charge instead (data #1).
+- [owner] Rage quit: pay the leader the full prize instead of 40 coins? Owner chose 40 on 2026-12-07 (security #2). Not changed.
+
+## Batch C: performance (mobile)
+- [ ] StreakTags loop at ~20 Hz, skip tags beyond 90 studs, write `Enabled` only on change.
+- [ ] ViewModel readouts: stop easing once settled.
+- [ ] Choosing loop: setFill and texts only when the whole number changes; timer/ring at 10 Hz.
+- [ ] Reveal VFX (steal, perfect, splash, glow) skipped for far tables that are not yours.
+- [ ] Table billboards: hidden while empty, fixed TextSize, MaxDistance 45.
+- [ ] prop(): decoration (fence, palms, rocks) CanCollide/CanQuery/CanTouch off; EdgeBarrier already blocks the edge.
+- [ ] How-to board PixelsPerStud 50; sea Reflectance 0.
+- [ ] Fence: low-poly segment (~200 tris instead of 1008, saves ~75k tris). Needs a Blender pass.
+
+## Batch D: UI polish
+- [ ] Gamepad: SelectionImageObject and SelectedObject on lobby/shop; LEAVE reachable mid-match by gamepad.
+- [ ] Shop close button and POUR BACK at least 44 px on phones.
+- [ ] PrizeRoll and HUD minimum text sizes on phones.
+- [ ] Style.FONT: GothamBlack to BuilderSans (check every label still fits).
+
+## Batch E: first-time player and retention (FTUE review)
+- [ ] First join: offer the practice bot straight away (one tap), coaching through match 2.
+- [ ] Daily first-win bonus.
+- [ ] Next-goal bar in the lobby (coins toward the next chair).
+- [ ] Funnel events (QuickPlayPressed, BotPressed, GuideDone, ShopOpened) through AnalyticsService.
+- [ ] Shorter reveal from round 3 on.
+- [owner] Day streak, cheap first purchase, REVENGE/SHARE loop: scope calls for the owner.
+
+## Before products go live (not now)
+Real ids in Config.PRODUCTS, prices from GetProductInfoAsync, purchase log store, two-server lock test in a private place, store backup. See the data/monetization review list in this file's git history message.

@@ -217,14 +217,19 @@ for i, h in HEADERS do
 end
 
 local names: { [number]: string } = {}
+local failedAt: { [number]: number } = {}
 local function nameOf(userId)
 	if not userId then
 		return "Player"
 	end
 	if not names[userId] then
+		if failedAt[userId] and os.clock() - failedAt[userId] < 300 then
+			return "Player" -- failed recently (deleted account?): retry in 5 min, not every refresh
+		end
 		local ok, n = pcall(Players.GetNameFromUserIdAsync, Players, userId)
 		if not ok then
-			return "Player" -- not cached, so a transient failure retries on the next refresh
+			failedAt[userId] = os.clock()
+			return "Player"
 		end
 		names[userId] = n
 	end

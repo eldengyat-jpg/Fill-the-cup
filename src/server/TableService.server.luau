@@ -106,6 +106,7 @@ type Occ = Player | string | nil -- Player, "BOT" or nil
 
 local tables = {}
 local seatOf: { [Player]: { t: any, idx: number } } = {}
+local invitedAt: { [Player]: number } = {} -- last real invite, so a LaunchData join can be checked
 local matchCounter = 0
 
 local function occName(o)
@@ -623,7 +624,7 @@ function resetTable(t)
 	t.locks = { false, false }
 	t.rematch = { false, false }
 	t.publicBottle = nil
-	t.practice, t.lastCall, t.prizeTier, t.heldUntil = false, false, nil, nil
+	t.practice, t.lastCall, t.prizeTier, t.heldUntil, t.invites = false, false, nil, nil, 0
 	setPrompts(t)
 	broadcast(t)
 end
@@ -642,7 +643,7 @@ function toWaiting(t)
 	t.rematch = { false, false }
 	t.deadline = nil
 	t.publicBottle = nil
-	t.practice, t.lastCall, t.prizeTier, t.heldUntil = false, false, nil, nil
+	t.practice, t.lastCall, t.prizeTier, t.heldUntil, t.invites = false, false, nil, nil, 0
 	t.phase = humans(t) > 0 and "Waiting" or "Idle"
 	t.waitSince = os.clock()
 	setPrompts(t)
@@ -809,6 +810,7 @@ local function seatedIn(player, phase)
 end
 
 local lastOp: { [Player]: number } = {}
+local opBudget: { [Player]: { n: number, t: number } } = {} -- draft/lock/arm: about 30 per second
 ToServer.OnServerEvent:Connect(function(player, op, a, b)
 	if typeof(op) ~= "string" then
 		return
@@ -821,6 +823,17 @@ ToServer.OnServerEvent:Connect(function(player, op, a, b)
 			return
 		end
 		lastOp[player] = t0
+	else
+		local b = opBudget[player]
+		local t0 = os.clock()
+		if not b or t0 - b.t >= 1 then
+			b = { n = 0, t = t0 }
+			opBudget[player] = b
+		end
+		b.n += 1
+		if b.n > 30 then
+			return
+		end
 	end
 	if op == "hello" then
 		-- Client listener is ready: send every table's current state.
@@ -835,9 +848,13 @@ ToServer.OnServerEvent:Connect(function(player, op, a, b)
 			t.occ[3 - idx] = "BOT"
 			Meta.event(player, "BotPicked")
 			-- spawnBot yields on the rig load: only start if the player is still seated here and the bot seat held.
+			t.botTok = (t.botTok or 0) + 1
+			local tok = t.botTok
 			local ok = spawnBot(t, 3 - idx)
 			local s = seatOf[player] -- re-read after the yield
-			if ok and s and s.t == t and t.phase == "Waiting" and t.occ[3 - idx] == "BOT" then
+			if t.botTok ~= tok then
+				-- A newer BOT press owns the seat now; leave it alone.
+			elseif ok and s and s.t == t and s.idx == idx and t.phase == "Waiting" and t.occ[3 - idx] == "BOT" then
 				startMatch(t, true)
 			elseif t.occ[3 - idx] == "BOT" then
 				t.occ[3 - idx] = nil
@@ -848,8 +865,11 @@ ToServer.OnServerEvent:Connect(function(player, op, a, b)
 		end
 	elseif op == "invited" then
 		-- The client opened the invite prompt: hold the empty seat for the friend.
+		-- Capped: at most 3 holds per waiting stint, and no refresh in the first 50 s of a hold.
 		local t = seatedIn(player, "Waiting")
-		if t then
+		if t and (t.invites or 0) < 3 and not (t.heldUntil and os.clock() < t.heldUntil - 10) then
+			t.invites = (t.invites or 0) + 1
+			invitedAt[player] = os.clock()
 			t.heldUntil = os.clock() + Config.INVITE_HOLD
 			t.waitSince = os.clock()
 			Meta.event(player, "InviteSent")
@@ -925,7 +945,13 @@ end)
 -- Invited friend: sit them at the inviter's table if it still has the free seat.
 local function seatInvited(player, inviterId)
 	local inviter = Players:GetPlayerByUserId(inviterId)
-	local s = inviter and seatOf[inviter]
+	-- LaunchData is client-forgeable: only honour it if that player really sent an invite recently and is a friend.
+	local sent = inviter and invitedAt[inviter] and os.clock() - invitedAt[inviter] < 600
+	local okF, friends = false, false
+	if sent then
+		okF, friends = pcall(inviter.IsFriendsWith, inviter, player.UserId)
+	end
+	local s = sent and okF and friends and seatOf[inviter]
 	if s and s.t.phase == "Waiting" and s.t.occ[3 - s.idx] == nil then
 		s.t.heldUntil = nil
 		if claim(player, s.t, 3 - s.idx, false) then
@@ -1017,6 +1043,8 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	depart(player)
 	lastOp[player] = nil
+	opBudget[player] = nil
+	invitedAt[player] = nil
 end)
 
 -- A purchase or other change mid-round: refresh the ability buttons and streak so the client never

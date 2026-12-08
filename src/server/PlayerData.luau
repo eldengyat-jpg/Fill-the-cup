@@ -29,6 +29,8 @@ end
 local profiles: { [Player]: any } = {}
 local loading: { [Player]: boolean } = {}
 local jobId = game.JobId ~= "" and game.JobId or ("studio-" .. tostring(math.random(1, 1e9)))
+-- One token per load, so a quick rejoin to this same server never mistakes the old session's lock for its own.
+local sessions: { [Player]: string } = {}
 
 local function defaults()
 	return {
@@ -124,17 +126,19 @@ local function load(player)
 	end
 	-- Keep trying until a dead server's lock goes stale (26 x 5 s > LOCK_STALE), so a quick rejoin
 	-- after a crash still loads the real profile instead of a temporary one that never saves.
+	local token = jobId .. ":" .. tostring(os.clock()) .. ":" .. tostring(math.random(1, 1e9))
+	sessions[player] = token
 	for _ = 1, 26 do
 		local stolen = false
 		local ok, data = retry(function()
 			return store:UpdateAsync(key(player), function(old)
 				old = old or defaults()
 				local lock = old._lock
-				if lock and lock.job ~= jobId and os.time() - lock.t < LOCK_STALE then
+				if lock and lock.s ~= token and os.time() - lock.t < LOCK_STALE then
 					stolen = true
-					return nil -- another server still owns it; don't write
+					return nil -- another session (any server, this one included) still owns it; don't write
 				end
-				old._lock = { job = jobId, t = os.time() }
+				old._lock = { job = jobId, s = token, t = os.time() }
 				return old
 			end)
 		end)
@@ -175,7 +179,7 @@ local function save(player, release, data)
 	if release then
 		releasing[player] = true
 		local t0 = os.clock()
-		while committing[player] and os.clock() - t0 < 20 do
+		while committing[player] and os.clock() - t0 < 8 do -- fits inside BindToClose's 30 s
 			task.wait(0.1)
 		end
 	elseif releasing[player] then
@@ -187,15 +191,20 @@ local function save(player, release, data)
 			-- Snapshot at write time, deep, so no later in-memory change is half-captured.
 			local copy = data or deepCopy(p)
 			copy._saved = nil
-			if old and old._lock and old._lock.job ~= jobId then
+			local token = sessions[player]
+			if not old or not old._lock or old._lock.s ~= token then
 				wrote = false
-				return nil -- lost the lock; never overwrite another server's data
+				return nil -- lost the lock (stolen, or released by a newer session); never overwrite
 			end
 			if not release and releasing[player] then
 				wrote = false
 				return nil -- the leave save started while this one waited
 			end
-			copy._lock = (not release) and { job = jobId, t = os.time() } or nil
+			if not release and not data and committing[player] then
+				wrote = false
+				return nil -- autosave of a pre-grant snapshot during a real-money commit
+			end
+			copy._lock = (not release) and { job = jobId, s = token, t = os.time() } or nil
 			wrote = true
 			return copy
 		end)
@@ -212,11 +221,14 @@ function PlayerData.commit(player, fn)
 	end
 	local copy = deepCopy(p)
 	copy._saved = nil
-	fn(copy)
+	if not pcall(fn, copy) then
+		return false
+	end
 	committing[player] = (committing[player] or 0) + 1
-	local ok = save(player, false, copy) == true
+	local okSave, saved = pcall(save, player, false, copy)
+	local ok = okSave and saved == true
 	if ok then
-		fn(p)
+		fn(p) -- already ran cleanly on the copy
 	end
 	committing[player] = committing[player] > 1 and committing[player] - 1 or nil
 	if not ok then
@@ -285,6 +297,7 @@ Players.PlayerRemoving:Connect(function(player)
 	save(player, true)
 	profiles[player] = nil
 	releasing[player] = nil
+	sessions[player] = nil
 end)
 
 task.spawn(function()
@@ -302,6 +315,9 @@ game:BindToClose(function()
 	end
 	local n = 0
 	for player in profiles do
+		if releasing[player] then
+			continue -- PlayerRemoving is already writing the final save
+		end
 		n += 1
 		task.spawn(function()
 			save(player, true)

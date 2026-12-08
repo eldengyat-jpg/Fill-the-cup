@@ -72,11 +72,17 @@ function Meta.postScores(player)
 	end
 	local key, wins, best = tostring(player.UserId), p.wins, p.bestStreak
 	task.spawn(function()
+		-- UpdateAsync with max: an out-of-order or older write can never lower a score.
+		local function raise(store, v)
+			pcall(store.UpdateAsync, store, key, function(old)
+				return (typeof(old) == "number" and old >= v) and nil or v
+			end)
+		end
 		if wins > 0 then
-			pcall(Meta.stores.wins.SetAsync, Meta.stores.wins, key, wins)
+			raise(Meta.stores.wins, wins)
 		end
 		if best > 0 then
-			pcall(Meta.stores.streak.SetAsync, Meta.stores.streak, key, best)
+			raise(Meta.stores.streak, best)
 		end
 	end)
 end
