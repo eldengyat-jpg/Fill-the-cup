@@ -275,7 +275,7 @@ ShopNet.OnServerEvent:Connect(function(player, op, id)
 		end
 		local target = typeof(id) == "table" and id.target
 		local kind = typeof(id) == "table" and id.kind
-		if typeof(target) ~= "number" or target ~= math.floor(target) or typeof(kind) ~= "string" then
+		if typeof(target) ~= "number" or target ~= math.floor(target) or math.abs(target) > 2 ^ 53 or typeof(kind) ~= "string" then
 			return
 		end
 		local ok, why = Troll.validate(player, target, kind)

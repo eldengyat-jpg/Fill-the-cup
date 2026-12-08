@@ -46,8 +46,11 @@ limit.MaxSize = Vector2.new(620, 540)
 limit.Parent = panel
 local fit = Instance.new("UIScale")
 fit.Parent = panel
+-- Short screens draw the window smaller; the logical size grows to match so the layout still fits.
 local function refit()
-	fit.Scale = math.clamp(gui.AbsoluteSize.Y / 600, 0.6, 1)
+	local s = math.clamp(gui.AbsoluteSize.Y / 600, 0.6, 1)
+	fit.Scale = s
+	panel.Size = UDim2.fromScale(0.7 / s, 0.8 / s)
 end
 refit()
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
@@ -130,7 +133,7 @@ local hint = Style.label(bottom, {
 	ZIndex = Z,
 }, { stroke = 0 })
 hint.TextScaled = false
-hint.TextSize = 16
+hint.TextSize = 24 -- >= 14 px drawn at the smallest window scale (0.6)
 
 local profile = nil -- from ShopService's "profile" push
 local pickedPlayer: Player? = nil
