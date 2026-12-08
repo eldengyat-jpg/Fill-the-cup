@@ -85,7 +85,9 @@ local function layoutLobby()
 	railScale.Scale = sc
 	wrapScale.Scale = sc
 	rail.Position = UDim2.new(0, mobile and 8 or 16, mobile and 0.4 or 0.45, 0)
-	cashWrap.Position = UDim2.new(0, mobile and 8 or 18, 1, mobile and -6 or -14)
+	-- Phones: cash goes top-left, clear of QUICK PLAY and the thumbstick at the bottom.
+	cashWrap.AnchorPoint = mobile and Vector2.new(0, 0) or Vector2.new(0, 1)
+	cashWrap.Position = mobile and UDim2.fromOffset(8, 6) or UDim2.new(0, 18, 1, -14)
 end
 layoutLobby()
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutLobby)

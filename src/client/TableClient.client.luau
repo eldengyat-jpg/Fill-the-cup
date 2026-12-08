@@ -726,9 +726,9 @@ local LAYOUT = {
 		ctrlW = 0.9, ctrlMaxW = 1150, btnH = 80, abilityH = 52, abilityW = 0.22, bottom = 20, bottleRow = true,
 	},
 	mobile = {
-		hudMin = 0.5, hudMax = 1, hudHeight = 0.3, leaveClear = 104,
-		leave = Vector2.new(88, 40), edge = 6,
-		ctrlW = 0.97, ctrlMaxW = 1200, btnH = 62, abilityH = 44, abilityW = 0.27, bottom = 8, bottleRow = false,
+		hudMin = 0.5, hudMax = 1, hudHeight = 0.3, leaveClear = 112,
+		leave = Vector2.new(96, 46), edge = 6,
+		ctrlW = 0.97, ctrlMaxW = 1200, btnH = 62, abilityH = 48, abilityW = 0.27, bottom = 8, bottleRow = false,
 	},
 }
 local panelScale = {}
@@ -751,7 +751,10 @@ function applyLayout()
 		s = math.max(L.hudMin, s * 0.85)
 	end
 	topScale.Scale = s
-	local hudBottom = 6 + math.ceil(HUD_H * s)
+	-- Narrow phones: the plates would run under LEAVE, so drop the whole top HUD below it.
+	local hudTop = (size.X - 2 * L.leaveClear < HUD_W * s) and (L.edge + L.leave.Y + 6) or 6
+	topBar.Position = UDim2.new(0.5, 0, 0, hudTop)
+	local hudBottom = hudTop + math.ceil(HUD_H * s)
 	local pillH = short and 28 or 36
 	statusPill.Position = UDim2.new(0.5, 0, 0, hudBottom + 4)
 	statusPill.Size = UDim2.fromOffset(0, pillH)
