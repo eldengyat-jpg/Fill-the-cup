@@ -34,10 +34,10 @@ Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [ow
 - [ ] Not taken: moving tables back in to x +-27/+-57 (owner asked to spread the lobby). Spawn yaw and statue position left as is.
 
 ## Batch C: performance (mobile)
-- [ ] StreakTags loop at ~20 Hz, skip tags beyond 90 studs, write `Enabled` only on change.
-- [ ] ViewModel readouts: stop easing once settled.
-- [ ] Choosing loop: setFill and texts only when the whole number changes; timer/ring at 10 Hz.
-- [ ] Reveal VFX (steal, perfect, splash, glow) skipped for far tables that are not yours.
+- [x] StreakTags loop at ~20 Hz, skip tags beyond 90 studs, write `Enabled` only on change.
+- [x] ViewModel readouts: stop easing once settled.
+- [x] Choosing loop: setFill and texts only when the whole number changes; timer/ring at 10 Hz.
+- [x] Reveal VFX (steal, perfect, splash, glow) skipped for far tables that are not yours.
 - [ ] Table billboards: hidden while empty, fixed TextSize, MaxDistance 45.
 - [x] Fence and palms are decoration (no collision); EdgeBarrier blocks the edge. Rocks keep collision.
 - [x] How-to board PixelsPerStud 50; sea Reflectance 0.
@@ -50,7 +50,8 @@ Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [ow
 - [ ] Style.FONT: GothamBlack to BuilderSans (check every label still fits).
 
 ## Batch E: first-time player and retention (FTUE review)
-- [ ] First join: offer the practice bot straight away (one tap), coaching through match 2.
+- [x] First-time player alone for 15 s (Config.FIRST_BOT_AFTER): the practice bot starts by itself (once per waiting stint; logs AutoBot).
+- [ ] Coaching through match 2.
 - [ ] Daily first-win bonus.
 - [ ] Next-goal bar in the lobby (coins toward the next chair).
 - [ ] Funnel events (QuickPlayPressed, BotPressed, GuideDone, ShopOpened) through AnalyticsService.
@@ -59,3 +60,6 @@ Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [ow
 
 ## Before products go live (not now)
 Real ids in Config.PRODUCTS, prices from GetProductInfoAsync, purchase log store, two-server lock test in a private place, store backup. See the data/monetization review list in this file's git history message.
+
+## Studio state
+Everything marked [x] is pushed to the Team Create place (find/replace patches checked by length and checksum), the world was rebuilt, playtested (bot match runs, no script errors, corner gap holds, session lock written and released) and saved as v71.

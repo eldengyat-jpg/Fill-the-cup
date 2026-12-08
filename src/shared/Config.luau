@@ -35,6 +35,7 @@ return {
 	GROUP_COINS = 100,
 
 	SOLO_NUDGE = 8, -- seconds alone at a table before PLAY BOT / INVITE is pointed out
+	FIRST_BOT_AFTER = 15, -- first-time player alone this long: the practice bot starts by itself
 	SOLO_TIMEOUT = 120, -- seconds alone at a table before the seat is freed
 	INVITE_HOLD = 60, -- after INVITE, Quick Play keeps strangers off your table this long
 

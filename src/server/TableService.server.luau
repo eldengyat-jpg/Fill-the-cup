@@ -624,7 +624,7 @@ function resetTable(t)
 	t.locks = { false, false }
 	t.rematch = { false, false }
 	t.publicBottle = nil
-	t.practice, t.lastCall, t.prizeTier, t.heldUntil, t.invites = false, false, nil, nil, 0
+	t.practice, t.lastCall, t.prizeTier, t.heldUntil, t.invites, t.autoBot = false, false, nil, nil, 0, nil
 	setPrompts(t)
 	broadcast(t)
 end
@@ -643,7 +643,7 @@ function toWaiting(t)
 	t.rematch = { false, false }
 	t.deadline = nil
 	t.publicBottle = nil
-	t.practice, t.lastCall, t.prizeTier, t.heldUntil, t.invites = false, false, nil, nil, 0
+	t.practice, t.lastCall, t.prizeTier, t.heldUntil, t.invites, t.autoBot = false, false, nil, nil, 0, nil
 	t.phase = humans(t) > 0 and "Waiting" or "Idle"
 	t.waitSince = os.clock()
 	setPrompts(t)
@@ -809,6 +809,30 @@ local function seatedIn(player, phase)
 	return s.t, s.idx
 end
 
+-- PLAY BOT: also started automatically for a first-time player left alone (solo loop below).
+local function startBot(player)
+	local t, idx = seatedIn(player, "Waiting")
+	if t and humans(t) == 1 and t.occ[3 - idx] == nil then
+		t.occ[3 - idx] = "BOT"
+		Meta.event(player, "BotPicked")
+		-- spawnBot yields on the rig load: only start if the player is still seated here and the bot seat held.
+		t.botTok = (t.botTok or 0) + 1
+		local tok = t.botTok
+		local ok = spawnBot(t, 3 - idx)
+		local s = seatOf[player] -- re-read after the yield
+		if t.botTok ~= tok then
+			-- A newer BOT press owns the seat now; leave it alone.
+		elseif ok and s and s.t == t and s.idx == idx and t.phase == "Waiting" and t.occ[3 - idx] == "BOT" then
+			startMatch(t, true)
+		elseif t.occ[3 - idx] == "BOT" then
+			t.occ[3 - idx] = nil
+			removeBot(t)
+			setPrompts(t)
+			broadcast(t)
+		end
+	end
+end
+
 local lastOp: { [Player]: number } = {}
 local opBudget: { [Player]: { n: number, t: number } } = {} -- draft/lock/arm: about 30 per second
 ToServer.OnServerEvent:Connect(function(player, op, a, b)
@@ -843,26 +867,7 @@ ToServer.OnServerEvent:Connect(function(player, op, a, b)
 	elseif op == "quickplay" then
 		quickPlay(player)
 	elseif op == "bot" then
-		local t, idx = seatedIn(player, "Waiting")
-		if t and humans(t) == 1 and t.occ[3 - idx] == nil then
-			t.occ[3 - idx] = "BOT"
-			Meta.event(player, "BotPicked")
-			-- spawnBot yields on the rig load: only start if the player is still seated here and the bot seat held.
-			t.botTok = (t.botTok or 0) + 1
-			local tok = t.botTok
-			local ok = spawnBot(t, 3 - idx)
-			local s = seatOf[player] -- re-read after the yield
-			if t.botTok ~= tok then
-				-- A newer BOT press owns the seat now; leave it alone.
-			elseif ok and s and s.t == t and s.idx == idx and t.phase == "Waiting" and t.occ[3 - idx] == "BOT" then
-				startMatch(t, true)
-			elseif t.occ[3 - idx] == "BOT" then
-				t.occ[3 - idx] = nil
-				removeBot(t)
-				setPrompts(t)
-				broadcast(t)
-			end
-		end
+		startBot(player)
 	elseif op == "invited" then
 		-- The client opened the invite prompt: hold the empty seat for the friend.
 		-- Capped: at most 3 holds per waiting stint, and no refresh in the first 50 s of a hold.
@@ -1010,6 +1015,19 @@ task.spawn(function()
 		task.wait(5)
 		local ok, err = pcall(function()
 		for _, t in tables do
+			-- First match ever and nobody came: start the practice bot instead of leaving them staring at an empty chair.
+			if t.phase == "Waiting" and not t.autoBot and t.waitSince and os.clock() - t.waitSince > Config.FIRST_BOT_AFTER
+				and humans(t) == 1 and not (t.heldUntil and os.clock() < t.heldUntil) then
+				for i = 1, 2 do
+					local o = t.occ[i]
+					local p = typeof(o) == "Instance" and PlayerData.get(o)
+					if p and not p.tutorialDone and t.occ[3 - i] == nil then
+						t.autoBot = true
+						Meta.event(o, "AutoBot")
+						task.spawn(startBot, o)
+					end
+				end
+			end
 			if t.phase == "Waiting" and t.waitSince and os.clock() - t.waitSince > Config.SOLO_TIMEOUT then
 				for i = 1, 2 do
 					local o = t.occ[i]
