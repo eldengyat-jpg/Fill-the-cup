@@ -835,8 +835,9 @@ ToServer.OnServerEvent:Connect(function(player, op, a, b)
 			t.occ[3 - idx] = "BOT"
 			Meta.event(player, "BotPicked")
 			-- spawnBot yields on the rig load: only start if the player is still seated here and the bot seat held.
-			local s = seatOf[player]
-			if spawnBot(t, 3 - idx) and s and s.t == t and t.phase == "Waiting" and t.occ[3 - idx] == "BOT" then
+			local ok = spawnBot(t, 3 - idx)
+			local s = seatOf[player] -- re-read after the yield
+			if ok and s and s.t == t and t.phase == "Waiting" and t.occ[3 - idx] == "BOT" then
 				startMatch(t, true)
 			elseif t.occ[3 - idx] == "BOT" then
 				t.occ[3 - idx] = nil
