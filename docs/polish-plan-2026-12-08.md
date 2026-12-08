@@ -167,7 +167,7 @@ The match, results and shop captures are older than the code. Recapture them bef
 - [x] 1. The open grass is filled: parasol tables between the front-row decks, flower beds between the back-row decks, a north row of both, benches on the path and on the corner planters, darker grass patches under them.
 - [x] 2. The island bands are visible turf now (top 0.15, over the mesh's pale patches) in a calmer green (104, 190, 78), with darker and lighter patches. The PourGrade saturation went from 0.18 to 0.1.
 - [x] 3. Each table sits on a 16x12 oak deck with plank seams, joined to the cross path by a 4-wide boardwalk spur.
-- [x] 4. A 6-stud dirt band under a thin grass lip, then a stepped rock skirt (to -12), runs along every exposed band edge.
+- [x] 4. A 4.5-stud dirt band under the grass lip, then a dark-earth layer to -9, runs flush along every exposed band edge (an outward rock skirt was tried first and read as a grey plank).
 - [x] 5. The stage is 3 studs tall (all of it, wings too), with two 1-stud steps, a row of coloured Neon bulbs under the lip, and a purple truss arch over the how-to board with three coloured spot heads. How-to board: the art is cropped 5 % (its dark margin falls off the screen) and the kit's gold header block and star are covered by a chunky orange HOW TO PLAY sign in the leaderboard's style.
 - [x] 6. The kit hedges are replaced by round bushes with flower dots (big plus small ball per spot).
 - [x] 7. The raised edge blocks are raised planters now: a stone box (the collider) with a turf bed and flowers on top. The flat pale patches are under the new turf.
