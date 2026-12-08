@@ -404,6 +404,34 @@ end
 local profile = nil
 local cards = {}
 
+-- Locked items show a flat "$10 / $150" progress bar in the buy slab's spot. A Frame, not a
+-- button: no press feedback and the gamepad never selects it. Keyed by the slab it stands in for.
+local bars = {}
+local function lockBar(card, action)
+	local bar = Instance.new("Frame")
+	bar.AnchorPoint = action.AnchorPoint
+	bar.Position = action.Position
+	bar.Size = action.Size
+	bar.BackgroundColor3 = Style.INK
+	bar.BackgroundTransparency = 0.3
+	bar.BorderSizePixel = 0
+	bar.Visible = false
+	bar.ZIndex = action.ZIndex
+	bar.Parent = card
+	Style.corner(bar, 10)
+	Style.stroke(bar, 3, Style.INK, Enum.ApplyStrokeMode.Border)
+	local fill = Instance.new("Frame")
+	fill.BorderSizePixel = 0
+	fill.BackgroundColor3 = Style.CASH
+	fill.Size = UDim2.fromScale(0, 1)
+	fill.ZIndex = bar.ZIndex
+	fill.Parent = bar
+	Style.corner(fill, 10)
+	-- Small padding so the text draws as large as the slab label it replaces (phones too).
+	local text = label(bar, { Position = UDim2.fromOffset(5, 7), Size = UDim2.new(1, -10, 1, -14), ZIndex = bar.ZIndex + 1 }, { stroke = 2.5 })
+	bars[action] = { bar = bar, fill = fill, text = text }
+end
+
 local strokes = {}
 for i, d in Catalog.drinks do
 	local card = Instance.new("Frame")
@@ -434,6 +462,7 @@ for i, d in Catalog.drinks do
 		Size = UDim2.new(1, -20, 0, 44),
 		ZIndex = card.ZIndex + 2,
 	})
+	lockBar(card, action)
 	action.Activated:Connect(function()
 		if not profile then
 			return
@@ -495,6 +524,7 @@ for i, c in Catalog.chairs do
 		Size = UDim2.new(1, -20, 0, 44),
 		ZIndex = card.ZIndex + 2,
 	})
+	lockBar(card, action)
 	action.Activated:Connect(function()
 		if not profile then
 			return
@@ -508,6 +538,15 @@ end
 local function setAction(b, stroke, equipped, owned, price)
 	stroke.Color = equipped and Style.GOLD or Style.INK
 	stroke.Thickness = equipped and 5 or 3
+	local lock = bars[b]
+	local locked = not equipped and not owned and profile.coins < price
+	b.Visible = not locked
+	lock.bar.Visible = locked
+	if locked then
+		lock.fill.Size = UDim2.fromScale(math.clamp(profile.coins / price, 0, 1), 1)
+		lock.text.Text = Style.cash(profile.coins) .. " / " .. Style.cash(price)
+		return
+	end
 	if equipped then
 		b.Text = "EQUIPPED ✓"
 		Style.setRole(b, "done")
@@ -517,10 +556,9 @@ local function setAction(b, stroke, equipped, owned, price)
 		Style.setRole(b, "info")
 		Style.setDim(b, false)
 	else
-		local can = profile.coins >= price
-		b.Text = (can and "BUY " or "NEED ") .. Style.cash(price)
-		Style.setRole(b, can and "go" or "neutral")
-		Style.setDim(b, not can)
+		b.Text = "BUY " .. Style.cash(price)
+		Style.setRole(b, "go")
+		Style.setDim(b, false)
 	end
 end
 
