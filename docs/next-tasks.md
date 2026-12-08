@@ -6,7 +6,7 @@ Most urgent first. Work top to bottom; the details for each item are in the sect
 1. **Chairs.** Owner pastes the prompts from `docs/chair-art-prompts.md` into ChatGPT (rarity + VFX + blueprints are in that file) and brings the images back. Then model in Blender, import to Studio, fix the glitching pedestals, delete the "CHAIR SKINS" board.
 2. **Left rail buttons:** SHOP (exists), SKINS, CODES, TROLL, all in the Juice Bar style.
 3. **Leaderboard header overlap** and the **HOW TO PLAY board** (crop, topper).
-4. **Square fence + bigger map** spread across the whole square island (match the concept art).
+4. **Square fence + bigger map** spread across the whole square island (match the concept art). DONE 2026-12-08 (square fence on the edge, invisible walls, lobby spread; see docs/improvement-plan-2026-12-08.md).
 5. **Cups, bottles, tables** look ugly: research and redo.
 6. **TROLL feature** (19 Robux, off until product IDs exist; single flash only, jumpscare stays off).
 7. **Core loop** (first-person pour): owner OK on `docs/core-loop-plan.md` v3 and the "POUR BACK" name first.
@@ -32,7 +32,7 @@ Status: UI v2, new main island, kit models, chair display are live in the Studio
 - "HOW TO PLAY" board: looks low quality, image not cropped, star on top looks bad. Redo crop and topper.
 
 ## Map
-- The fence is a circle on a square island. Make the fence square and spread the whole lobby (tables, props) across the full square, like the concept art (`assets/ui/sheets/world/`). Make the island/lobby a bit bigger. Review the whole map layout after.
+- DONE 2026-12-08. Was: the fence is a circle on a square island. Make the fence square and spread the whole lobby (tables, props) across the full square, like the concept art (`assets/ui/sheets/world/`). Make the island/lobby a bit bigger. Review the whole map layout after.
 
 ## Cups, bottles, tables
 - Cup and bottle (and the little pictures) still look ugly. Research how top games make them look better, then redo (glass/bottle models are `assets/models/glass.fbx`, `bottle.fbx`).

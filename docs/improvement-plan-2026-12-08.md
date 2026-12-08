@@ -1,6 +1,6 @@
 # Improvement plan, 2026-12-08 (after the second blind review)
 
-Sources: 9 blind Sonnet reviews (wave 1: bugs, data, client; wave 2: quality score, FTUE, UI, security, data/monetization, performance, regression, map).
+Findings: docs/reviews-2026-12-08.md. Sources: 9 blind Sonnet reviews (wave 1: bugs, data, client; wave 2: quality score, FTUE, UI, security, data/monetization, performance, regression, map).
 Owner rules still apply: no public publish, product ids stay 0, jumpscare off, genre conventions only.
 
 Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [owner] needs an owner decision first.
@@ -29,6 +29,7 @@ Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [ow
 - [owner] Rage quit: pay the leader the full prize instead of 40 coins? Owner chose 40 on 2026-12-07 (security #2). Not changed.
 
 ## Batch M: map (map review)
+- [x] Invisible walls moved just inside the fence (sides 90.2, corners on x+z=174), since the fence no longer collides. Walk tests stop at 89.1.
 - [x] Corner gaps you could walk into and fall: invisible EdgeFloor at grass height + diagonal corner barriers. Tested in Studio: standing at (90, 84.5) holds.
 - [x] South flanks filled (hedge run, palm, rock clusters each side); rock moved off the lantern at (-87,-64); east stage planter; haze 0.9 to 0.6.
 - [ ] Not taken: moving tables back in to x +-27/+-57 (owner asked to spread the lobby). Spawn yaw and statue position left as is.
@@ -59,7 +60,7 @@ Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [ow
 - [owner] Day streak, cheap first purchase, REVENGE/SHARE loop: scope calls for the owner.
 
 ## Before products go live (not now)
-Real ids in Config.PRODUCTS, prices from GetProductInfoAsync, purchase log store, two-server lock test in a private place, store backup. See the data/monetization review list in this file's git history message.
+Real ids in Config.PRODUCTS, prices from GetProductInfoAsync, purchase log store, two-server lock test in a private place, store backup. Full checklist: docs/reviews-2026-12-08.md (Data and monetization).
 
 ## Studio state
-Everything marked [x] is pushed to the Team Create place (find/replace patches checked by length and checksum), the world was rebuilt, playtested (bot match runs, no script errors, corner gap holds, session lock written and released) and saved as v72.
+Everything marked [x] is pushed to the Team Create place (find/replace patches checked by length and checksum), the world was rebuilt, playtested (bot match runs, no script errors, corner gap holds, session lock written and released) and saved as v73.

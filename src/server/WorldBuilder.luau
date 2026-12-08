@@ -292,16 +292,16 @@ return function()
 		local out = c.Unit
 		deco(prop("FenceSegment", CFrame.fromMatrix(c * 87.5 + Vector3.new(0, BLOCK_TOP, 0), Vector3.new(-out.Z, 0, out.X), Vector3.yAxis)))
 	end
-	-- Invisible walls just outside the fence: nobody jumps or walks off the island. CanQuery off so cameras and
+	-- Invisible walls just inside the fence (it is decoration, no collision), so nobody walks through it or jumps off. CanQuery off so cameras and
 	-- raycasts ignore them.
 	for _, out in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
-		part({ Name = "EdgeBarrier", Size = Vector3.new(math.abs(out.X) + math.abs(out.Z) * 188, 80, math.abs(out.Z) + math.abs(out.X) * 188), CFrame = CFrame.new(out * 92.7 + Vector3.new(0, 39, 0)), Transparency = 1, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
+		part({ Name = "EdgeBarrier", Size = Vector3.new(math.abs(out.X) + math.abs(out.Z) * 188, 80, math.abs(out.Z) + math.abs(out.X) * 188), CFrame = CFrame.new(out * 90.2 + Vector3.new(0, 39, 0)), Transparency = 1, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
 	end
 	-- Corners: a diagonal wall on the corner fence line keeps players out of the notch, and an invisible floor at
 	-- grass height fills the slivers between the corner blocks (end at 89) and the side bands (run to 92).
 	for _, c in { Vector3.new(1, 0, 1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, -1) } do
 		local out = c.Unit
-		part({ Name = "EdgeBarrier", Size = Vector3.new(16, 80, 1), CFrame = CFrame.fromMatrix(c * 88.6 + Vector3.new(0, 39, 0), Vector3.new(-out.Z, 0, out.X), Vector3.yAxis), Transparency = 1, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
+		part({ Name = "EdgeBarrier", Size = Vector3.new(16, 80, 1), CFrame = CFrame.fromMatrix(c * 87 + Vector3.new(0, 39, 0), Vector3.new(-out.Z, 0, out.X), Vector3.yAxis), Transparency = 1, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
 	end
 	part({ Name = "EdgeFloor", Size = Vector3.new(185, 1, 185), CFrame = CFrame.new(0, -0.5, 0), Transparency = 1, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
 	-- Lanterns just inside the fence, clear of the cross path (z -6), the edge blocks, the stage and the showroom.

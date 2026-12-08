@@ -279,6 +279,7 @@ local function onAdded(player)
 			profiles[player] = nil
 			releasing[player] = nil
 		end
+		sessions[player] = nil
 		return
 	end
 	profiles[player] = p
