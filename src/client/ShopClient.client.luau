@@ -205,7 +205,7 @@ local panelCoins = label(panel.Header, {
 	ZIndex = panel.Header.ZIndex + 1,
 }, { stroke = 3 })
 -- One caption line under the header (the header already names the window).
-local subtitle = label(body, { Size = UDim2.new(1, 0, 0, 24), TextScaled = false, TextSize = 18, TextWrapped = true, Text = "", TextColor3 = Style.MID, ZIndex = body.ZIndex }, { stroke = 2 })
+local subtitle = label(body, { Size = UDim2.new(1, 0, 0, 24), TextScaled = false, TextSize = 20, Text = "", TextColor3 = Style.MID, ZIndex = body.ZIndex }, { stroke = 2 })
 
 local function makeList()
 	local l = Instance.new("ScrollingFrame")
@@ -221,13 +221,13 @@ local function makeList()
 	l.ZIndex = body.ZIndex
 	l.Parent = body
 	local g = Instance.new("UIGridLayout")
-	g.CellSize = UDim2.new(0.25, -14, 0, 180) -- two full rows fit the 560 px window
-	g.CellPadding = UDim2.new(0, 14, 0, 16)
+	g.CellSize = UDim2.new(0.25, -14, 0, 170) -- two full rows fit a 360 px list (phones)
+	g.CellPadding = UDim2.new(0, 14, 0, 12)
 	g.SortOrder = Enum.SortOrder.LayoutOrder
 	g.Parent = l
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 6)
-	pad.PaddingBottom = UDim.new(0, 8)
+	pad.PaddingTop = UDim.new(0, 4)
+	pad.PaddingBottom = UDim.new(0, 2)
 	pad.PaddingLeft = UDim.new(0, 6)
 	pad.PaddingRight = UDim.new(0, 4)
 	pad.Parent = l
@@ -239,8 +239,8 @@ chairList.Visible = false
 
 -- One window, three modes: SHOP (drinks, gold), SKINS (chairs, blue), CODES (pink, smaller window).
 local MODES = {
-	shop = { title = "SHOP", role = "premium", sub = "Same juice, same rules. Your drink colors your glass, bottle and side.", max = Vector2.new(820, 560) },
-	skins = { title = "SKINS", role = "info", sub = "Looks only. Your chair shows at the table when you sit down.", max = Vector2.new(820, 560) },
+	shop = { title = "SHOP", role = "premium", sub = "Your drink colors your glass, bottle and side.", max = Vector2.new(820, 560) },
+	skins = { title = "SKINS", role = "info", sub = "Looks only. Shows at the table when you sit.", max = Vector2.new(820, 560) },
 	codes = { title = "CODES", role = "pink", sub = "Each code works once.", max = Vector2.new(560, 430) },
 }
 
@@ -472,7 +472,7 @@ local function itemCard(parent, order, top, bottom)
 	plate.BackgroundTransparency = 0.82
 	plate.BorderSizePixel = 0
 	plate.Position = UDim2.fromOffset(8, 8)
-	plate.Size = UDim2.new(1, -16, 0, 92)
+	plate.Size = UDim2.new(1, -16, 0, 84)
 	plate.ZIndex = card.ZIndex + 1
 	Style.corner(plate, 10)
 	plate.Parent = card
@@ -480,7 +480,7 @@ local function itemCard(parent, order, top, bottom)
 	return card
 end
 local function itemName(card, text)
-	local n = label(card, { Position = UDim2.new(0, 6, 0, 104), Size = UDim2.new(1, -12, 0, 24), Text = text, ZIndex = card.ZIndex + 2 }, { stroke = 3 })
+	local n = label(card, { Position = UDim2.new(0, 6, 0, 92), Size = UDim2.new(1, -12, 0, 24), Text = text, ZIndex = card.ZIndex + 2 }, { stroke = 3 })
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize = 22
 	cap.Parent = n
@@ -494,13 +494,13 @@ for i, d in Catalog.drinks do
 	image(card, d.icon, {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 6),
-		Size = UDim2.new(1, -16, 0, 96),
+		Size = UDim2.new(1, -16, 0, 84),
 		ZIndex = card.ZIndex + 2,
 	})
 	itemName(card, d.name)
 	local action = Style.slab(card, "", "go", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -9),
+		Position = UDim2.new(0.5, 0, 1, -8),
 		Size = UDim2.new(1, -20, 0, 42),
 		ZIndex = card.ZIndex + 2,
 	})
@@ -529,7 +529,7 @@ for i, c in Catalog.chairs do
 	vp.BackgroundTransparency = 1
 	vp.AnchorPoint = Vector2.new(0.5, 0)
 	vp.Position = UDim2.new(0.5, 0, 0, 6)
-	vp.Size = UDim2.new(1, -16, 0, 96)
+	vp.Size = UDim2.new(1, -16, 0, 84)
 	vp.Ambient = Color3.fromRGB(190, 190, 200)
 	vp.LightColor = Color3.new(1, 1, 1)
 	vp.LightDirection = Vector3.new(-0.6, -1, 0.8)
@@ -550,22 +550,22 @@ for i, c in Catalog.chairs do
 	local tag = Instance.new("Frame")
 	tag.AutomaticSize = Enum.AutomaticSize.X
 	tag.Position = UDim2.fromOffset(4, 4)
-	tag.Size = UDim2.fromOffset(0, 26)
+	tag.Size = UDim2.fromOffset(0, 28)
 	tag.BackgroundColor3 = ramp[3]
 	tag.BorderSizePixel = 0
 	tag.ZIndex = card.ZIndex + 3
-	Style.corner(tag, 13)
+	Style.corner(tag, 14)
 	Style.stroke(tag, 2.5, Style.INK, Enum.ApplyStrokeMode.Border)
 	local tagPad = Instance.new("UIPadding")
 	tagPad.PaddingLeft = UDim.new(0, 10)
 	tagPad.PaddingRight = UDim.new(0, 10)
 	tagPad.Parent = tag
 	tag.Parent = card
-	label(tag, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), TextScaled = false, TextSize = 18, Text = string.upper(c.tier), ZIndex = tag.ZIndex + 1 }, { stroke = 2 })
+	label(tag, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), TextScaled = false, TextSize = 20, Text = string.upper(c.tier), ZIndex = tag.ZIndex + 1 }, { stroke = 2 })
 	itemName(card, c.name)
 	local action = Style.slab(card, "", "go", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -9),
+		Position = UDim2.new(0.5, 0, 1, -8),
 		Size = UDim2.new(1, -20, 0, 42),
 		ZIndex = card.ZIndex + 2,
 	})
