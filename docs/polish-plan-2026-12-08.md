@@ -92,7 +92,7 @@ Layout:
 
 **World:** this tile replaces the "CHAIR SKINS" world board that is already due for deletion.
 
-### CODES
+### CODES (built 2026-12-08: POUR250 = $250, expires 2027-07-01; Studio push pending)
 
 **Client:**
 - A window with a TextBox, a REDEEM slab and a toast for the result.

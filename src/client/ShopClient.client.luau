@@ -241,7 +241,51 @@ chairList.Visible = false
 local MODES = {
 	shop = { title = "SHOP", role = "premium", heading = "- DRINKS -", sub = "Same juice, same rules. Your drink colors your glass, bottle and side." },
 	skins = { title = "SKINS", role = "info", heading = "- CHAIR SKINS -", sub = "Looks only. Your chair shows at the table when you sit down." },
+	codes = { title = "CODES", role = "pink", heading = "- CODES -", sub = "Type a code and press REDEEM. Each code works once." },
 }
+
+-- CODES mode: a text box and a REDEEM slab. The server checks the code and answers with a toast.
+local codeArea = Instance.new("Frame")
+codeArea.BackgroundTransparency = 1
+codeArea.Position = UDim2.fromOffset(0, 80)
+codeArea.Size = UDim2.new(1, 0, 0, 140)
+codeArea.Visible = false
+codeArea.ZIndex = body.ZIndex
+codeArea.Parent = body
+local codeBox = Instance.new("TextBox")
+codeBox.AnchorPoint = Vector2.new(0.5, 0)
+codeBox.Position = UDim2.fromScale(0.5, 0)
+codeBox.Size = UDim2.new(0.7, 0, 0, 60)
+codeBox.BackgroundColor3 = Style.WHITE
+codeBox.Font = Style.FONT
+codeBox.TextSize = 28
+codeBox.TextColor3 = Style.INK
+codeBox.PlaceholderText = "ENTER CODE"
+codeBox.PlaceholderColor3 = Color3.fromRGB(150, 150, 160)
+codeBox.Text = ""
+codeBox.ClearTextOnFocus = false
+codeBox.ZIndex = body.ZIndex + 1
+codeBox.Parent = codeArea
+Style.corner(codeBox, 14)
+Style.stroke(codeBox, 3, Style.INK, Enum.ApplyStrokeMode.Border)
+local redeemBtn = Style.slab(codeArea, "REDEEM", "go", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 78),
+	Size = UDim2.new(0.4, 0, 0, 52),
+	ZIndex = body.ZIndex + 1,
+})
+local function redeem()
+	if codeBox.Text ~= "" then
+		ShopNet:FireServer("redeem", codeBox.Text)
+	end
+end
+redeemBtn.Activated:Connect(redeem)
+codeBox.FocusLost:Connect(function(enter)
+	if enter then
+		redeem()
+	end
+end)
+
 local mode = "shop"
 local function setMode(m)
 	mode = m
@@ -253,6 +297,7 @@ local function setMode(m)
 	subtitle.Text = d.sub
 	list.Visible = m == "shop"
 	chairList.Visible = m == "skins"
+	codeArea.Visible = m == "codes"
 end
 setMode("shop")
 
@@ -328,15 +373,15 @@ local function setOpen(open)
 		end, false, 3000, Enum.UserInputType.MouseWheel)
 		-- Gamepad B / Backspace close the shop.
 		ContextActionService:BindActionAtPriority("ShopClose", function(_, state)
-			if state == Enum.UserInputState.Begin then
+			if state == Enum.UserInputState.Begin and not UserInputService:GetFocusedTextBox() then
 				setOpen(false)
 			end
 			return Enum.ContextActionResult.Sink
 		end, false, 3000, Enum.KeyCode.ButtonB, Enum.KeyCode.Backspace)
 		if UserInputService.GamepadEnabled then
 			-- Gamepad: land on the first item so the d-pad works straight away.
-			for _, c in (mode == "skins" and chairList or list):GetDescendants() do
-				if c:IsA("GuiButton") and c.Visible then
+			for _, c in ({ shop = list, skins = chairList, codes = codeArea })[mode]:GetDescendants() do
+				if (c:IsA("GuiButton") or c:IsA("TextBox")) and c.Visible then
 					GuiService.SelectedObject = c
 					break
 				end
@@ -540,10 +585,10 @@ end)
 skinsBtn.Activated:Connect(function()
 	openMode("skins")
 end)
--- CODES and TROLL ship later (docs/polish-plan-2026-12-08.md); the tiles are in place now.
 codesBtn.Activated:Connect(function()
-	showToast("Codes are coming soon!")
+	openMode("codes")
 end)
+-- TROLL ships later (docs/polish-plan-2026-12-08.md); the tile is in place now.
 trollBtn.Activated:Connect(function()
 	showToast("Trolls are coming soon!")
 end)

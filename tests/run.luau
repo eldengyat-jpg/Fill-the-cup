@@ -193,6 +193,17 @@ do
 	check("reveal time covers suspense", Config.REVEAL_TIME + 1e-9 >= Config.SUSPENSE_TIME + 2.2)
 end
 
+-- Redeem codes: input cleaning, unknown and expired codes.
+do
+	local Codes = require("../src/server/Codes")
+	check("code clean", Codes.clean("  pour 250\n") == "POUR250")
+	check("code cap 20", #Codes.clean(string.rep("a", 500)) == 20)
+	local c = Codes.find("POUR250", 1796000000) -- 2026-12
+	check("code found", c ~= nil and c.cash == 250)
+	check("code unknown", select(2, Codes.find("NOPE", 0)) == "unknown")
+	check("code expired", select(2, Codes.find("POUR250", c and c.expires or 0)) == "expired")
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	error("tests failed")

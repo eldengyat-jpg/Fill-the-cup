@@ -45,6 +45,7 @@ local function defaults()
 		chairs = { default = true },
 		equipped = { drink = "water", chair = "default" },
 		groupClaimed = false,
+		codes = {}, -- redeemed code -> os.time()
 		charges = { perfect = 0, steal = 0 },
 		receipts = {}, -- PurchaseId -> os.time(), so a retried receipt never grants twice
 		botDay = "",

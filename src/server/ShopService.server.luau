@@ -10,6 +10,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
 local PlayerData = require(ServerScriptService.Server.PlayerData)
 local Meta = require(ServerScriptService.Server.Meta)
+local Codes = require(ServerScriptService.Server.Codes)
 
 local net = ReplicatedStorage:WaitForChild("PourNet")
 local function remote(name)
@@ -58,6 +59,8 @@ end
 PlayerData.changed.Event:Connect(push)
 
 local lastAction: { [Player]: number } = {}
+local CODE_TRIES, CODE_LOCK = 5, 60 -- 5 wrong codes lock redeeming for 60 s
+local codeFails: { [Player]: { n: number, lockedUntil: number } } = {}
 
 ShopNet.OnServerEvent:Connect(function(player, op, id)
 	if typeof(op) ~= "string" then
@@ -143,6 +146,41 @@ ShopNet.OnServerEvent:Connect(function(player, op, id)
 				p.equipped.chair = c.id
 			end
 		end)
+	elseif op == "redeem" then
+		if typeof(id) ~= "string" then
+			return
+		end
+		local f = codeFails[player] or { n = 0, lockedUntil = 0 }
+		codeFails[player] = f
+		if os.clock() < f.lockedUntil then
+			ShopNet:FireClient(player, "toast", "Too many tries. Wait a minute.")
+			return
+		end
+		local code = Codes.clean(id)
+		local c, why = Codes.find(code, os.time())
+		local msg
+		if not c then
+			f.n += 1
+			if f.n >= CODE_TRIES then
+				f.n = 0
+				f.lockedUntil = os.clock() + CODE_LOCK
+			end
+			msg = why == "expired" and "That code has expired" or "That code doesn't exist"
+		else
+			PlayerData.update(player, function(p)
+				if p.codes[code] then
+					msg = "You already used " .. code
+				else
+					p.codes[code] = os.time()
+					p.coins += c.cash
+					msg = "Code redeemed: +$" .. c.cash .. "!"
+				end
+			end)
+			if msg == "Code redeemed: +$" .. c.cash .. "!" then
+				Meta.event(player, "CodeRedeem", c.cash, { code })
+			end
+		end
+		ShopNet:FireClient(player, "toast", msg)
 	elseif op == "claimGroup" then
 		if Config.GROUP_ID == 0 then
 			return
