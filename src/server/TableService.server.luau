@@ -43,7 +43,9 @@ end
 -- Human-match streaks: wins add, losses reset. Bot practice never touches these.
 -- A lost streak is kept in lostStreak so the Streak Saver can restore it.
 local function loseStreak(p)
-	p.lostStreak = p.streak
+	if p.streak > 0 then
+		p.lostStreak = p.streak -- a loss at streak 0 must not wipe a pending Streak Saver offer
+	end
 	p.streak = 0
 end
 local function recordHumanResult(winner, loser)
@@ -275,44 +277,6 @@ local function addCap(hum)
 	brim.Parent = cap
 end
 
-local function spawnBot(t, idx)
-	local seat = t.seats[idx]
-	local desc = Instance.new("HumanoidDescription")
-	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = BOT_SKIN, BOT_SKIN, BOT_SKIN
-	desc.TorsoColor, desc.LeftLegColor, desc.RightLegColor = BOT_SHIRT, BOT_PANTS, BOT_PANTS
-	local ok, m = pcall(Players.CreateHumanoidModelFromDescription, Players, desc, Enum.HumanoidRigType.R15)
-	if not ok then
-		warn("PracticeBot R15 rig failed, using block dummy:", m)
-		m = blockBot(seat)
-		m.Name = "PracticeBot"
-		m.Parent = seat.Parent
-		t.botModel = m
-		return
-	end
-	m.Name = "PracticeBot"
-	local hum = m:FindFirstChildOfClass("Humanoid")
-	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	addCap(hum)
-	for _, p in m:GetDescendants() do
-		if p:IsA("BasePart") then
-			p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
-		end
-	end
-	if t.occ[idx] ~= "BOT" then -- the player left while the rig was loading
-		m:Destroy()
-		return
-	end
-	m:PivotTo(seat.CFrame * CFrame.new(0, 3, 0))
-	m.Parent = seat.Parent
-	seat:Sit(hum)
-	local anim = Instance.new("Animation")
-	anim.AnimationId = "rbxassetid://2506281703" -- default R15 sit pose
-	local track = hum:WaitForChild("Animator"):LoadAnimation(anim)
-	track.Looped = true
-	track:Play(0)
-	t.botModel = m
-end
-
 local function removeBot(t)
 	if t.botModel then
 		for _, seat in t.seats do
@@ -324,6 +288,51 @@ local function removeBot(t)
 		t.botModel:Destroy()
 		t.botModel = nil
 	end
+end
+
+local function spawnBot(t, idx)
+	local seat = t.seats[idx]
+	local desc = Instance.new("HumanoidDescription")
+	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = BOT_SKIN, BOT_SKIN, BOT_SKIN
+	desc.TorsoColor, desc.LeftLegColor, desc.RightLegColor = BOT_SHIRT, BOT_PANTS, BOT_PANTS
+	local ok, m = pcall(Players.CreateHumanoidModelFromDescription, Players, desc, Enum.HumanoidRigType.R15)
+	if t.occ[idx] ~= "BOT" then -- the player left while the rig was loading
+		if ok then
+			m:Destroy()
+		end
+		return false
+	end
+	if not ok then
+		warn("PracticeBot R15 rig failed, using block dummy:", m)
+		removeBot(t)
+		m = blockBot(seat)
+		m.Name = "PracticeBot"
+		m.Parent = seat.Parent
+		t.botModel = m
+		return true
+	end
+	m.Name = "PracticeBot"
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	addCap(hum)
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+		end
+	end
+	removeBot(t)
+	m:PivotTo(seat.CFrame * CFrame.new(0, 3, 0))
+	m.Parent = seat.Parent
+	seat:Sit(hum)
+	local anim = Instance.new("Animation")
+	anim.AnimationId = "rbxassetid://2506281703" -- default R15 sit pose
+	t.botModel = m
+	pcall(function()
+		local track = hum:WaitForChild("Animator", 3):LoadAnimation(anim)
+		track.Looped = true
+		track:Play(0)
+	end)
+	return true
 end
 
 ----------------------------------------------------------------- lifecycle
@@ -614,6 +623,7 @@ function resetTable(t)
 	t.locks = { false, false }
 	t.rematch = { false, false }
 	t.publicBottle = nil
+	t.practice, t.lastCall, t.prizeTier, t.heldUntil = false, false, nil, nil
 	setPrompts(t)
 	broadcast(t)
 end
@@ -632,6 +642,7 @@ function toWaiting(t)
 	t.rematch = { false, false }
 	t.deadline = nil
 	t.publicBottle = nil
+	t.practice, t.lastCall, t.prizeTier, t.heldUntil = false, false, nil, nil
 	t.phase = humans(t) > 0 and "Waiting" or "Idle"
 	t.waitSince = os.clock()
 	setPrompts(t)
@@ -823,8 +834,16 @@ ToServer.OnServerEvent:Connect(function(player, op, a, b)
 		if t and humans(t) == 1 and t.occ[3 - idx] == nil then
 			t.occ[3 - idx] = "BOT"
 			Meta.event(player, "BotPicked")
-			spawnBot(t, 3 - idx)
-			startMatch(t, true)
+			-- spawnBot yields on the rig load: only start if the player is still seated here and the bot seat held.
+			local s = seatOf[player]
+			if spawnBot(t, 3 - idx) and s and s.t == t and t.phase == "Waiting" and t.occ[3 - idx] == "BOT" then
+				startMatch(t, true)
+			elseif t.occ[3 - idx] == "BOT" then
+				t.occ[3 - idx] = nil
+				removeBot(t)
+				setPrompts(t)
+				broadcast(t)
+			end
 		end
 	elseif op == "invited" then
 		-- The client opened the invite prompt: hold the empty seat for the friend.
@@ -940,20 +959,29 @@ local function onJoin(player)
 	end
 end
 
-Players.PlayerAdded:Connect(function(player)
-	player.CharacterAdded:Connect(function(char)
+local function onPlayer(player)
+	local function hook(char)
 		local hum = char:WaitForChild("Humanoid")
 		hum.Died:Connect(function()
 			depart(player)
 		end)
-	end)
+	end
+	player.CharacterAdded:Connect(hook)
+	if player.Character then
+		task.spawn(hook, player.Character)
+	end
 	task.spawn(onJoin, player)
-end)
+end
+Players.PlayerAdded:Connect(onPlayer)
+for _, player in Players:GetPlayers() do
+	onPlayer(player) -- joined while this script was still loading
+end
 
 -- Alone at a table too long: free the seat (the client already pointed at PLAY BOT and INVITE).
 task.spawn(function()
 	while true do
 		task.wait(5)
+		local ok, err = pcall(function()
 		for _, t in tables do
 			if t.phase == "Waiting" and t.waitSince and os.clock() - t.waitSince > Config.SOLO_TIMEOUT then
 				for i = 1, 2 do
@@ -966,6 +994,10 @@ task.spawn(function()
 					end
 				end
 			end
+		end
+		end)
+		if not ok then
+			warn("[TableService] solo timeout:", err)
 		end
 	end
 end)

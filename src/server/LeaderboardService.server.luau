@@ -24,7 +24,7 @@ local MEDALS = {
 
 local world = workspace:WaitForChild("PourWorld")
 local spot = world:FindFirstChild("LeaderboardSpot")
-local pos = Vector3.new(26, 8, -52)
+local pos = Vector3.new(30, 9, -61)
 local cf = spot and spot.CFrame or CFrame.lookAt(pos, Vector3.new(0, pos.Y, 40))
 
 local board = Instance.new("Part")
@@ -218,9 +218,15 @@ end
 
 local names: { [number]: string } = {}
 local function nameOf(userId)
+	if not userId then
+		return "Player"
+	end
 	if not names[userId] then
 		local ok, n = pcall(Players.GetNameFromUserIdAsync, Players, userId)
-		names[userId] = ok and n or "Player"
+		if not ok then
+			return "Player" -- not cached, so a transient failure retries on the next refresh
+		end
+		names[userId] = n
 	end
 	return names[userId]
 end

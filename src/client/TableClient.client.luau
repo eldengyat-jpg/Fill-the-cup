@@ -85,11 +85,22 @@ local toastScale = Instance.new("UIScale")
 toastScale.Parent = toastPill
 local toast = text(toastPill, {
 	Size = UDim2.fromOffset(0, 46),
-	AutomaticSize = Enum.AutomaticSize.X,
+	AutomaticSize = Enum.AutomaticSize.XY,
 	TextScaled = false,
+	TextWrapped = true,
 	TextSize = 22,
 	ZIndex = 21,
 }, { stroke = 3 })
+toastPill.AutomaticSize = Enum.AutomaticSize.XY
+-- Long hints wrap instead of running off a phone screen.
+local toastMax = Instance.new("UISizeConstraint")
+toastMax.Parent = toast
+local function fitToast()
+	local cam = workspace.CurrentCamera
+	toastMax.MaxSize = Vector2.new(math.max(200, (cam and cam.ViewportSize.X or 800) * 0.85 - 44), math.huge)
+end
+fitToast()
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitToast)
 local toastToken = 0
 -- high: sit above the cup (first-person pour view) instead of on it.
 local function showToast(msg, secs, high)
@@ -937,6 +948,15 @@ end
 ----------------------------------------------------------------- camera + jump
 local camera = workspace.CurrentCamera
 local camOn = false
+local camTween = nil -- one camera tween at a time, so snapshots, close-ups and shakes never fight
+local camFocused = false -- a steal / perfect close-up owns the camera until it ends
+local function tweenCam(info, cf)
+	if camTween then
+		camTween:Cancel()
+	end
+	camTween = TweenService:Create(camera, info, { CFrame = cf })
+	camTween:Play()
+end
 local function setTableCamera(w)
 	if w and VM.active() then
 		-- First person owns the camera; VM.exit hands it back.
@@ -947,12 +967,13 @@ local function setTableCamera(w)
 		camera.CameraType = Enum.CameraType.Scriptable
 		if not camOn then
 			camera.CFrame = w.cam.CFrame
-		else
-			TweenService:Create(camera, TweenInfo.new(0.35), { CFrame = w.cam.CFrame }):Play()
+		elseif not camFocused and (camera.CFrame.Position - w.cam.CFrame.Position).Magnitude > 1 then
+			tweenCam(TweenInfo.new(0.35), w.cam.CFrame)
 		end
 		camOn = true
 	elseif camOn then
 		camOn = false
+		camFocused = false
 		camera.CameraType = Enum.CameraType.Custom
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if hum then
@@ -1048,7 +1069,8 @@ local function focusCups(w, on)
 		local pos = mid + (away.Magnitude > 0.01 and away.Unit or Vector3.zAxis) * 7.5 + Vector3.new(0, 3.2, 0)
 		target = CFrame.lookAt(pos, mid + Vector3.new(0, 1.6, 0))
 	end
-	TweenService:Create(camera, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = target }):Play()
+	camFocused = on
+	tweenCam(TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), target)
 end
 
 local function fxPart(color, size, cf)
@@ -1150,10 +1172,18 @@ end
 
 ----------------------------------------------------------------- reveal
 -- late: seconds this client is behind the server's reveal start; the suspense beat shrinks to catch up.
+local revealTok = {} -- bumped when a table resets, so a running reveal stops instead of painting stale state
 local function runReveal(id, s, late)
 	local w = W[id]
 	local r = s.reveal
 	local mine = mySeat and mySeat.id == id
+	local tok = revealTok[id]
+	local function stale(sec)
+		if sec then
+			task.wait(sec)
+		end
+		return revealTok[id] ~= tok
+	end
 	clearCups(w)
 	-- Drum-roll beat (Config.SUSPENSE_TIME, already inside the server's REVEAL_TIME).
 	local suspense = math.max(0, Config.SUSPENSE_TIME - (late or 0))
@@ -1162,11 +1192,15 @@ local function runReveal(id, s, late)
 		Style.announce(gui, "AND THE WINNER IS...", "info", suspense - 0.25)
 		drum = Sfx.play("Drum")
 	end
-	task.wait(suspense)
+	if stale(suspense) then
+		return
+	end
 	if drum then
 		Sfx.fadeOut(drum, 0.15)
 	end
-	task.wait(0.45)
+	if stale(0.45) then
+		return
+	end
 	if mine then
 		Sfx.play("Crash") -- the hit that ends the drum roll, as the cups fill
 	end
@@ -1192,7 +1226,9 @@ local function runReveal(id, s, late)
 			splash(w, i, pre[i])
 		end
 	end
-	task.wait(0.85) -- fill 0.6 + hold, numbers at 1.30s
+	if stale(0.85) then -- fill 0.6 + hold, numbers at 1.30s
+		return
+	end
 	for i = 1, 2 do
 		if r.steal[i] > 0 then
 			local j = 3 - i
@@ -1204,6 +1240,9 @@ local function runReveal(id, s, late)
 				Sfx.play("Whoosh")
 			end
 			stealFx(w, i, j, frac(pre[i]), frac(r.scored[i]), frac(pre[j]))
+			if stale() then
+				return
+			end
 			if mine then
 				focusCups(w, false)
 			end
@@ -1218,6 +1257,9 @@ local function runReveal(id, s, late)
 			task.delay(0.85, Sfx.play, "Perfect") -- lands with the last drop (perfectFx: 0.45 s wait + 0.4 s fall)
 		end
 		perfectFx(w, perfIdx, frac(pre[perfIdx]), frac(r.scored[perfIdx]))
+		if stale() then
+			return
+		end
 		if mine then
 			focusCups(w, false)
 		end
@@ -1230,7 +1272,9 @@ local function runReveal(id, s, late)
 	if mine then
 		Sfx.play("Pop")
 	end
-	task.wait(0.18) -- point at 1.48s
+	if stale(0.18) then -- point at 1.48s
+		return
+	end
 	if r.roundWinner then
 		local win = w.lanes[r.roundWinner].amount
 		win.Text = "✓ " .. win.Text
@@ -1263,11 +1307,15 @@ local function runReveal(id, s, late)
 			end
 		end
 	end
-	task.wait(0.17) -- bottles drop at 1.65s
+	if stale(0.17) then -- bottles drop at 1.65s
+		return
+	end
 	for i = 1, 2 do
 		setBottle(w, i, r.bottleAfterPour[i], true)
 	end
-	task.wait(0.45)
+	if stale(0.45) then
+		return
+	end
 	if mine then
 		if r.perfectCanceled then
 			showToast("Both Perfect Pours canceled · charges kept", 2)
@@ -1281,7 +1329,9 @@ local function runReveal(id, s, late)
 		if mine then
 			showToast("Both bottles refilled!", 1.5)
 		end
-		task.wait(0.4)
+		if stale(0.4) then
+			return
+		end
 		for i = 1, 2 do
 			setBottle(w, i, r.bottle[i], true)
 		end
@@ -1427,6 +1477,10 @@ local function onTable(s)
 
 	local newPhase = not prev or prev.phase ~= s.phase or prev.round ~= s.round or prev.matchId ~= s.matchId
 	if s.phase == "Idle" or s.phase == "Waiting" or s.phase == "Ready" then
+		revealTok[id] = (revealTok[id] or 0) + 1
+		if mySeat and mySeat.id == id then
+			camFocused = false -- a cancelled reveal may have left a close-up on
+		end
 		clearCups(w)
 		for i = 1, 2 do
 			setBottle(w, i, Config.BOTTLE, false)
@@ -1444,6 +1498,10 @@ local function onTable(s)
 			task.spawn(runReveal, id, s, math.max(0, late))
 		else
 			-- Late snapshot: snap to the settled state.
+			clearCups(w)
+			if mySeat and mySeat.id == id then
+				setScore(s.reveal.score, s.drinks)
+			end
 			for i = 1, 2 do
 				setBottle(w, i, s.bottle[i], false)
 			end

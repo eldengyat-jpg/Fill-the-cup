@@ -63,6 +63,13 @@ local function reconcile(data)
 			data[k] = v
 		end
 	end
+	for _, k in { "drinks", "chairs", "equipped", "charges" } do
+		for kk, v in d[k] do
+			if data[k][kk] == nil then
+				data[k][kk] = v -- nested fields added after the record was written
+			end
+		end
+	end
 	data.drinks.water = true
 	if RunService:IsStudio() and data.charges.perfect + data.charges.steal == 0 then
 		-- shortcut: Studio-only test charges (separate _studio store) so abilities can be tested
@@ -157,6 +164,8 @@ end
 -- Players whose final (lock-releasing) save has started. Later autosaves and commits must not
 -- write again, or they would re-take the lock and block the player's next server.
 local releasing = {}
+-- Players with a real-money commit in flight; the leave save waits for it so it never writes a pre-grant snapshot.
+local committing: { [Player]: number } = {}
 
 local function save(player, release, data)
 	local p = profiles[player]
@@ -165,14 +174,19 @@ local function save(player, release, data)
 	end
 	if release then
 		releasing[player] = true
+		local t0 = os.clock()
+		while committing[player] and os.clock() - t0 < 20 do
+			task.wait(0.1)
+		end
 	elseif releasing[player] then
 		return false
 	end
-	local copy = data or table.clone(p)
-	copy._saved = nil
 	local wrote = false
 	local ok = retry(function()
 		store:UpdateAsync(key(player), function(old)
+			-- Snapshot at write time, deep, so no later in-memory change is half-captured.
+			local copy = data or deepCopy(p)
+			copy._saved = nil
 			if old and old._lock and old._lock.job ~= jobId then
 				wrote = false
 				return nil -- lost the lock; never overwrite another server's data
@@ -199,10 +213,15 @@ function PlayerData.commit(player, fn)
 	local copy = deepCopy(p)
 	copy._saved = nil
 	fn(copy)
-	if save(player, false, copy) ~= true then
+	committing[player] = (committing[player] or 0) + 1
+	local ok = save(player, false, copy) == true
+	if ok then
+		fn(p)
+	end
+	committing[player] = committing[player] > 1 and committing[player] - 1 or nil
+	if not ok then
 		return false
 	end
-	fn(p)
 	PlayerData.changed:Fire(player, p)
 	return true
 end
@@ -233,8 +252,13 @@ local function onAdded(player)
 		return -- PlayerAdded and the startup loop can both fire for one player
 	end
 	loading[player] = true
-	local p = load(player)
+	local okLoad, p = pcall(load, player)
 	loading[player] = nil
+	if not okLoad then
+		warn("[PlayerData] load error for " .. player.Name .. ": " .. tostring(p))
+		p = defaults()
+		p._saved = false
+	end
 	if not player.Parent then
 		-- Left while loading: release the lock we took.
 		if p._saved then

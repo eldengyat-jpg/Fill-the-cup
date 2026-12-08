@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local PlayerData = require(ServerScriptService.Server.PlayerData)
 
 local MAX_RECEIPTS = 100
+local pending = {} -- PurchaseIds being granted right now; a concurrent retry must not grant again
 
 local kindOf = {}
 if Config.PRODUCTS.perfectPour ~= 0 then
@@ -49,6 +50,10 @@ MarketplaceService.ProcessReceipt = function(info)
 	if p.receipts[info.PurchaseId] then
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
+	if pending[info.PurchaseId] then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	pending[info.PurchaseId] = true
 
 	-- Save first (grant + PurchaseId together), then apply in memory. Failure changes nothing.
 	local ok = PlayerData.commit(player, function(q)
@@ -63,6 +68,7 @@ MarketplaceService.ProcessReceipt = function(info)
 		q.receipts[info.PurchaseId] = os.time()
 		trim(q.receipts)
 	end)
+	pending[info.PurchaseId] = nil
 	if not ok then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end

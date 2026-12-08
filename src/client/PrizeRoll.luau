@@ -180,6 +180,9 @@ function PrizeRoll.play(gui, tier, secs)
 	local lean = rng:NextNumber(-CARD_W * 0.3, CARD_W * 0.3)
 	reel.Position = UDim2.fromOffset(xFor(3, 0), 8)
 	local function land()
+		if not panel.Parent then
+			return
+		end
 		reel.Position = UDim2.fromOffset(xFor(STOP, 0), 8)
 		local c = cards[STOP]
 		c.Rim.Thickness = 5

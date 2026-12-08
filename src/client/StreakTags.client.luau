@@ -129,8 +129,8 @@ local function track(p)
 			tags[p] = nil
 		end
 		local head = char:WaitForChild("Head", 10)
-		if not head or not p.Parent then
-			return
+		if not head or not p.Parent or p.Character ~= char or tags[p] then
+			return -- respawned or a second attach won while this one waited
 		end
 		local tag = build(p, head)
 		tags[p] = tag

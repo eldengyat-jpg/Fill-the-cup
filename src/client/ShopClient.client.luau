@@ -353,17 +353,20 @@ groupBtn.Activated:Connect(function()
 	end
 end)
 
--- Hide the lobby HUD while seated at a table (the match HUD owns the screen then).
-local matchHud = player.PlayerGui:WaitForChild("PourHud"):WaitForChild("Match")
-local function sync()
-	local seated = matchHud.Visible
-	rail.Visible = not seated
-	cashBox.Visible = not seated
-	if seated then
-		setOpen(false)
-	end
-end
-matchHud:GetPropertyChangedSignal("Visible"):Connect(sync)
-sync()
-
+-- Ask for the profile now: the server's first push can land before this listener exists.
 ShopNet:FireServer("hello")
+
+-- Hide the lobby HUD while seated at a table (the match HUD owns the screen then).
+task.spawn(function()
+	local matchHud = player.PlayerGui:WaitForChild("PourHud"):WaitForChild("Match")
+	local function sync()
+		local seated = matchHud.Visible
+		rail.Visible = not seated
+		cashBox.Visible = not seated
+		if seated then
+			setOpen(false)
+		end
+	end
+	matchHud:GetPropertyChangedSignal("Visible"):Connect(sync)
+	sync()
+end)
