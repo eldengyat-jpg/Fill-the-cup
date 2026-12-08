@@ -4,6 +4,9 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -12,6 +15,7 @@ local ShopNet = ReplicatedStorage:WaitForChild("PourNet"):WaitForChild("Shop")
 
 local PRICE = 19
 local FLASH_GAP = 3 -- seconds: even a server bug can never strobe the screen
+local PAY_GAP = 1 -- seconds between PAY presses
 
 local openEvent = script.Parent:FindFirstChild("OpenTroll") or Instance.new("BindableEvent")
 openEvent.Name = "OpenTroll"
@@ -19,7 +23,7 @@ openEvent.Parent = script.Parent
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "TrollHud"
-gui.DisplayOrder = 6 -- above the shop window
+gui.DisplayOrder = 7 -- above the shop HUD (5) and this window's own scrim (6)
 gui.ResetOnSpawn = false
 gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -33,6 +37,25 @@ flashGui.ResetOnSpawn = false
 flashGui.IgnoreGuiInset = true
 flashGui.ScreenInsets = Enum.ScreenInsets.None
 flashGui.Parent = gui.Parent
+
+-- Dim shade under the window. It takes every tap, so the lobby rail can't open a second window
+-- underneath; tapping it closes TROLL.
+local scrim = Instance.new("ScreenGui")
+scrim.Name = "TrollScrim"
+scrim.DisplayOrder = gui.DisplayOrder - 1
+scrim.ResetOnSpawn = false
+scrim.ScreenInsets = Enum.ScreenInsets.None
+scrim.Enabled = false
+scrim.Parent = gui.Parent
+local shade = Instance.new("TextButton")
+shade.AutoButtonColor = false
+shade.Text = ""
+shade.Selectable = false
+shade.BackgroundColor3 = Color3.new(0, 0, 0)
+shade.BackgroundTransparency = 0.45
+shade.BorderSizePixel = 0
+shade.Size = UDim2.fromScale(1, 1)
+shade.Parent = scrim
 
 local panel, body, close = Style.window(gui, "TROLL", "purple", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -107,11 +130,15 @@ bottom.ZIndex = Z
 bottom.Parent = body
 Style.label(bottom, { Size = UDim2.new(1, 0, 0, 26), Text = "PICK A TROLL", ZIndex = Z }, { stroke = 3 })
 local KINDS = { { id = "flash", text = "FLASH" }, { id = "goofy", text = "GOOFY HEAD" } }
+if Config.FEATURES.trollScare then
+	table.insert(KINDS, { id = "scare", text = "BOO!" }) -- off unless the owner turns it on
+end
 local kindBtns = {}
 for i, k in KINDS do
+	local w = 1 / #KINDS
 	kindBtns[k.id] = Style.slab(bottom, k.text, "neutral", {
-		Position = UDim2.new((i - 1) * 0.5, i == 1 and 0 or 6, 0, 30),
-		Size = UDim2.new(0.5, -6, 0, 46),
+		Position = UDim2.new((i - 1) * w, i == 1 and 0 or 6, 0, 30),
+		Size = UDim2.new(w, -6, 0, 46),
 		ZIndex = Z,
 	})
 end
@@ -197,11 +224,13 @@ for id, b in kindBtns do
 		render()
 	end)
 end
+local lastPay = -math.huge
 payBtn.Activated:Connect(function()
 	if Config.PRODUCTS.troll == 0 then
 		return -- off: the server would refuse anyway, and no prompt can open
 	end
-	if pickedPlayer then
+	if pickedPlayer and os.clock() - lastPay >= PAY_GAP then
+		lastPay = os.clock()
 		ShopNet:FireServer("troll", { target = pickedPlayer.UserId, kind = pickedKind })
 	end
 end)
@@ -216,14 +245,34 @@ local function setOpen(open)
 		return
 	end
 	panel.Visible = open
+	scrim.Enabled = open
 	Style.blur(open)
 	if open then
 		ShopNet:FireServer("hello") -- fresh charges and block state
 		render()
 		Style.popIn(panel, fit.Scale)
+		-- Gamepad B / Backspace close, like the shop.
+		ContextActionService:BindActionAtPriority("TrollClose", function(_, state)
+			if state == Enum.UserInputState.Begin and not UserInputService:GetFocusedTextBox() then
+				setOpen(false)
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, 3000, Enum.KeyCode.ButtonB, Enum.KeyCode.Backspace)
+		if UserInputService.GamepadEnabled then
+			local first = next(rows) and select(2, next(rows)) or kindBtns.flash
+			GuiService.SelectedObject = first
+		end
+	else
+		ContextActionService:UnbindAction("TrollClose")
+		if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(panel) then
+			GuiService.SelectedObject = nil
+		end
 	end
 end
 close.Activated:Connect(function()
+	setOpen(false)
+end)
+shade.Activated:Connect(function()
 	setOpen(false)
 end)
 openEvent.Event:Connect(function()
@@ -241,6 +290,9 @@ ShopNet.OnClientEvent:Connect(function(kind, data)
 			lastFlash = os.clock()
 			Style.flash(flashGui, Style.WHITE, 0.35)
 		end
+	elseif kind == "trolled" and data == "scare" and Config.FEATURES.trollScare then
+		-- Mild cartoon "BOO!" pop-up: no sound, no image, no flashing. Off by default.
+		Style.announce(flashGui, "BOO!", "info", 0.8)
 	end
 end)
 

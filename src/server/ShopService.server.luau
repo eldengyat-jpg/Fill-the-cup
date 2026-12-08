@@ -328,5 +328,5 @@ end)
 
 Players.PlayerRemoving:Connect(function(player)
 	lastAction[player] = nil
-	Troll.forget(player.UserId)
+	Troll.forget(player.UserId, os.clock())
 end)

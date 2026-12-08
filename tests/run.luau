@@ -295,6 +295,17 @@ do
 	check("troll cooldowns stamped", Troll.buyerAt[1] == now and Troll.targetAt[2] == now)
 	Troll.intents[1] = { target = 2, kind = "goofy", t = now }
 	check("troll no charge left", select(2, Troll.tryFire(buyer)) == "noCharge" and #fired == 1)
+
+	Troll.buyerAt[9], Troll.targetAt[9] = now - Troll.TARGET_CD, now - Troll.TARGET_CD
+	Troll.forget(1, now)
+	check("troll forget drops intent", Troll.intents[1] == nil)
+	check("troll forget keeps live cooldowns", Troll.buyerAt[1] == now and Troll.targetAt[2] == now)
+	check("troll forget drops old cooldowns", Troll.buyerAt[9] == nil and Troll.targetAt[9] == nil)
+	check("troll cooldown blocks rejoin", select(2, Troll.validate(buyer, 2, "flash")) == "buyerCooldown")
+	now += Troll.TARGET_CD
+	p.charges.troll = 1
+	Troll.intents[1] = { target = 2, kind = "goofy", t = now }
+	check("troll fires again after cooldowns", Troll.tryFire(buyer) == true and fired[2][3] == "goofy")
 end
 
 print(("%d passed, %d failed"):format(passed, failed))

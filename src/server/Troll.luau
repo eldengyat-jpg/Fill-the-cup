@@ -129,8 +129,20 @@ function Troll.afterReceipt(buyer)
 	end
 end
 
-function Troll.forget(userId)
+-- A player left: drop their intent and any cooldown that has run out (keeps the tables small).
+-- Live cooldowns stay, so leaving and rejoining never skips one.
+function Troll.forget(userId, now)
 	Troll.intents[userId] = nil
+	for id, t in Troll.buyerAt do
+		if now - t >= Troll.BUYER_CD then
+			Troll.buyerAt[id] = nil
+		end
+	end
+	for id, t in Troll.targetAt do
+		if now - t >= Troll.TARGET_CD then
+			Troll.targetAt[id] = nil
+		end
+	end
 end
 
 return Troll
