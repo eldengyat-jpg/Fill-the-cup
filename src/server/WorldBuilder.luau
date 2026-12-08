@@ -906,7 +906,7 @@ return function()
 	end
 	fx("Atmosphere", "PourAtmosphere", { Density = 0.28, Offset = 0.15, Color = Color3.fromRGB(205, 228, 255), Decay = Color3.fromRGB(110, 160, 230), Haze = 0.6, Glare = 0.15 })
 	fx("BloomEffect", "PourBloom", { Intensity = 0.35, Size = 20, Threshold = 1.6 })
-	fx("ColorCorrectionEffect", "PourGrade", { Brightness = 0.03, Contrast = 0.1, Saturation = 0.1, -- 0.18 pushed the grass to neon TintColor = Color3.fromRGB(255, 251, 244) })
+	fx("ColorCorrectionEffect", "PourGrade", { Brightness = 0.03, Contrast = 0.1, Saturation = 0.1, TintColor = Color3.fromRGB(255, 251, 244) }) -- Saturation was 0.18: it pushed the grass to neon
 	fx("SunRaysEffect", "PourSunRays", { Intensity = 0.04, Spread = 0.6 })
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	if sky then
