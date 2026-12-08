@@ -528,7 +528,10 @@ function settleRound(t)
 	-- Client beats: cup steal (drain + sky pour) 1.7 s; perfect pour (match, then last drop) 1.1 s, skipped when a steal plays.
 	local stole = res.steal[1] + res.steal[2] > 0
 	local perfect = res.perfectUsed[1] or res.perfectUsed[2]
-	local wait = Config.REVEAL_TIME + (res.refilled and Config.REFILL_TIME or 0) + (stole and 1.7 or (perfect and 1.1 or 0))
+	-- Later rounds skip most of the drum roll (the client does the same from the snapshot's round).
+	-- (settle already advanced m.round unless the match ended, so the round just played is m.round - 1.)
+	local suspense = (not m.ended and m.round > Config.QUICK_REVEAL_FROM) and Config.QUICK_SUSPENSE or Config.SUSPENSE_TIME
+	local wait = Config.REVEAL_TIME - (Config.SUSPENSE_TIME - suspense) + (res.refilled and Config.REFILL_TIME or 0) + (stole and 1.7 or (perfect and 1.1 or 0))
 	task.delay(wait, function()
 		if t.matchId ~= id or t.roundToken ~= token or t.phase ~= "Reveal" then
 			return

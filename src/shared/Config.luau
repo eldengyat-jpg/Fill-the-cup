@@ -10,6 +10,8 @@ return {
 	READY_TIME = 1.2,
 	SUSPENSE_TIME = 1.2, -- drum-roll beat before the reveal fills start (client waits this first)
 	REVEAL_TIME = 3.4, -- SUSPENSE_TIME + 2.2 s of client reveal beats
+	QUICK_REVEAL_FROM = 3, -- from this round's reveal on the drum roll is cut to QUICK_SUSPENSE; the match-deciding reveal keeps it
+	QUICK_SUSPENSE = 0.3,
 	REFILL_TIME = 1.2,
 	RESULTS_TIME = 10, -- rematch window
 	ROUND_CAP = 25, -- no-contest after this many rounds

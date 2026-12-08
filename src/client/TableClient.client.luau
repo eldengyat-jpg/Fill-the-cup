@@ -1206,6 +1206,12 @@ end
 ----------------------------------------------------------------- reveal
 -- late: seconds this client is behind the server's reveal start; the suspense beat shrinks to catch up.
 local revealTok = {} -- bumped when a table resets, so a running reveal stops instead of painting stale state
+local function suspenseFor(s)
+	-- Same rule as the server: s.round is already the next round; the deciding reveal keeps the full beat.
+	local ended = s.reveal and s.reveal.ended
+	return (not ended and (s.round or 0) > Config.QUICK_REVEAL_FROM) and Config.QUICK_SUSPENSE or Config.SUSPENSE_TIME
+end
+
 local function runReveal(id, s, late)
 	local w = W[id]
 	local r = s.reveal
@@ -1218,8 +1224,8 @@ local function runReveal(id, s, late)
 		return revealTok[id] ~= tok
 	end
 	clearCups(w)
-	-- Drum-roll beat (Config.SUSPENSE_TIME, already inside the server's REVEAL_TIME).
-	local suspense = math.max(0, Config.SUSPENSE_TIME - (late or 0))
+	-- Drum-roll beat (already inside the server's reveal wait); short from QUICK_REVEAL_FROM on.
+	local suspense = math.max(0, suspenseFor(s) - (late or 0))
 	local drum = nil
 	if mine and suspense > 0.35 then
 		Style.announce(gui, "AND THE WINNER IS...", "info", suspense - 0.25)
@@ -1528,7 +1534,7 @@ local function onTable(s)
 	elseif s.phase == "Reveal" and s.reveal and playedRevealAt[id] ~= s.revealAt then
 		playedRevealAt[id] = s.revealAt
 		local late = now() - s.revealAt
-		if late < Config.SUSPENSE_TIME then
+		if late < suspenseFor(s) + 0.3 then
 			-- A late snapshot still plays, with a shorter drum roll, as long as the fills fit before the next round.
 			task.spawn(runReveal, id, s, math.max(0, late))
 		else

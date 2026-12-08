@@ -57,11 +57,11 @@ local cashWrap = Instance.new("Frame")
 cashWrap.BackgroundTransparency = 1
 cashWrap.AnchorPoint = Vector2.new(0, 1)
 cashWrap.Position = UDim2.new(0, 18, 1, -14)
-cashWrap.Size = UDim2.fromOffset(300, 64)
+cashWrap.Size = UDim2.fromOffset(300, 96)
 cashWrap.Parent = gui
 local cashBox = Instance.new("Frame")
 cashBox.BackgroundTransparency = 1
-cashBox.Size = UDim2.fromScale(1, 1)
+cashBox.Size = UDim2.fromOffset(300, 64)
 cashBox.Parent = cashWrap
 image(cashBox, Catalog.ICON_CASH, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(68, 68) })
 local coinsLabel = label(cashBox, {
@@ -73,6 +73,53 @@ local coinsLabel = label(cashBox, {
 }, { stroke = 4 })
 local coinsScale = Instance.new("UIScale")
 coinsScale.Parent = cashBox
+
+-- Next goal: progress toward the cheapest drink you don't own yet. Tap opens the shop.
+local goal = Instance.new("TextButton")
+goal.AutoButtonColor = false
+goal.Text = ""
+goal.BackgroundColor3 = Style.INK
+goal.BackgroundTransparency = 0.3
+goal.Position = UDim2.fromOffset(4, 68)
+goal.Size = UDim2.fromOffset(284, 26)
+goal.Visible = false
+goal.Parent = cashWrap
+Style.corner(goal, 13)
+Style.stroke(goal, 2, Style.INK, Enum.ApplyStrokeMode.Border)
+local goalFill = Instance.new("Frame")
+goalFill.BorderSizePixel = 0
+goalFill.BackgroundColor3 = Style.CASH
+goalFill.Size = UDim2.fromScale(0, 1)
+goalFill.Parent = goal
+Style.corner(goalFill, 13)
+local goalText = label(goal, {
+	Position = UDim2.fromOffset(10, 3),
+	Size = UDim2.new(1, -20, 1, -6),
+	ZIndex = goal.ZIndex + 1,
+}, { stroke = 2 })
+local goalFor = nil
+local function renderGoal(p)
+	local target = nil
+	for _, d in Catalog.drinks do
+		if not p.drinks[d.id] and (not target or d.price < target.price) then
+			target = d
+		end
+	end
+	goal.Visible = target ~= nil
+	if not target then
+		return
+	end
+	local frac = math.clamp(p.coins / target.price, 0, 1)
+	goalText.Text = frac >= 1 and ("READY: " .. string.upper(target.name) .. " · TAP TO BUY")
+		or ("NEXT: " .. string.upper(target.name) .. " · " .. Style.cash(p.coins) .. "/" .. Style.cash(target.price))
+	goalFill.BackgroundColor3 = frac >= 1 and Style.GOLD or Style.CASH
+	if goalFor == target.id and not Style.reduced() then
+		TweenService:Create(goalFill, TweenInfo.new(0.4, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(frac, 1) }):Play()
+	else
+		goalFill.Size = UDim2.fromScale(frac, 1)
+	end
+	goalFor = target.id
+end
 
 -- Lobby layout by device: phones get a smaller rail and cash readout tucked to the edges, PC scales
 -- with screen height. Text stays >= 12 px drawn (smallest lobby text is the 20 px tile caption).
@@ -318,6 +365,7 @@ local function render()
 		TweenService:Create(coinsScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
 	shownCash = profile.coins
+	renderGoal(profile)
 	for _, d in Catalog.drinks do
 		local b = cards[d.id]
 		-- Equipped card gets a thick gold frame.
@@ -356,6 +404,9 @@ end)
 
 shopBtn.Activated:Connect(function()
 	setOpen(not panel.Visible)
+end)
+goal.Activated:Connect(function()
+	setOpen(true)
 end)
 close.Activated:Connect(function()
 	setOpen(false)
