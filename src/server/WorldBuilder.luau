@@ -26,7 +26,7 @@ local C = {
 	turfLight = Color3.fromRGB(134, 206, 96),
 	bush = Color3.fromRGB(58, 142, 64),
 	dirt = Color3.fromHex("8A5A35"),
-	rock = Color3.fromHex("9C8C7A"),
+	rock = Color3.fromHex("5E3B24"), -- lower earth layer of the island edge
 	rockTint = Color3.fromRGB(255, 228, 198), -- multiplies the kit rocks' grey vertex colours toward warm sandstone
 	soil = Color3.fromHex("6B4429"),
 }
@@ -245,8 +245,8 @@ return function()
 	for i, b in bands do
 		part({ Name = i == 1 and "Island" or "IslandFloor", Size = Vector3.new(b[2] - b[1], 2, b[4] - b[3]), CFrame = CFrame.new(-(b[1] + b[2]) / 2, TURF - 1, (b[3] + b[4]) / 2), Color = C.turf, CastShadow = false, Parent = world })
 	end
-	-- Island edge: a dirt band under a thin grass lip, then a stepped rock skirt, so the island reads thick instead of
-	-- like a sheet. Every band edge that no neighbour band covers gets a strip (Blender x/y; Roblox X = -x, Z = y).
+	-- Island edge: a dirt band under a thin grass lip, then a darker earth layer under it, so the island reads thick
+	-- instead of like a sheet (an outward rock shelf looked like a grey plank, so the layers stay flush). Every band edge that no neighbour band covers gets a strip (Blender x/y; Roblox X = -x, Z = y).
 	local edge = Instance.new("Folder")
 	edge.Name = "IslandEdge"
 	edge.Parent = world
@@ -260,8 +260,8 @@ return function()
 		part({ Name = "IslandEdge", Size = size, CFrame = CFrame.new(pos), Color = color, CanQuery = false, CanTouch = false, Parent = edge })
 	end
 	local function runs(ax, a0, a1, at, out)
-		strip(ax, a0, a1, at, out, 0.2, 1, -6, 0, C.dirt)
-		strip(ax, a0, a1, at, out, 1.2, 1.4, -12, -3, C.rock)
+		strip(ax, a0, a1, at, out, 0.2, 1, -4.5, 0, C.dirt)
+		strip(ax, a0, a1, at, out, 0.2, 1, -9, -4.5, C.rock)
 	end
 	for _, b in bands do
 		runs("y", b[3], b[4], b[1], -1)
@@ -724,6 +724,7 @@ return function()
 	local sign = part({ Name = "HowToTopper", Size = Vector3.new(19, 8.4, 0.1), CFrame = CFrame.lookAt(Vector3.new(0, topY, fr.Position.Z + fr.Size.Z / 2 + 0.25), Vector3.new(0, topY, 40)), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = world })
 	local g = Instance.new("SurfaceGui")
 	g.Face = Enum.NormalId.Front
+	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud -- the default fixed canvas squashed the lettering
 	g.PixelsPerStud = 40
 	g.LightInfluence = 0
 	g.Parent = sign
