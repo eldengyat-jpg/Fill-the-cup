@@ -166,9 +166,7 @@ local panel, body, close = Style.window(gui, "SHOP", "premium", {
 	Visible = false,
 	ZIndex = 5,
 })
--- Clear shop: no body fill, cards float over a dim, blurred world (scrim hides the HUD behind).
-panel.BackgroundTransparency = 1
-panel:FindFirstChildOfClass("UIStroke").Enabled = false
+-- Solid window body (Style.window) over a dim, blurred world (scrim hides the HUD behind).
 local scrim = Instance.new("ScreenGui") -- own edge-to-edge gui, just under the shop window
 scrim.Name = "ShopScrim"
 scrim.DisplayOrder = gui.DisplayOrder - 1
@@ -206,30 +204,32 @@ local panelCoins = label(panel.Header, {
 	TextXAlignment = Enum.TextXAlignment.Right,
 	ZIndex = panel.Header.ZIndex + 1,
 }, { stroke = 3 })
-local heading = label(body, { Size = UDim2.new(1, 0, 0, 34), Text = "- DRINKS -", ZIndex = body.ZIndex }, { stroke = 3 })
-local subtitle = label(body, { Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 20), Text = "", TextColor3 = Style.MID, ZIndex = body.ZIndex }, { stroke = 0 })
+-- One caption line under the header (the header already names the window).
+local subtitle = label(body, { Size = UDim2.new(1, 0, 0, 24), TextScaled = false, TextSize = 18, TextWrapped = true, Text = "", TextColor3 = Style.MID, ZIndex = body.ZIndex }, { stroke = 2 })
 
 local function makeList()
 	local l = Instance.new("ScrollingFrame")
-	l.Position = UDim2.fromOffset(0, 66)
-	l.Size = UDim2.new(1, 0, 1, -128)
+	l.Position = UDim2.fromOffset(0, 32)
+	l.Size = UDim2.new(1, 0, 1, -32)
 	l.BackgroundTransparency = 1
 	l.BorderSizePixel = 0
-	l.ScrollBarThickness = 8
+	l.ScrollBarThickness = 6
+	l.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	l.ScrollBarImageColor3 = Style.MID
 	l.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	l.CanvasSize = UDim2.new()
 	l.ZIndex = body.ZIndex
 	l.Parent = body
 	local g = Instance.new("UIGridLayout")
-	g.CellSize = UDim2.new(0.25, -14, 0, 200)
+	g.CellSize = UDim2.new(0.25, -14, 0, 180) -- two full rows fit the 560 px window
 	g.CellPadding = UDim2.new(0, 14, 0, 16)
 	g.SortOrder = Enum.SortOrder.LayoutOrder
 	g.Parent = l
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 8)
+	pad.PaddingTop = UDim.new(0, 6)
+	pad.PaddingBottom = UDim.new(0, 8)
 	pad.PaddingLeft = UDim.new(0, 6)
-	pad.PaddingRight = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 4)
 	pad.Parent = l
 	return l
 end
@@ -237,43 +237,62 @@ local list = makeList() -- drinks
 local chairList = makeList()
 chairList.Visible = false
 
--- One window, two modes: SHOP (drinks, gold header) and SKINS (chairs, blue header).
+-- One window, three modes: SHOP (drinks, gold), SKINS (chairs, blue), CODES (pink, smaller window).
 local MODES = {
-	shop = { title = "SHOP", role = "premium", heading = "- DRINKS -", sub = "Same juice, same rules. Your drink colors your glass, bottle and side." },
-	skins = { title = "SKINS", role = "info", heading = "- CHAIR SKINS -", sub = "Looks only. Your chair shows at the table when you sit down." },
-	codes = { title = "CODES", role = "pink", heading = "- CODES -", sub = "Type a code and press REDEEM. Each code works once." },
+	shop = { title = "SHOP", role = "premium", sub = "Same juice, same rules. Your drink colors your glass, bottle and side.", max = Vector2.new(820, 560) },
+	skins = { title = "SKINS", role = "info", sub = "Looks only. Your chair shows at the table when you sit down.", max = Vector2.new(820, 560) },
+	codes = { title = "CODES", role = "pink", sub = "Each code works once.", max = Vector2.new(560, 430) },
 }
 
--- CODES mode: a text box and a REDEEM slab. The server checks the code and answers with a toast.
+-- CODES mode: gift icon, a sunken text box and a REDEEM slab. The server checks the code and answers
+-- with a toast; the answer is also written on the result line under the button.
 local codeArea = Instance.new("Frame")
 codeArea.BackgroundTransparency = 1
-codeArea.Position = UDim2.fromOffset(0, 80)
-codeArea.Size = UDim2.new(1, 0, 0, 140)
+codeArea.Position = UDim2.fromOffset(0, 30)
+codeArea.Size = UDim2.new(1, 0, 1, -30)
 codeArea.Visible = false
 codeArea.ZIndex = body.ZIndex
 codeArea.Parent = body
+image(codeArea, Catalog.ICONS.gift, {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.fromScale(0.5, 0),
+	Size = UDim2.fromOffset(84, 84),
+	ZIndex = body.ZIndex + 1,
+})
 local codeBox = Instance.new("TextBox")
 codeBox.AnchorPoint = Vector2.new(0.5, 0)
-codeBox.Position = UDim2.fromScale(0.5, 0)
-codeBox.Size = UDim2.new(0.7, 0, 0, 60)
-codeBox.BackgroundColor3 = Style.WHITE
+codeBox.Position = UDim2.new(0.5, 0, 0, 92)
+codeBox.Size = UDim2.new(0.86, 0, 0, 58)
+codeBox.BackgroundColor3 = Style.INK
 codeBox.Font = Style.FONT
 codeBox.TextSize = 28
-codeBox.TextColor3 = Style.INK
+codeBox.TextColor3 = Style.WHITE
 codeBox.PlaceholderText = "ENTER CODE"
-codeBox.PlaceholderColor3 = Color3.fromRGB(150, 150, 160)
+codeBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
 codeBox.Text = ""
 codeBox.ClearTextOnFocus = false
 codeBox.ZIndex = body.ZIndex + 1
 codeBox.Parent = codeArea
-Style.corner(codeBox, 14)
-Style.stroke(codeBox, 3, Style.INK, Enum.ApplyStrokeMode.Border)
+Style.corner(codeBox, 12)
+local codeRing = Style.stroke(codeBox, 3, Style.DUSK_HI, Enum.ApplyStrokeMode.Border)
+codeBox.Focused:Connect(function()
+	codeRing.Color = Style.GOLD -- focus ring
+end)
 local redeemBtn = Style.slab(codeArea, "REDEEM", "go", {
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 78),
-	Size = UDim2.new(0.4, 0, 0, 52),
+	Position = UDim2.new(0.5, 0, 0, 166),
+	Size = UDim2.new(0.5, 0, 0, 56),
 	ZIndex = body.ZIndex + 1,
 })
+local codeResult = label(codeArea, {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 236),
+	Size = UDim2.new(1, 0, 0, 26),
+	TextScaled = false,
+	TextSize = 20,
+	TextWrapped = true,
+	ZIndex = body.ZIndex + 1,
+}, { stroke = 2.5 })
 local function redeem()
 	if codeBox.Text ~= "" then
 		ShopNet:FireServer("redeem", codeBox.Text)
@@ -281,6 +300,7 @@ local function redeem()
 end
 redeemBtn.Activated:Connect(redeem)
 codeBox.FocusLost:Connect(function(enter)
+	codeRing.Color = Style.DUSK_HI
 	if enter then
 		redeem()
 	end
@@ -293,8 +313,10 @@ local function setMode(m)
 	panel.Header.Title.Text = d.title
 	local c = Style.ROLES[d.role]
 	panel.Header:WaitForChild("UIGradient").Color = ColorSequence.new(c[1], c[2]) -- Style.window always adds it
-	heading.Text = d.heading
+	panel:WaitForChild("BodyWash").Color = ColorSequence.new(c[3]:Lerp(Style.DUSK_HI, 0.7), Style.DUSK)
+	limit.MaxSize = d.max
 	subtitle.Text = d.sub
+	codeResult.Text = ""
 	list.Visible = m == "shop"
 	chairList.Visible = m == "skins"
 	codeArea.Visible = m == "codes"
@@ -432,34 +454,54 @@ local function lockBar(card, action)
 	bars[action] = { bar = bar, fill = fill, text = text }
 end
 
-local strokes = {}
-for i, d in Catalog.drinks do
+-- Item card: solid colour gradient (light top, deep bottom), a soft light plate behind the art,
+-- and a name capped at one size so long names shrink instead of every name changing size.
+local function itemCard(parent, order, top, bottom)
 	local card = Instance.new("Frame")
-	card.LayoutOrder = i
+	card.LayoutOrder = order
 	card.BackgroundColor3 = Style.WHITE
-	card.BackgroundTransparency = 0.2
 	card.BorderSizePixel = 0
-	card.ZIndex = list.ZIndex
-	Style.corner(card, 12)
-	strokes[d.id] = Style.stroke(card, 3)
-	-- Drink colour wash, light at the top: the card itself says the flavour.
+	card.ZIndex = parent.ZIndex
+	Style.corner(card, 14)
 	local wash = Instance.new("UIGradient")
 	wash.Rotation = 90
-	wash.Color = ColorSequence.new(d.color:Lerp(Color3.new(1, 1, 1), 0.55), d.color:Lerp(Color3.new(0, 0, 0), 0.15))
-	wash.Transparency = NumberSequence.new(0.35, 0.1)
+	wash.Color = ColorSequence.new(top, bottom)
 	wash.Parent = card
-	card.Parent = list
+	local plate = Instance.new("Frame")
+	plate.BackgroundColor3 = Style.WHITE
+	plate.BackgroundTransparency = 0.82
+	plate.BorderSizePixel = 0
+	plate.Position = UDim2.fromOffset(8, 8)
+	plate.Size = UDim2.new(1, -16, 0, 92)
+	plate.ZIndex = card.ZIndex + 1
+	Style.corner(plate, 10)
+	plate.Parent = card
+	card.Parent = parent
+	return card
+end
+local function itemName(card, text)
+	local n = label(card, { Position = UDim2.new(0, 6, 0, 104), Size = UDim2.new(1, -12, 0, 24), Text = text, ZIndex = card.ZIndex + 2 }, { stroke = 3 })
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = 22
+	cap.Parent = n
+end
+
+local strokes = {}
+for i, d in Catalog.drinks do
+	-- Drink colour card: the card itself says the flavour.
+	local card = itemCard(list, i, d.color:Lerp(Color3.new(1, 1, 1), 0.3), d.color:Lerp(Color3.new(0, 0, 0), 0.4))
+	strokes[d.id] = Style.stroke(card, 3)
 	image(card, d.icon, {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 4),
-		Size = UDim2.new(1, -16, 0, 108),
-		ZIndex = card.ZIndex + 1,
+		Position = UDim2.new(0.5, 0, 0, 6),
+		Size = UDim2.new(1, -16, 0, 96),
+		ZIndex = card.ZIndex + 2,
 	})
-	label(card, { Position = UDim2.new(0, 6, 0, 112), Size = UDim2.new(1, -12, 0, 26), Text = d.name, ZIndex = card.ZIndex + 1 }, { stroke = 3 })
+	itemName(card, d.name)
 	local action = Style.slab(card, "", "go", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -10),
-		Size = UDim2.new(1, -20, 0, 44),
+		Position = UDim2.new(0.5, 0, 1, -9),
+		Size = UDim2.new(1, -20, 0, 42),
 		ZIndex = card.ZIndex + 2,
 	})
 	lockBar(card, action)
@@ -481,29 +523,17 @@ local Models = ReplicatedStorage:WaitForChild("PoLModels", 10)
 local chairCards, chairStrokes = {}, {}
 for i, c in Catalog.chairs do
 	local ramp = Style.ROLES[c.role]
-	local card = Instance.new("Frame")
-	card.LayoutOrder = i
-	card.BackgroundColor3 = Style.WHITE
-	card.BackgroundTransparency = 0.2
-	card.BorderSizePixel = 0
-	card.ZIndex = chairList.ZIndex
-	Style.corner(card, 12)
+	local card = itemCard(chairList, i, ramp[1]:Lerp(Color3.new(1, 1, 1), 0.15), ramp[3])
 	chairStrokes[c.id] = Style.stroke(card, 3)
-	local wash = Instance.new("UIGradient")
-	wash.Rotation = 90
-	wash.Color = ColorSequence.new(ramp[1]:Lerp(Color3.new(1, 1, 1), 0.4), ramp[2])
-	wash.Transparency = NumberSequence.new(0.35, 0.1)
-	wash.Parent = card
-	card.Parent = chairList
 	local vp = Instance.new("ViewportFrame")
 	vp.BackgroundTransparency = 1
 	vp.AnchorPoint = Vector2.new(0.5, 0)
-	vp.Position = UDim2.new(0.5, 0, 0, 4)
-	vp.Size = UDim2.new(1, -16, 0, 108)
+	vp.Position = UDim2.new(0.5, 0, 0, 6)
+	vp.Size = UDim2.new(1, -16, 0, 96)
 	vp.Ambient = Color3.fromRGB(190, 190, 200)
 	vp.LightColor = Color3.new(1, 1, 1)
 	vp.LightDirection = Vector3.new(-0.6, -1, 0.8)
-	vp.ZIndex = card.ZIndex + 1
+	vp.ZIndex = card.ZIndex + 2
 	vp.Parent = card
 	local src = Models and Models:FindFirstChild(c.model)
 	if src then
@@ -516,12 +546,27 @@ for i, c in Catalog.chairs do
 		cam.Parent = vp
 		vp.CurrentCamera = cam
 	end
-	label(card, { Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(110, 20), Text = string.upper(c.tier), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = card.ZIndex + 2 }, { stroke = 2 })
-	label(card, { Position = UDim2.new(0, 6, 0, 112), Size = UDim2.new(1, -12, 0, 26), Text = c.name, ZIndex = card.ZIndex + 1 }, { stroke = 3 })
+	-- Tier pill: word plus colour, so rarity never rides on colour alone.
+	local tag = Instance.new("Frame")
+	tag.AutomaticSize = Enum.AutomaticSize.X
+	tag.Position = UDim2.fromOffset(4, 4)
+	tag.Size = UDim2.fromOffset(0, 26)
+	tag.BackgroundColor3 = ramp[3]
+	tag.BorderSizePixel = 0
+	tag.ZIndex = card.ZIndex + 3
+	Style.corner(tag, 13)
+	Style.stroke(tag, 2.5, Style.INK, Enum.ApplyStrokeMode.Border)
+	local tagPad = Instance.new("UIPadding")
+	tagPad.PaddingLeft = UDim.new(0, 10)
+	tagPad.PaddingRight = UDim.new(0, 10)
+	tagPad.Parent = tag
+	tag.Parent = card
+	label(tag, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), TextScaled = false, TextSize = 18, Text = string.upper(c.tier), ZIndex = tag.ZIndex + 1 }, { stroke = 2 })
+	itemName(card, c.name)
 	local action = Style.slab(card, "", "go", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -10),
-		Size = UDim2.new(1, -20, 0, 44),
+		Position = UDim2.new(0.5, 0, 1, -9),
+		Size = UDim2.new(1, -20, 0, 42),
 		ZIndex = card.ZIndex + 2,
 	})
 	lockBar(card, action)
@@ -592,8 +637,7 @@ local function render()
 	Style.setBadge(shopBtn, drinkNew and "!" or nil)
 	Style.setBadge(skinsBtn, chairNew and "!" or nil)
 	groupBtn.Visible = mode == "shop" and profile.groupId ~= 0 and not profile.groupClaimed
-	list.Size = UDim2.new(1, 0, 1, groupBtn.Visible and -128 or -70)
-	chairList.Size = UDim2.new(1, 0, 1, -70)
+	list.Size = UDim2.new(1, 0, 1, groupBtn.Visible and -90 or -32)
 end
 
 ShopNet.OnClientEvent:Connect(function(kind, data)
@@ -605,6 +649,9 @@ ShopNet.OnClientEvent:Connect(function(kind, data)
 		render()
 	elseif kind == "toast" then
 		showToast(data)
+		if panel.Visible and mode == "codes" then
+			codeResult.Text = data
+		end
 	end
 end)
 
