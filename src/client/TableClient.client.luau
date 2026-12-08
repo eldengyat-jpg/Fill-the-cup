@@ -1450,7 +1450,7 @@ local function renderMine(s, idx)
 			resTitle.Text = ("%s · %d–%d"):format(who, s.score[r.winner], s.score[3 - r.winner])
 			local tierName = r.prizeTier and Config.PRIZES[r.prizeTier] and string.upper(Config.PRIZES[r.prizeTier].name)
 			if r.winner == idx then
-				resPrize.Text = r.prize > 0 and ("+" .. Style.cash(r.prize) .. (tierName and (" · " .. tierName) or "")) or (s.practice and "Bot cash cap reached today" or "")
+				resPrize.Text = r.prize > 0 and ("+" .. Style.cash(r.prize) .. (tierName and (" · " .. tierName) or "")) or (s.practice and "Bot cash cap reached today" or "Same rival too often · no prize this hour")
 			else
 				resPrize.Text = r.reason == "lastcall" and "Out of juice · LAST CALL" or (s.practice and "Practice match" or (tierName and ("They took the " .. Config.PRIZES[r.prizeTier].name) or "Better luck next time"))
 			end

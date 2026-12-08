@@ -22,7 +22,7 @@ Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [ow
 - [x] Rate-limit bucket (~30/s) for draft/arm; `arm` echo only on change (security #5).
 - [x] `invited`: max 3 holds per waiting stint, no refresh in the first 50 s of a hold (security #3). Still resets the solo timeout, so the hold cap is the bound.
 - [x] LaunchData join: only seat the joiner when the inviter fired `invited` recently and they are friends (security #4).
-- [ ] Anti-collusion: after 3 human matches against the same opponent in an hour, no prize, wins, streak or leaderboard credit (security #1).
+- [x] Anti-collusion: after 3 human matches against the same opponent in an hour (per server), no prize, wins, streak or leaderboard credit; results say why (security #1).
 - [ ] Buy buttons only when the feature is on and the profile is durable (server sends `purchasable`) (data #2, #3).
 - [x] Streak Saver receipt with nothing to restore grants one Perfect charge instead (data #1).
 - [ ] Streak Saver: server decides when the prompt is allowed (do before products go live).
@@ -62,4 +62,4 @@ Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [ow
 Real ids in Config.PRODUCTS, prices from GetProductInfoAsync, purchase log store, two-server lock test in a private place, store backup. See the data/monetization review list in this file's git history message.
 
 ## Studio state
-Everything marked [x] is pushed to the Team Create place (find/replace patches checked by length and checksum), the world was rebuilt, playtested (bot match runs, no script errors, corner gap holds, session lock written and released) and saved as v71.
+Everything marked [x] is pushed to the Team Create place (find/replace patches checked by length and checksum), the world was rebuilt, playtested (bot match runs, no script errors, corner gap holds, session lock written and released) and saved as v72.

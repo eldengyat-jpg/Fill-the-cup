@@ -48,6 +48,21 @@ local function loseStreak(p)
 	end
 	p.streak = 0
 end
+-- Anti-farming: the same two players get full credit for at most PAIR_LIMIT matches per hour; after that the match is
+-- just for fun (no prize, wins, streak or leaderboard). Stops two accounts trading wins on rematch.
+local PAIR_LIMIT, PAIR_WINDOW = 3, 3600
+local pairLog: { [string]: { n: number, t0: number } } = {}
+local function pairCredited(a, b)
+	local k = math.min(a.UserId, b.UserId) .. ":" .. math.max(a.UserId, b.UserId)
+	local e = pairLog[k]
+	if not e or os.clock() - e.t0 > PAIR_WINDOW then
+		e = { n = 0, t0 = os.clock() }
+		pairLog[k] = e
+	end
+	e.n += 1
+	return e.n <= PAIR_LIMIT
+end
+
 local function recordHumanResult(winner, loser)
 	PlayerData.update(winner, function(p)
 		p.wins += 1
@@ -535,7 +550,12 @@ function finishMatch(t, winnerIdx, reason)
 			prize = Config.PRIZES[t.prizeTier or 1].coins
 			local loser = t.occ[3 - winnerIdx]
 			if typeof(loser) == "Instance" then
-				recordHumanResult(winner, loser)
+				if pairCredited(winner, loser) then
+					recordHumanResult(winner, loser)
+				else
+					prize = 0
+					Meta.event(winner, "PairCapped")
+				end
 			end
 		end
 		addCoins(winner, prize)
