@@ -60,14 +60,14 @@ Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [ow
 - [x] First-time player alone for 15 s (Config.FIRST_BOT_AFTER): the practice bot starts by itself (once per waiting stint; logs AutoBot).
 - [ ] Coaching through match 2.
 - [x] Daily first-win bonus: +$50 (Config.DAILY_WIN_BONUS) on the first win each UTC day, bot or human, not for capped pair matches; results line shows it.
-- [ ] Next-goal bar in the lobby (coins toward the next chair).
+- [x] Next-goal bar under the lobby cash: progress to the cheapest drink you don't own, gold + TAP TO BUY when affordable, tap opens the shop. (Chairs are not sold, so drinks are the goal.)
 - [x] Events: QuickPlayPressed, ShopBuy, DayPlayed, ReturnNextDay, DailyFirstWin, AutoBot, PairCapped (BotPicked already existed).
 - [ ] Still no ShopOpened / GuideDone events (need a client-to-server ping).
-- [ ] Shorter reveal from round 3 on.
+- [x] Shorter reveal from round 3 on: drum roll 1.2 s to 0.3 s (Config.QUICK_REVEAL_FROM / QUICK_SUSPENSE); the match-deciding reveal keeps the full beat. Measured: 3.4 s rounds 1-2, 2.5 s after.
 - [owner] Day streak, cheap first purchase, REVENGE/SHARE loop: scope calls for the owner.
 
 ## Before products go live (not now)
 Real ids in Config.PRODUCTS, prices from GetProductInfoAsync, purchase log store, two-server lock test in a private place, store backup. Full checklist: docs/reviews-2026-12-08.md (Data and monetization).
 
 ## Studio state
-Everything marked [x] is pushed to the Team Create place (find/replace patches checked by length and checksum), the world was rebuilt, playtested (bot match runs, no script errors, corner gap holds, session lock written and released) and saved as v77.
+Everything marked [x] is pushed to the Team Create place (find/replace patches checked by length and checksum), the world was rebuilt, playtested (bot match runs, no script errors, corner gap holds, session lock written and released) and saved as v78.
