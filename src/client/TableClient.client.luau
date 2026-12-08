@@ -852,6 +852,12 @@ for _, model in tablesFolder:GetChildren() do
 			name = lane.Chair:WaitForChild("Seat"):WaitForChild("Name"):WaitForChild("Text"),
 		}
 		setFill(lanes[i].cupFill, 0)
+		-- The cup amount is empty most of the time: an empty billboard still costs a draw, so switch it off.
+		local amount = lanes[i].amount
+		amount.Parent.Enabled = amount.Text ~= ""
+		amount:GetPropertyChangedSignal("Text"):Connect(function()
+			amount.Parent.Enabled = amount.Text ~= ""
+		end)
 	end
 	W[id] = {
 		model = model,
@@ -1450,7 +1456,8 @@ local function renderMine(s, idx)
 			resTitle.Text = ("%s · %d–%d"):format(who, s.score[r.winner], s.score[3 - r.winner])
 			local tierName = r.prizeTier and Config.PRIZES[r.prizeTier] and string.upper(Config.PRIZES[r.prizeTier].name)
 			if r.winner == idx then
-				resPrize.Text = r.prize > 0 and ("+" .. Style.cash(r.prize) .. (tierName and (" · " .. tierName) or "")) or (s.practice and "Bot cash cap reached today" or "Same rival too often · no prize this hour")
+				resPrize.Text = (r.prize > 0 and ("+" .. Style.cash(r.prize) .. (tierName and (" · " .. tierName) or "")) or (s.practice and "Bot cash cap reached today" or "Same rival too often · no prize this hour"))
+					.. ((r.bonus or 0) > 0 and ("  +" .. Style.cash(r.bonus) .. " FIRST WIN TODAY") or "")
 			else
 				resPrize.Text = r.reason == "lastcall" and "Out of juice · LAST CALL" or (s.practice and "Practice match" or (tierName and ("They took the " .. Config.PRIZES[r.prizeTier].name) or "Better luck next time"))
 			end
@@ -1588,7 +1595,7 @@ local function onTable(s)
 				firstHintShown = true
 				-- After the Ready banner fades, so the two don't overlap.
 				local hint = KEYS and "Hold left-click to pour · right-click to undo · LOCK IN when happy"
-					or (UserInputService.GamepadEnabled and "RT pour · LT undo · X lock in · Y perfect · LB steal")
+					or (UserInputService.GamepadEnabled and "RT pour · LT undo · X lock in · Y perfect · LB steal · View leave")
 					or "Hold POUR · hold POUR BACK to undo · LOCK IN when happy"
 				task.delay(0.9, showToast, hint, 4.5, true)
 			end
@@ -1804,8 +1811,8 @@ ContextActionService:BindActionAtPriority("PourBack", holdAction("back"), false,
 
 renderAbilities = function()
 	local a = abil
-	local function show(btn, label, base, count, armed, productId, price)
-		local canBuy = productId ~= 0 and not (a and a.practice)
+	local function show(btn, label, base, count, armed, productId, price, buyable)
+		local canBuy = productId ~= 0 and buyable == true
 		if not a or (count <= 0 and not canBuy) then
 			btn.Visible = false
 			return
@@ -1823,8 +1830,8 @@ renderAbilities = function()
 		end
 		Style.setDim(btn, locked and not armed)
 	end
-	show(perfectBtn, "PERFECT", PERFECT_COLOR, a and a.perfect or 0, a and a.armedPerfect, Config.PRODUCTS.perfectPour, 39)
-	show(stealBtn, "STEAL CUP", STEAL_COLOR, a and a.steal or 0, a and a.armedSteal, Config.PRODUCTS.juiceSteal, 49)
+	show(perfectBtn, "PERFECT", PERFECT_COLOR, a and a.perfect or 0, a and a.armedPerfect, Config.PRODUCTS.perfectPour, 39, a and a.buyPerfect)
+	show(stealBtn, "STEAL CUP", STEAL_COLOR, a and a.steal or 0, a and a.armedSteal, Config.PRODUCTS.juiceSteal, 49, a and a.buySteal)
 	Guide.abilities(perfectBtn.Visible or stealBtn.Visible)
 end
 
@@ -1837,7 +1844,7 @@ local function abilityTap(kind, productId)
 		if not locked then
 			ToServer:FireServer("arm", kind, roundToken)
 		end
-	elseif productId ~= 0 and not abil.practice then
+	elseif productId ~= 0 and (kind == "perfect" and abil.buyPerfect or kind == "steal" and abil.buySteal) then
 		-- Checkout opens only on tap and never pauses the round clock.
 		MarketplaceService:PromptProductPurchase(player, productId)
 	end
@@ -1927,7 +1934,7 @@ for _, b in { soloLeave, resLeave } do
 end
 -- Mid-match LEAVE needs a second tap: leaving forfeits and ends your win streak.
 local leaveArmedAt = 0
-leaveBtn.Activated:Connect(function()
+local function pressLeave()
 	local s = mySeat and snaps[mySeat.id]
 	local live = s and (s.phase == "Ready" or s.phase == "Choosing" or s.phase == "Reveal")
 	if live and os.clock() - leaveArmedAt > 2.5 then
@@ -1943,7 +1950,29 @@ leaveBtn.Activated:Connect(function()
 	end
 	leaveBtn.Text = "LEAVE"
 	ToServer:FireServer("leave")
-end)
+end
+leaveBtn.Activated:Connect(pressLeave)
+-- Gamepad: the View/Select button is LEAVE (same two-press confirm during a match).
+ContextActionService:BindActionAtPriority("PourLeave", function(_, state)
+	if state == Enum.UserInputState.Begin and leaveBtn.Visible then
+		pressLeave()
+		return Enum.ContextActionResult.Sink
+	end
+	return Enum.ContextActionResult.Pass
+end, false, 3000, Enum.KeyCode.ButtonSelect)
+do -- Gamepad selection ring in the house gold instead of the default.
+	local sel = Instance.new("Frame")
+	sel.BackgroundTransparency = 1
+	sel.Size = UDim2.fromScale(1, 1)
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromHex("FFD23F")
+	st.Thickness = 4
+	st.Parent = sel
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(0, 14)
+	cr.Parent = sel
+	player:WaitForChild("PlayerGui").SelectionImageObject = sel
+end
 rematchBtn.Activated:Connect(function()
 	ToServer:FireServer("rematch")
 end)

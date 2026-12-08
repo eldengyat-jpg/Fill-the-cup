@@ -93,7 +93,8 @@ local function streakInfo(player)
 		op = "streak",
 		streak = p.streak,
 		lost = p.lostStreak or 0,
-		canSave = (p.lostStreak or 0) >= Config.STREAK_SAVER_MIN and p.streak == 0,
+		-- Only offer the Streak Saver when the profile can actually save the restore.
+		canSave = (p.lostStreak or 0) >= Config.STREAK_SAVER_MIN and p.streak == 0 and PlayerData.ready(player),
 	}
 end
 
@@ -229,6 +230,9 @@ local function sendAbilities(t, i)
 		armedPerfect = armed.perfect == true,
 		armedSteal = armed.steal == true,
 		practice = t.practice == true,
+		-- Buying is offered only when the charge could be used and saved: feature on, real profile, not practice.
+		buyPerfect = Config.FEATURES.perfectPour and not t.practice and PlayerData.durable(t.occ[i]),
+		buySteal = Config.FEATURES.juiceSteal and not t.practice and PlayerData.durable(t.occ[i]),
 	})
 end
 
@@ -541,7 +545,8 @@ function finishMatch(t, winnerIdx, reason)
 	t.phase = "Results"
 	t.deadline = nil
 	t.rematch = { false, false }
-	local prize = 0
+	local prize, bonus = 0, 0
+	local capped = false
 	local winner = winnerIdx and t.occ[winnerIdx]
 	if winner and typeof(winner) == "Instance" then
 		if t.practice then
@@ -554,13 +559,24 @@ function finishMatch(t, winnerIdx, reason)
 					recordHumanResult(winner, loser)
 				else
 					prize = 0
+					capped = true
 					Meta.event(winner, "PairCapped")
 				end
 			end
 		end
-		addCoins(winner, prize)
+		-- First win of the UTC day pays a bonus on top (once per day; not for farmed pair matches).
+		local p = PlayerData.get(winner)
+		local today = PlayerData.utcDay()
+		if p and not capped and p.winDay ~= today then
+			bonus = Config.DAILY_WIN_BONUS
+			PlayerData.update(winner, function(q)
+				q.winDay = today
+			end)
+			Meta.event(winner, "DailyFirstWin", bonus)
+		end
+		addCoins(winner, prize + bonus)
 	end
-	broadcast(t, { result = { winner = winnerIdx or false, prize = prize, prizeTier = (not t.practice) and t.prizeTier or false, reason = reason or "win" } })
+	broadcast(t, { result = { winner = winnerIdx or false, prize = prize, bonus = bonus, prizeTier = (not t.practice) and t.prizeTier or false, reason = reason or "win" } })
 	local m = t.match
 	if winner and typeof(winner) == "Instance" and not t.practice and typeof(t.occ[3 - winnerIdx]) == "Instance" then
 		if m.score[3 - winnerIdx] == 0 and m.score[winnerIdx] >= Config.WIN_TARGET then
@@ -885,6 +901,7 @@ ToServer.OnServerEvent:Connect(function(player, op, a, b)
 			ToClient:FireClient(player, "table", t.lastSnap or snapshot(t))
 		end
 	elseif op == "quickplay" then
+		Meta.event(player, "QuickPlayPressed")
 		quickPlay(player)
 	elseif op == "bot" then
 		startBot(player)
@@ -1001,6 +1018,20 @@ local function onJoin(player)
 		return
 	end
 	Meta.step(player, 1)
+	-- Return tracking: count distinct days played and flag next-day returns (D1 retention in custom events).
+	local p = PlayerData.get(player)
+	local today = PlayerData.utcDay()
+	if p and p.lastDay ~= today then
+		local yesterday = os.date("!%Y-%m-%d", os.time() - 86400)
+		if p.lastDay == yesterday then
+			Meta.event(player, "ReturnNextDay", p.days + 1)
+		end
+		PlayerData.update(player, function(q)
+			q.lastDay = today
+			q.days += 1
+		end)
+		Meta.event(player, "DayPlayed", p.days)
+	end
 	Meta.badge(player, "welcome")
 	Meta.postScores(player) -- existing players reach the board without waiting for a match
 	local ok, join = pcall(player.GetJoinData, player)

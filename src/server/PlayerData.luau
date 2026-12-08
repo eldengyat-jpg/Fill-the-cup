@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local STORE_NAME = "PourOrLose_v1" .. (RunService:IsStudio() and "_studio" or "")
 local STUDIO_TEST_CHARGES = 3
 local LOCK_STALE = 120 -- seconds: a lock older than this is from a dead server
+local SCHEMA = 1 -- profile shape version (defaults().v); a server never loads or overwrites a newer one
 local AUTOSAVE = 40 -- at most LOCK_STALE / 3, so a live lock never looks stale
 local STUDIO_TEST_COINS = 1000
 
@@ -34,7 +35,7 @@ local sessions: { [Player]: string } = {}
 
 local function defaults()
 	return {
-		v = 1,
+		v = SCHEMA,
 		coins = 0,
 		wins = 0,
 		streak = 0,
@@ -49,6 +50,9 @@ local function defaults()
 		botDay = "",
 		botEarned = 0,
 		tutorialDone = false, -- first-match guide finished
+		winDay = "", -- UTC day of the last daily first-win bonus
+		lastDay = "", -- UTC day of the last visit (return analytics)
+		days = 0, -- distinct UTC days played
 		onboard = 0, -- highest analytics onboarding-funnel step logged
 	}
 end
@@ -129,10 +133,14 @@ local function load(player)
 	local token = jobId .. ":" .. tostring(os.clock()) .. ":" .. tostring(math.random(1, 1e9))
 	sessions[player] = token
 	for _ = 1, 26 do
-		local stolen = false
+		local stolen, newer = false, false
 		local ok, data = retry(function()
 			return store:UpdateAsync(key(player), function(old)
 				old = old or defaults()
+				if (tonumber(old.v) or 1) > SCHEMA then
+					newer = true
+					return nil -- written by a newer release (rollback?): don't touch it
+				end
 				local lock = old._lock
 				if lock and lock.s ~= token and os.time() - lock.t < LOCK_STALE then
 					stolen = true
@@ -143,6 +151,10 @@ local function load(player)
 			end)
 		end)
 		if not ok then
+			break
+		end
+		if newer then
+			warn("[PlayerData] " .. player.Name .. " has a newer profile version; using a temporary profile")
 			break
 		end
 		if not stolen and data then

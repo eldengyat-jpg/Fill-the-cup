@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
 local PlayerData = require(ServerScriptService.Server.PlayerData)
+local Meta = require(ServerScriptService.Server.Meta)
 
 local net = ReplicatedStorage:WaitForChild("PourNet")
 local function remote(name)
@@ -98,6 +99,9 @@ ShopNet.OnServerEvent:Connect(function(player, op, id)
 				msg = "Bought " .. d.name .. "!"
 			end
 		end)
+		if msg == "Bought " .. d.name .. "!" then
+			Meta.event(player, "ShopBuy", d.price, { d.id })
+		end
 		ShopNet:FireClient(player, "toast", msg)
 	elseif op == "equip" then
 		local d = typeof(id) == "string" and Catalog.byId[id]

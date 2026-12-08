@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GroupService = game:GetService("GroupService")
 local TweenService = game:GetService("TweenService")
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local Catalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Catalog"))
@@ -235,7 +237,19 @@ local function setOpen(open)
 			end
 			return Enum.ContextActionResult.Sink
 		end, false, 3000, Enum.KeyCode.ButtonB, Enum.KeyCode.Backspace)
+		if UserInputService.GamepadEnabled then
+			-- Gamepad: land on the first item so the d-pad works straight away.
+			for _, c in list:GetDescendants() do
+				if c:IsA("GuiButton") and c.Visible then
+					GuiService.SelectedObject = c
+					break
+				end
+			end
+		end
 	else
+		if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(panel) then
+			GuiService.SelectedObject = nil
+		end
 		ContextActionService:UnbindAction("ShopNoZoom")
 		ContextActionService:UnbindAction("ShopClose")
 	end

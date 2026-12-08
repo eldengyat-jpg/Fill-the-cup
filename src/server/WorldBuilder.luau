@@ -39,8 +39,9 @@ local function label(parent, name, offset, size, text)
 	bb.Name = name
 	bb.Size = size
 	bb.StudsOffsetWorldSpace = offset
-	bb.AlwaysOnTop = true
-	bb.MaxDistance = 80
+	-- Only the cup and bottle numbers must show through the glass; names and table signs draw normally (no overdraw).
+	bb.AlwaysOnTop = name == "Amount" or name == "Left"
+	bb.MaxDistance = 55 -- 8 tables x 7 labels: only nearby tables draw theirs
 	bb.Parent = parent
 	local t = Instance.new("TextLabel")
 	t.Name = "Text"

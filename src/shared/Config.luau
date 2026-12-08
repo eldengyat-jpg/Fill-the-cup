@@ -30,6 +30,7 @@ return {
 	STREAK_SAVER_MIN = 2, -- lost streaks this long or longer get the save offer
 	BOT_WIN_COINS = 10,
 	BOT_DAILY_CAP = 100,
+	DAILY_WIN_BONUS = 50, -- first win of each UTC day (bot or human) pays this on top
 	QUIT_COINS = 40, -- to the player left at the table, if leading
 	GROUP_ID = 0, -- set to the Roblox group id to turn on the group gift
 	GROUP_COINS = 100,
