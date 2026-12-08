@@ -26,9 +26,12 @@ local function S(x, y, z)
 	return CFrame.new(x * K, y * K, z * K)
 end
 -- Everything is posed in a level hold frame resting on the table at your lane (set in VM.enter).
--- Glass poses are the glass's bottom centre; bottle poses are its grip (README: grip = Bottle.Position - 0.38).
-local GLASS_R, GLASS_H = 0.53 * K, 1.48 * K -- rim radius and height of the kit glass
-local SPOUT = 1.38 * K -- grip to spout along the bottle's up axis
+-- Glass poses are the glass's bottom centre; bottle poses are its grip (README: grip = Bottle.Position - 0.475).
+-- The v6 kit glass (2.0 tall) and bottle (2.55 to the spout) are bigger on the table; in hand they are drawn at the
+-- old kit size (glass 1.48, bottle 2.0) so the tuned poses below still line up.
+local GK, BK = K * 1.48 / 2.0, K * 2.0 / 2.55
+local GLASS_R, GLASS_H = 0.70 * GK, 2.0 * GK -- rim radius and height of the kit glass, as drawn
+local SPOUT = 1.75 * BK -- grip to spout along the bottle's up axis, as drawn
 local GLASS_IDLE = S(-0.45, 0, 0)
 local BOTTLE_IDLE = S(0.95, 0.75, 0.15)
 -- Tipped 110 degrees toward the glass, spout just above the rim.
@@ -54,7 +57,7 @@ local function noCollide(p)
 end
 
 -- Clone a kit model and keep each part's offset from `frameOf(model)`.
-local function rig(name, frameOf, folder)
+local function rig(name, frameOf, folder, k)
 	local m = Models[name]:Clone()
 	local base = frameOf(m)
 	local parts = {}
@@ -62,8 +65,8 @@ local function rig(name, frameOf, folder)
 		if p:IsA("BasePart") then
 			noCollide(p)
 			local rel = base:ToObjectSpace(p.CFrame)
-			p.Size *= K
-			parts[p.Name] = { part = p, rel = rel.Rotation + rel.Position * K, size = p.Size }
+			p.Size *= k
+			parts[p.Name] = { part = p, rel = rel.Rotation + rel.Position * k, size = p.Size }
 		end
 	end
 	m.Parent = folder
@@ -366,10 +369,10 @@ function VM.enter(opts)
 	local glassParts = rig("Glass", function(m)
 		local p = m.Glass
 		return p.CFrame * CFrame.new(0, -p.Size.Y / 2, 0)
-	end, folder)
+	end, folder, GK)
 	local bottleParts = rig("Bottle", function(m)
-		return m.Bottle.CFrame * CFrame.new(0, -0.38, 0)
-	end, folder)
+		return m.Bottle.CFrame * CFrame.new(0, -0.475, 0)
+	end, folder, BK)
 	local function liquid(e)
 		-- rel to the liquid's base, not its centre
 		return { part = e.part, size = e.size, full = e.size.Y, rel = e.rel * CFrame.new(0, -e.size.Y / 2, 0) }

@@ -45,9 +45,9 @@ The kit follows the owner's reference screenshots (`docs/refs/`) and the vault's
 
 | File | Size X x Y x Z (studs) | Tris (cap) | Pivot | Parts (tris) | Gate |
 |---|---|---|---|---|---|
-| `glass.fbx` | 1.1 x 1.1 x 1.48 | 2168 (2500) | Glass: bottom centre; bbox centre 0.74 up. Liquid: centre of its base, 0.205 above the glass bottom = Glass.Position.Y - 0.535. Trim shares the glass's bottom centre (opaque, no collision). | `Glass` (896), `Liquid` (384), `Trim` (888) | PASS |
-| `bottle.fbx` | 1.27 x 1.2 x 2.12 | 2952 (3000) | Grip 0.62 above the bottle bottom; Bottle, Cap and Label share it as file origin. Bottle part bbox z 0-2.0, centre 1.0: grip = Bottle.Position - 0.38 (up axis). Liquid base 0.50 below the grip = Bottle.Position - 0.88; Liquid.Position = that + Size.Y/2. | `Bottle` (1440), `Cap` (624), `Liquid` (384), `Label` (504) | PASS |
-| `table.fbx` | 10.5 x 5.5 x 4.15 | 1220 (2500) | Bottom centre (floor), both parts. DuelTable bbox centre is 1.80 above the floor, so top = Position.Y + 1.80. | `DuelTable` (1068), `Divider` (152) | PASS |
+| `glass.fbx` | 1.43 x 1.43 x 2 | 2232 (2500) | Glass: bottom centre (bbox 1.40 x 1.40 x 2.00, centre 1.00 up). Liquid: centre of its base, 0.30 above the glass bottom = Glass.Position.Y - 0.70. Trim shares the glass bottom centre. | `Glass` (960), `Liquid` (384), `Trim` (888) | PASS |
+| `bottle.fbx` | 1.39 x 1.3 x 2.72 | 2904 (3000) | Grip 0.80 above the bottle bottom; Bottle, Cap and Label share it. Bottle part bbox z 0-2.55 (centre 1.275): grip = Bottle.Position - 0.475. Liquid base 0.55 below the grip. | `Bottle` (1488), `Cap` (624), `Liquid` (384), `Label` (408) | PASS |
+| `table.fbx` | 10.5 x 5.5 x 4.12 | 1440 (3000) | Bottom centre (floor), both parts. Top = Position.Y + 1.80. | `DuelTable` (1288), `Divider` (152) | PASS |
 | `chair_default.fbx` | 2.5 x 2.56 x 4.6 | 2104 (12000) | Bottom centre (floor). | `Chair_Default` (2104) | PASS |
 | `chair_throne.fbx` | 3 x 2.72 x 5.46 | 2456 (12000) | Bottom centre (floor), both parts. | `Chair_Throne` (2412), `Glow` (44) | PASS |
 | `chair_gamer.fbx` | 2.94 x 2.49 x 4.95 | 2996 (12000) | Bottom centre (floor), both parts. | `Chair_Gamer` (2732), `Glow` (264) | PASS |
@@ -74,9 +74,9 @@ The kit follows the owner's reference screenshots (`docs/refs/`) and the vault's
 
 ## Notes per model
 
-- **glass**: v5 tumbler (sheet w8): light-blue shell (Transparency 0.55, SmoothPlastic), opaque Trim = frosted base puck, rolled white rim band and a small gold star at the 100 % line on the camera side. Glass bbox, rim r 0.53, height 1.48 and the liquid (r 0.42, base 0.205, full 1.16) are unchanged from v3.
-- **bottle**: v5 juice bottle (sheet w8): light-blue shell (Transparency 0.5), slimmer neck with a collar ring, smaller red ribbed cap, Label = yellow side panels with red stripes on +-X, so the level shows through the front and back windows (Label imports as BottleLabel). Liquid r 0.535, base 0.12, full 1.0, spout at the neck top, unchanged from v3.
-- **table**: v5 (sheet w2): orange slab 10.5 x 5.5 with a darker border, lighter inset top (top 3.60) and a player stripe at each end (orange at Blender +X, berry at -X: check against the lane colours in Studio). Front and end aprons only, so the sitters' side (+Y) underside stays at 3.08 for knee room. Legs at X +-4.4. Divider: rounded bar 0.55 tall on top at X = 0.
+- **glass**: Variant E concept-scale tumbler: rim r 0.70, height 2.0, base r 0.53, thick base with frosted puck, rolled rim ring, gold star at the 100 % line. Liquid r 0.45, base 0.30, full 1.56. BREAKS the size contract.
+- **bottle**: Variant E concept-scale juice bottle: r 0.65, shell 2.55 (spout), cap to 2.78, collar ring, red ribbed cap, yellow/red side-panel label. Liquid r 0.575, base 0.25, full 1.37. BREAKS the size contract.
+- **table**: Variant E chunky orange table: slab 3.05-3.48, raised inset top to 3.60, plank halves and end stripes (orange +X, berry -X), front and short end aprons only, legs at X +-4.4, divider bar 0.52 tall at X = 0.
 - **chair_default**: v6 blocky: red box cushion with piping and four tufts (top 2.13) on a cream shell, square chrome legs with collars, foot caps, rubber pads and rails, chrome back posts, cream back frame (top 4.56) with an inner border, a tufted red back cushion and a small red badge.
 - **chair_throne**: v6 blocky: gold seat box on two-tier feet, apron with a purple crest, side panels, purple cushions with piping and tufts (seat top 2.13), gold armrests with front panels and diamond knobs (top 2.62), side pillars, crown band with blue gems and three stepped points (top 5.46). Glow = ruby diamond (Neon).
 - **chair_gamer**: v6 blocky: five-spoke star base with cube casters, chrome lift, black bucket with a lime stripe and blue bolsters (seat top 2.13), blue-topped arm pads (top 2.62), black back with padded insert, lime stripe, blue wings and a headrest pillow (top 4.95). Glow = wing LEDs, pixel bolt, lift ring (Neon).

@@ -119,7 +119,7 @@ local function buildLane(model, origin, idx, accent)
 	label(cup, "Amount", Vector3.new(0, cup.Size.Y / 2 + 1, 0), UDim2.fromScale(3.2, 1.4), "")
 
 	-- Bottle: kit soda bottle on the outer side of the lane; its liquid shows what is left.
-	local bottle = placeBy("Bottle", "Bottle", top * CFrame.new(x + 1.2 * side, 0, 0.8), lane)
+	local bottle = placeBy("Bottle", "Bottle", top * CFrame.new(x + 1.5 * side, 0, 0.8), lane)
 	bottle.Liquid:SetAttribute("MaxH", bottle.Liquid.Size.Y)
 	unpack(bottle, lane, { Liquid = "BottleFill", Label = "BottleLabel" })
 	label(lane.Bottle, "Left", Vector3.new(0, lane.Bottle.Size.Y / 2 + 1.2, 0), UDim2.fromScale(3.4, 1), "100")

@@ -2,7 +2,7 @@
  "glass": {
   "parts": {
    "Glass": {
-    "tris": 896,
+    "tris": 960,
     "gate": true,
     "fails": [],
     "sym": {
@@ -32,20 +32,20 @@
   },
   "fails": [],
   "size_studs": [
-   1.1,
-   1.1,
-   1.48
+   1.43,
+   1.43,
+   2.0
   ],
-  "tris": 2168,
+  "tris": 2232,
   "cap": 2500,
   "passed": true,
-  "pivot": "Glass: bottom centre; bbox centre 0.74 up. Liquid: centre of its base, 0.205 above the glass bottom = Glass.Position.Y - 0.535. Trim shares the glass's bottom centre (opaque, no collision).",
-  "notes": "v5 tumbler (sheet w8): light-blue shell (Transparency 0.55, SmoothPlastic), opaque Trim = frosted base puck, rolled white rim band and a small gold star at the 100 % line on the camera side. Glass bbox, rim r 0.53, height 1.48 and the liquid (r 0.42, base 0.205, full 1.16) are unchanged from v3."
+  "pivot": "Glass: bottom centre (bbox 1.40 x 1.40 x 2.00, centre 1.00 up). Liquid: centre of its base, 0.30 above the glass bottom = Glass.Position.Y - 0.70. Trim shares the glass bottom centre.",
+  "notes": "Variant E concept-scale tumbler: rim r 0.70, height 2.0, base r 0.53, thick base with frosted puck, rolled rim ring, gold star at the 100 % line. Liquid r 0.45, base 0.30, full 1.56. BREAKS the size contract."
  },
  "bottle": {
   "parts": {
    "Bottle": {
-    "tris": 1440,
+    "tris": 1488,
     "gate": true,
     "fails": [],
     "sym": {
@@ -75,7 +75,7 @@
     "budget_note": "ok"
    },
    "Label": {
-    "tris": 504,
+    "tris": 408,
     "gate": true,
     "fails": [],
     "sym": {
@@ -87,20 +87,20 @@
   },
   "fails": [],
   "size_studs": [
-   1.27,
-   1.2,
-   2.12
+   1.39,
+   1.3,
+   2.72
   ],
-  "tris": 2952,
+  "tris": 2904,
   "cap": 3000,
   "passed": true,
-  "pivot": "Grip 0.62 above the bottle bottom; Bottle, Cap and Label share it as file origin. Bottle part bbox z 0-2.0, centre 1.0: grip = Bottle.Position - 0.38 (up axis). Liquid base 0.50 below the grip = Bottle.Position - 0.88; Liquid.Position = that + Size.Y/2.",
-  "notes": "v5 juice bottle (sheet w8): light-blue shell (Transparency 0.5), slimmer neck with a collar ring, smaller red ribbed cap, Label = yellow side panels with red stripes on +-X, so the level shows through the front and back windows (Label imports as BottleLabel). Liquid r 0.535, base 0.12, full 1.0, spout at the neck top, unchanged from v3."
+  "pivot": "Grip 0.80 above the bottle bottom; Bottle, Cap and Label share it. Bottle part bbox z 0-2.55 (centre 1.275): grip = Bottle.Position - 0.475. Liquid base 0.55 below the grip.",
+  "notes": "Variant E concept-scale juice bottle: r 0.65, shell 2.55 (spout), cap to 2.78, collar ring, red ribbed cap, yellow/red side-panel label. Liquid r 0.575, base 0.25, full 1.37. BREAKS the size contract."
  },
  "table": {
   "parts": {
    "DuelTable": {
-    "tris": 1068,
+    "tris": 1288,
     "gate": true,
     "fails": [],
     "sym": null,
@@ -122,13 +122,13 @@
   "size_studs": [
    10.5,
    5.5,
-   4.15
+   4.12
   ],
-  "tris": 1220,
-  "cap": 2500,
+  "tris": 1440,
+  "cap": 3000,
   "passed": true,
-  "pivot": "Bottom centre (floor), both parts. DuelTable bbox centre is 1.80 above the floor, so top = Position.Y + 1.80.",
-  "notes": "v5 (sheet w2): orange slab 10.5 x 5.5 with a darker border, lighter inset top (top 3.60) and a player stripe at each end (orange at Blender +X, berry at -X: check against the lane colours in Studio). Front and end aprons only, so the sitters' side (+Y) underside stays at 3.08 for knee room. Legs at X +-4.4. Divider: rounded bar 0.55 tall on top at X = 0."
+  "pivot": "Bottom centre (floor), both parts. Top = Position.Y + 1.80.",
+  "notes": "Variant E chunky orange table: slab 3.05-3.48, raised inset top to 3.60, plank halves and end stripes (orange +X, berry -X), front and short end aprons only, legs at X +-4.4, divider bar 0.52 tall at X = 0."
  },
  "chair_default": {
   "parts": {
