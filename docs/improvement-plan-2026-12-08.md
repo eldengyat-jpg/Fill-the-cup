@@ -18,6 +18,9 @@ Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [ow
 - [x] Meta.postScores: UpdateAsync with math.max instead of SetAsync (data #13).
 - [x] PurchaseService: startup assert that product ids are distinct; warn once per unknown id (data #8).
 
+- [x] Autosave every 40 s (a third of the 120 s lock) and staggered up to 8 s per player (lihfolk datastore-safety check).
+- [ ] Still open from that check: dirty-flag autosave, refuse a newer schema `v`.
+
 ## Batch B: security and economy
 - [x] Rate-limit bucket (~30/s) for draft/arm; `arm` echo only on change (security #5).
 - [x] `invited`: max 3 holds per waiting stint, no refresh in the first 50 s of a hold (security #3). Still resets the solo timeout, so the hold cap is the bound.
@@ -63,4 +66,4 @@ Status key: [x] done on branch `claude/game-audit-polish-05b970`, [ ] to do, [ow
 Real ids in Config.PRODUCTS, prices from GetProductInfoAsync, purchase log store, two-server lock test in a private place, store backup. Full checklist: docs/reviews-2026-12-08.md (Data and monetization).
 
 ## Studio state
-Everything marked [x] is pushed to the Team Create place (find/replace patches checked by length and checksum), the world was rebuilt, playtested (bot match runs, no script errors, corner gap holds, session lock written and released) and saved as v73.
+Everything marked [x] is pushed to the Team Create place (find/replace patches checked by length and checksum), the world was rebuilt, playtested (bot match runs, no script errors, corner gap holds, session lock written and released) and saved as v74.

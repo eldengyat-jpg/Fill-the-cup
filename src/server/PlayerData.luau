@@ -10,7 +10,7 @@ local RunService = game:GetService("RunService")
 local STORE_NAME = "PourOrLose_v1" .. (RunService:IsStudio() and "_studio" or "")
 local STUDIO_TEST_CHARGES = 3
 local LOCK_STALE = 120 -- seconds: a lock older than this is from a dead server
-local AUTOSAVE = 60
+local AUTOSAVE = 40 -- at most LOCK_STALE / 3, so a live lock never looks stale
 local STUDIO_TEST_COINS = 1000
 
 local PlayerData = {}
@@ -305,7 +305,7 @@ task.spawn(function()
 	while true do
 		task.wait(AUTOSAVE)
 		for player in profiles do
-			task.spawn(save, player, false)
+			task.delay(math.random() * 8, save, player, false) -- staggered, not every player in the same second
 		end
 	end
 end)
