@@ -499,135 +499,614 @@ def m_table(c):
               "has only a thin lip (underside 2.9) so knees clear. Legs at X +-4.4. Divider: low strip 0.55 above the top, X = 0.")
 
 
+# ---- chairs v5 (owner-approved concept sheets assets/ui/sheets/chairs/c1-c6, blueprint docs/chair-art-prompts.md) ----
+# Fit rules (WorldBuilder): seat top 2.13 at seat centre Y -0.25, footprint |x| <= 1.5, -1.3 <= y <= 1.5,
+# armrest tops <= 2.7 with a >= 2.2 inner gap, backrest front >= +0.55, nothing above 2.85 forward of y -0.9.
+# Where a blueprint row breaks a fit rule (most rows put the seat front at -1.35 to -1.55), the fit rule wins:
+# the part is shifted back or shrunk and the builder's notes say so.
+
+def _sp(t, e):
+    if abs(t) < 1e-4: return 0.0                  # float32 noise on the sphere's axes would be blown up by t ** e
+    return math.copysign(abs(t) ** e, t)
+
+
+def pillow(t, size, col, loc=(0, 0, 0), rot=(0, 0, 0), p=0.35, u=16, v=10, under=None, under_k=0.25, clamp_top=None):
+    """Puffy cushion: a UV sphere pushed toward a superellipsoid (p < 1 = boxier, 1 = ellipsoid). size = full
+    extents, loc = centre. under = shadow colour for faces in the lower part (centre below loc.z - under_k * h/2)."""
+    hx, hy, hz = (a / 2 for a in size)
+    def fn():
+        vs = bmesh.ops.create_uvsphere(t.bm, u_segments=u, v_segments=v, radius=1.0)["verts"]
+        for q in vs:
+            x, y, z = q.co
+            q.co = Vector((_sp(x, p) * hx, _sp(y, p) * hy, _sp(z, p) * hz))
+        bmesh.ops.transform(t.bm, matrix=M(loc, rot), verts=vs)
+        if clamp_top is not None:                     # flat sitting zone on a rounder puff
+            for q in vs: q.co.z = min(q.co.z, clamp_top)
+    new = t._run(col, fn, 0, 0)
+    if under:
+        iu = t._ix(under)
+        for f in new:
+            if f.calc_center_median().z < loc[2] - under_k * hz: f[t.cid] = iu
+    return new
+
+
+def cushion(t, size, col, loc=(0, 0, 0), rot=(0, 0, 0), p=0.3, n=6, face="-y", under=None, under_k=0.25, clamp_top=None,
+            buttons=(), depth=0.3, creases=(), cdepth=0.12, sig=0.2, csig=0.08, crease_col=None):
+    """Tufted cushion on a cube-sphere (each side an n x n grid pushed to a superellipsoid, p < 1 = boxier), so tuft
+    dents and creases land on real vertices. size = full extents, loc = centre. face = the tufted side: '-y' (back
+    cushions, facing the sitter; face coords u = x, v = z) or '+z' (seats; u = x, v = y), coords -1..1. buttons = [(u, v)]
+    dented by depth x the half thickness; creases = [((u0, v0), (u1, v1))] grooves fading from the first point to the
+    second, cdepth deep; crease_col paints the dented faces. Returns (faces, button world positions)."""
+    hx, hy, hz = (a / 2 for a in size); H = (hx, hy, hz)
+    ax, sg = {"-y": (1, -1), "+z": (2, 1)}[face]; iu, iv = {"-y": (0, 2), "+z": (0, 1)}[face]
+    mat = M(loc, rot); dv = {}
+    def shape(c):
+        d = c.normalized()
+        return Vector((_sp(d.x, p) * hx, _sp(d.y, p) * hy, _sp(d.z, p) * hz))
+    def dent(u, v):
+        k = max([math.exp(-((u - bu) ** 2 + (v - bv) ** 2) / sig ** 2) * depth for bu, bv in buttons] + [0.0])
+        for (u0, v0), (u1, v1) in creases:
+            du, dv = u1 - u0, v1 - v0; L2 = du * du + dv * dv or 1.0
+            s = min(max(((u - u0) * du + (v - v0) * dv) / L2, 0.0), 1.0)
+            dist = math.hypot(u - u0 - s * du, v - v0 - s * dv)
+            k = max(k, cdepth * (1 - s) * math.exp(-(dist / csig) ** 2))
+        return k * H[ax]
+    def fn():
+        old = set(t.bm.faces)
+        vs = bmesh.ops.create_cube(t.bm, size=2.0)["verts"]
+        bmesh.ops.subdivide_edges(t.bm, edges=list({e for q in vs for e in q.link_edges}), cuts=n - 1, use_grid_fill=True)
+        allv = list({q for f in t.bm.faces if f not in old for q in f.verts})
+        for q in allv:
+            c = q.co.copy(); s = shape(c)
+            if c[ax] * sg > 0.999: dv[q] = dent(c[iu], c[iv]); s[ax] -= sg * dv[q]
+            q.co = s
+        bmesh.ops.transform(t.bm, matrix=mat, verts=allv)
+        if clamp_top is not None:
+            for q in allv: q.co.z = min(q.co.z, clamp_top)
+    new = t._run(col, fn, 0, 0)
+    if under:
+        iu_ = t._ix(under)
+        for f in new:
+            if f.calc_center_median().z < loc[2] - under_k * hz: f[t.cid] = iu_
+    if crease_col and dv:
+        ic, top = t._ix(crease_col), max(dv.values()) or 1.0
+        for f in new:
+            if sum(dv.get(q, 0.0) for q in f.verts) / len(f.verts) > 0.3 * top: f[t.cid] = ic
+    bw = []
+    for bu, bv in buttons:
+        c = Vector((0, 0, 0)); c[ax] = sg; c[iu] = bu; c[iv] = bv
+        s = shape(c); s[ax] -= sg * dent(bu, bv)
+        bw.append(mat @ s)
+    return new, bw
+
+
+def twist_disc(t, R, th, col, alt, loc, n=8, rings=20, turns=1.25, dome=0.06):
+    """Swirl lollipop face in the XZ plane (faces -Y): a polar grid whose rings turn by a whole multiple of half a sector,
+    so the vertex set stays mirror-symmetric on X (gate A15) while the grid lines follow an Archimedean spiral. Half the
+    sectors are painted alt, which gives one clean spiral band along real edges. dome bulges the face toward -Y. The outer
+    ring is an n-gon: hide it under a rim torus."""
+    ia = t._ix(alt)
+    step = 2 * math.pi * turns / rings
+    q = round(step / (math.pi / n)); step = q * math.pi / n           # snap the per-ring twist to k * half a sector
+    def fn():
+        bm = t.bm; cx, cy, cz = loc
+        def V(r, a):
+            y = -th / 2 - dome * (1 - (r / R) ** 2)
+            return bm.verts.new((cx + r * math.cos(a), cy + y, cz + r * math.sin(a)))
+        a0 = math.pi / 2                                              # a ring vertex on the mirror axis
+        cf = V(0, 0)
+        rg = [[V(R * k / rings, a0 + step * k + 2 * math.pi * j / n) for j in range(n)] for k in range(1, rings + 1)]
+        for j in range(n):
+            f = bm.faces.new((cf, rg[0][(j + 1) % n], rg[0][j])); f[t.cid] = ia if j < n // 2 else -1
+        for k in range(rings - 1):
+            A, Bq = rg[k], rg[k + 1]
+            for j in range(n):
+                f = bm.faces.new((A[j], A[(j + 1) % n], Bq[(j + 1) % n], Bq[j])); f[t.cid] = ia if j < n // 2 else -1
+        back = [bm.verts.new((cx + R * math.cos(a0 + 2 * math.pi * j / n), cy + th / 2, cz + R * math.sin(a0 + 2 * math.pi * j / n))) for j in range(n)]
+        # side wall: outer ring (twisted by step * (rings - 1)) to the back ring; the twist is a whole number of half sectors
+        sh = round(step * rings / (2 * math.pi / n))
+        for j in range(n):
+            f = bm.faces.new((rg[-1][j], rg[-1][(j + 1) % n], back[(j + 1 + sh) % n], back[(j + sh) % n])); f[t.cid] = -1
+        f = bm.faces.new(back[::-1]); f[t.cid] = -1
+    return t._run(col, fn, 0, 0, alt)
+
+
+def puff(t, r, col, loc, scale=(1, 1, 1), under=None, deep=None, u=14, v=9):
+    """Cloud puff: ball with a blue underside (under) and an optional deeper fold colour (deep) at the very bottom."""
+    new = t.ball(r, col, loc=loc, scale=scale, u=u, v=v)
+    hz = r * scale[2]
+    for f in new:
+        z = f.calc_center_median().z
+        if deep and z < loc[2] - 0.6 * hz: f[t.cid] = t._ix(deep)
+        elif under and z < loc[2] - 0.1 * hz: f[t.cid] = t._ix(under)
+    return new
+
+
+def torus(t, R, r, col, loc=(0, 0, 0), rot=(0, 0, 0), n=20, m=8):
+    """Closed ring around local Z."""
+    def fn():
+        rings = []
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            rings.append([t.bm.verts.new(((R + r * math.cos(2 * math.pi * j / m)) * math.cos(a),
+                                          (R + r * math.cos(2 * math.pi * j / m)) * math.sin(a),
+                                          r * math.sin(2 * math.pi * j / m))) for j in range(m)])
+        for i in range(n):
+            A, Bq = rings[i], rings[(i + 1) % n]
+            for j in range(m):
+                t.bm.faces.new((A[j], Bq[j], Bq[(j + 1) % m], A[(j + 1) % m]))
+        bmesh.ops.transform(t.bm, matrix=M(loc, rot), verts=[q for rg in rings for q in rg])
+    return t._run(col, fn, 0, 0)
+
+
+def prism(t, pts, d, col, loc=(0, 0, 0), rot=(0, 0, 0), w=None, seg=None):
+    """Outline pts (x, z) extruded d along Y (centred), so the flat face looks at -Y. Caps are n-gons (triangulated
+    on export by LF_Tri)."""
+    def fn():
+        A = [t.bm.verts.new((x, -d / 2, z)) for x, z in pts]; Bq = [t.bm.verts.new((x, d / 2, z)) for x, z in pts]
+        n = len(pts)
+        for i in range(n):
+            j = (i + 1) % n; t.bm.faces.new((A[i], A[j], Bq[j], Bq[i]))
+        t.bm.faces.new(A[::-1]); t.bm.faces.new(Bq)
+        bmesh.ops.transform(t.bm, matrix=M(loc, rot), verts=A + Bq)
+        t.bm.normal_update()                          # _run's bevel picks edges by face angle: needs real normals
+    return t._run(col, fn, w, seg)
+
+
+def cloft(t, stations, col, w=0, seg=0):
+    """B.loft with face normals updated before the bevel (B.loft skips that, so its w/seg bevel never fires; left
+    as is so the other models keep their geometry)."""
+    def fn():
+        rings = []
+        for c_, xd, yd, hw, hh in stations:
+            c_, xd, yd = Vector(c_), Vector(xd).normalized(), Vector(yd).normalized()
+            rings.append([t.bm.verts.new(c_ + xd * a * hw + yd * b * hh) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        for A, Bq in zip(rings, rings[1:]):
+            for j in range(4):
+                t.bm.faces.new((A[j], A[(j + 1) % 4], Bq[(j + 1) % 4], Bq[j]))
+        t.bm.faces.new(rings[0][::-1]); t.bm.faces.new(rings[-1])
+        t.bm.normal_update()
+    return t._run(col, fn, w, seg)
+
+
+def roundrect(w, h, r, n=4, top_r=None):
+    """CCW (x, z) outline of a w x h rectangle centred on 0 with corner radius r (top corners top_r)."""
+    top_r = r if top_r is None else top_r
+    pts = []
+    for (cx, cz, a0, rr) in ((w / 2 - r, -h / 2 + r, -90, r), (w / 2 - top_r, h / 2 - top_r, 0, top_r),
+                             (-w / 2 + top_r, h / 2 - top_r, 90, top_r), (-w / 2 + r, -h / 2 + r, 180, r)):
+        for k in range(n + 1):
+            a = math.radians(a0 + 90 * k / n)
+            pts.append((cx + rr * math.cos(a), cz + rr * math.sin(a)))
+    return pts
+
+
+def rock(t, stations, col, top=None, jit=0.04, seed=0, w=0.08, flat_top=False, cut=0.6):
+    """Faceted rock block: a loft through (cx, cy, z, half_x, half_y) stations with octagonal rings (corners cut to
+    `cut` of the half size; 1.0 = plain box), jittered, chamfered (seg 1). flat_top keeps the top cap's height exact
+    (seat surfaces). top = colour for up-facing faces near the top."""
+    rnd = random.Random(seed)
+    oct_ = [(-cut, -1), (cut, -1), (1, -cut), (1, cut), (cut, 1), (-cut, 1), (-1, cut), (-1, -cut)] if cut < 1 else            [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    n = len(oct_)
+    def fn():
+        rings = []
+        for cx, cy, z, hx, hy in stations:
+            rings.append([t.bm.verts.new((cx + a * hx, cy + b * hy, z)) for a, b in oct_])
+        for A, Bq in zip(rings, rings[1:]):
+            for j in range(n):
+                t.bm.faces.new((A[j], A[(j + 1) % n], Bq[(j + 1) % n], Bq[j]))
+        t.bm.faces.new(rings[0][::-1]); t.bm.faces.new(rings[-1])
+        for k, rg in enumerate(rings):
+            for q in rg:
+                dz = 0 if (k == 0 or (flat_top and k == len(rings) - 1)) else rnd.uniform(-1, 1) * jit
+                q.co += Vector((rnd.uniform(-1, 1) * jit, rnd.uniform(-1, 1) * jit, dz))
+        t.bm.normal_update()
+    new = t._run(col, fn, w, 1)
+    if top:
+        it, ic = t._ix(top), t._ix(col)
+        for f in t.bm.faces:
+            if f[t.cid] == ic and f.calc_center_median().z > stations[-1][2] - 0.25:
+                f.normal_update()
+                if f.normal.z > 0.6: f[t.cid] = it
+    return new
+
+
+def recolor(t, faces, fn):
+    """fn(face) -> colour hex or None (keep)."""
+    for f in faces:
+        c = fn(f)
+        if c: f[t.cid] = t._ix(c)
+
+
+def tilt_about(P, ang):
+    """Point mapper: rotate about the X axis through P by ang degrees (negative = top leans back, +Y)."""
+    R = Matrix.Rotation(math.radians(ang), 3, "X"); P = Vector(P)
+    return lambda p: tuple(P + R @ (Vector(p) - P))
+
+
+def chair_fit(parts, round_seat=None):
+    """Fit check against the game's seat (WorldBuilder) and a blocky 5-stud R15 seated at (0, -0.25, 2.13).
+    Hard fails: footprint, seat top, table lip, armrest height/gap, backrest front, and any chair geometry touching
+    the dummy's torso, head, thighs or upper arms (arms may rest on armrests below z 2.75)."""
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    bm = bmesh.new()
+    for o in parts:
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); tmp = me.copy(); tmp.transform(o.matrix_world)
+        bm.from_mesh(tmp); bpy.data.meshes.remove(tmp); ev.to_mesh_clear()
+    bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    tree = BVHTree.FromBMesh(bm)
+    V = [q.co.copy() for q in bm.verts]
+    lo = Vector([min(p[i] for p in V) for i in range(3)]); hi = Vector([max(p[i] for p in V) for i in range(3)])
+    fails, info = [], {}
+    tol = 0.005
+    if max(-lo.x, hi.x) > 1.5 + tol: fails.append(f"footprint x {lo.x:.2f}..{hi.x:.2f} > +-1.5")
+    if lo.y < -1.3 - tol: fails.append(f"front edge y {lo.y:.2f} < -1.3")
+    if hi.y > 1.5 + tol: fails.append(f"back y {hi.y:.2f} > 1.5")
+    if abs(lo.z) > 0.01: fails.append(f"bottom z {lo.z:.2f} != 0")
+    if not 4.4 - tol <= hi.z <= 5.5 + tol: fails.append(f"height {hi.z:.2f} not 4.4-5.5")
+    info["bbox"] = [round(v, 2) for v in (*lo, *hi)]
+    hs = []
+    for i in range(7):
+        for j in range(7):
+            x, y = -0.9 + 0.3 * i, -1.15 + 1.6 * j / 6
+            if round_seat and (x ** 2 + (y + 0.25) ** 2) ** 0.5 > round_seat: continue
+            hit = tree.ray_cast(Vector((x, y, 2.6)), Vector((0, 0, -1)), 3.0)[0]
+            hs.append(hit.z if hit else -1)
+    info["seat_z"] = [round(min(hs), 3), round(max(hs), 3)]
+    if min(hs) < 2.10 or max(hs) > 2.16: fails.append(f"seat top {info['seat_z']} not 2.13+-0.03")
+    lip = max((p.z for p in V if p.y < -0.9), default=0)
+    info["lip_max_z"] = round(lip, 3)
+    if lip > 2.85: fails.append(f"z {lip:.2f} above 2.85 forward of y -0.9")
+    fwd = [p for p in V if p.z > 2.3 and abs(p.x) > 0.9 and p.y < -0.92]
+    if fwd: fails.append(f"armrest front past y -0.9 ({min(p.y for p in fwd):.2f})")
+    br = []
+    for x in (-0.5, 0.0, 0.5):
+        for z in (2.5, 3.2, 3.9):
+            hit = tree.ray_cast(Vector((x, -0.25, z)), Vector((0, 1, 0)), 3.0)[0]
+            if hit: br.append(hit.y)
+    info["backrest_front_y"] = round(min(br), 3) if br else None
+    if not br: fails.append("no backrest found behind the sitter")
+    elif min(br) < 0.55: fails.append(f"backrest front y {min(br):.2f} < 0.55")
+    arm = [p for p in V if abs(p.x) > 0.3 and -0.9 < p.y < 0.5 and 2.4 < p.z < 3.4]
+    if arm:
+        info["armrest_top"] = round(max(p.z for p in arm), 3); info["armrest_inner_x"] = round(min(abs(p.x) for p in arm), 3)
+        if info["armrest_top"] > 2.7 + tol: fails.append(f"armrest top {info['armrest_top']} > 2.7")
+        if info["armrest_inner_x"] < 1.1 - tol: fails.append(f"armrest inner gap {2 * info['armrest_inner_x']:.2f} < 2.2")
+    boxes = {"torso": ((-1, -0.75, 2.15), (1, 0.25, 4.15)), "head": ((-0.6, -0.85, 4.15), (0.6, 0.35, 5.35)),
+             "thighs": ((-1, -1.75, 2.15), (1, 0.25, 3.15)), "armL_upper": ((-2, -0.75, 2.75), (-1, 0.25, 4.15)),
+             "armR_upper": ((1, -0.75, 2.75), (2, 0.25, 4.15)), "armL_low": ((-2, -0.75, 2.15), (-1, 0.25, 2.75)),
+             "armR_low": ((1, -0.75, 2.15), (2, 0.25, 2.75))}
+    touch = {}
+    for nm, (a, b) in boxes.items():
+        db = bmesh.new()
+        vs = bmesh.ops.create_cube(db, size=1.0)["verts"]
+        bmesh.ops.transform(db, matrix=M([(a[i] + b[i]) / 2 for i in range(3)], (0, 0, 0), [b[i] - a[i] for i in range(3)]), verts=vs)
+        hitn = len(tree.overlap(BVHTree.FromBMesh(db))); db.free()
+        inside = sum(1 for p in V if all(a[i] < p[i] < b[i] for i in range(3)))
+        touch[nm] = hitn + inside
+        if (hitn or inside) and not nm.endswith("_low"): fails.append(f"dummy {nm} touches the chair ({hitn} faces, {inside} verts)")
+    info["dummy_contacts"] = touch
+    bm.free()
+    return dict(fails=fails, info=info)
+
+
+def _fit_meta(parts, meta, round_seat=None):
+    fit = chair_fit(parts, round_seat)
+    meta["fit"] = fit
+    return [parts[0]] + parts[1:], meta
+
+
+def spiral_disc(t, R, th, col, alt, loc, K=5, n=28, arms=2, turns=0.85):
+    """Lollipop disc in the XZ plane (faces -Y) on an untwisted polar grid; the spiral is paint only (face colour by
+    angle + turns * radius), so no quad folds over its neighbour. Plain rim and back."""
+    ia = t._ix(alt)
+    def fn():
+        bm = t.bm; cx, cy, cz = loc
+        V = lambda r, a, y: bm.verts.new((cx + r * math.cos(a), cy + y, cz + r * math.sin(a)))
+        def paint(f, r, a):
+            ph = (a + 2 * math.pi * turns * r / R) / (2 * math.pi) * 2 * arms
+            f[t.cid] = ia if int(math.floor(ph)) % 2 else -1
+        cf = V(0, 0, -th / 2)
+        rings = [[V(R * k / K, 2 * math.pi * j / n, -th / 2) for j in range(n)] for k in range(1, K + 1)]
+        for j in range(n):
+            f = bm.faces.new((cf, rings[0][(j + 1) % n], rings[0][j])); paint(f, 0.5 * R / K, 2 * math.pi * (j + 0.5) / n)
+        for k in range(K - 1):
+            A, Bq = rings[k], rings[k + 1]
+            for j in range(n):
+                f = bm.faces.new((A[j], A[(j + 1) % n], Bq[(j + 1) % n], Bq[j])); paint(f, R * (k + 1.5) / K, 2 * math.pi * (j + 0.5) / n)
+        back = [V(R, 2 * math.pi * j / n, th / 2) for j in range(n)]
+        for j in range(n):
+            f = bm.faces.new((rings[-1][j], rings[-1][(j + 1) % n], back[(j + 1) % n], back[j])); f[t.cid] = -1
+        f = bm.faces.new(back); f[t.cid] = -1
+    return t._run(col, fn, 0, 0, alt)
+
+
 def chair_default(c):
-    """w3 row 1: red padded diner chair on chrome block legs."""
+    """c1 sheet: friendly diner chair. Puffy cherry cushion on a cream shell, four stubby splayed chrome legs with dark
+    foot caps and side bars, two chrome back posts, cream back frame around a tufted red back cushion (leans back 8 deg)."""
     t = B("Chair_Default", w=0.08, seg=2)
-    RED, CHR, CHR_D = "#E8323A", "#C9D0DA", "#8F98A6"
-    for x in (-1.0, 1.0):
-        for y in (-1.05, 0.85):
-            t.box((0.3, 0.3, 1.72), CHR, loc=(x, y, 0.86), w=0.06, seg=1)                            # chrome legs
-        t.box((0.24, 0.24, 1.5), CHR, loc=(x * 0.8, 0.95, 2.75), w=0.05, seg=1)                     # back posts
-    t.box((2.3, 2.2, 0.16), CHR_D, loc=(0, -0.1, 1.79), w=0.05, seg=1)                               # seat frame
-    t.box((2.5, 2.4, 0.42), RED, loc=(0, -0.12, 1.92), w=0.16, seg=3)                                # cushion (top 2.13)
-    t.box((2.5, 0.5, 1.25), RED, loc=(0, 1.0, 3.72), w=0.18, seg=3)                                  # back pad (top 4.35)
+    RED, RED_D, CREAM, CHR, CHR_H, CAP = "#E8394A", "#B81F33", "#FFF6E6", "#AFC0E2", "#E4ECFA", "#3A3F55"
+    # seat: a tall puffy cushion clamped flat at 2.13, so its sides roll out over the shell (front -1.28, fit rule -1.3)
+    cushion(t, (2.3, 2.02, 0.8), RED, loc=(0, -0.27, 1.77), p=0.25, n=6, face="+z", under=RED_D, under_k=0.1, clamp_top=2.13)
+    prism(t, roundrect(2.5, 2.28, 0.45, n=3), 0.4, CREAM, loc=(0, -0.155, 1.56), rot=(90, 0, 0), w=0.13, seg=2)   # shell z 1.36-1.76
+    for sx in (-1, 1):
+        for (yt, yb) in ((-0.82, -0.98), (0.62, 0.78)):
+            top, bot = Vector((sx * 0.86, yt, 1.48)), Vector((sx * 1.0, yb, 0.22))
+            cloft(t, [(bot, (1, 0, 0), (0, 1, 0), 0.19, 0.19), (top, (1, 0, 0), (0, 1, 0), 0.225, 0.225)], CHR, w=0.13, seg=2)
+            t.cyl(0.285, 0.265, 0.3, CAP, loc=(bot.x, bot.y, 0.0), seg=12, w=0.08, bseg=2)     # rubber foot cap z 0-0.30
+        f = lambda z, a, b: a + (b - a) * (z - 1.48) / (0.22 - 1.48)
+        za = 0.62
+        pf = Vector((f(za, sx * 0.86, sx * 1.0), -0.9, za)); pb = Vector((f(za, sx * 0.86, sx * 1.0), 0.7, za))
+        t.cyl(0.11, 0.11, (pb - pf).length, CHR_H, loc=tuple(pf), rot=(-90, 0, 0), seg=8, w=0.03, bseg=1)   # side bar
+    T = tilt_about((0, 0.95, 2.9), -8)
+    for sx in (-1, 1):
+        t.cyl(0.16, 0.16, 1.5, CHR, loc=(sx * 0.74, 0.97, 1.62), seg=10, w=0.04, bseg=1)           # back posts z 1.62-3.12
+    prism(t, roundrect(2.42, 1.62, 0.55, n=4), 0.38, CREAM, loc=T((0, 1.07, 3.62)), rot=(-8, 0, 0), w=0.12, seg=2)   # back frame, top 4.42
+    cr = [((0, 0), (sgu * 0.95, sgv * 0.95)) for sgu in (-1, 1) for sgv in (-1, 1)]
+    _, bw = cushion(t, (2.0, 0.56, 1.3), RED, loc=T((0, 0.93, 3.62)), rot=(-8, 0, 0), p=0.32, n=6, face="-y", under=RED_D,
+                    under_k=0.55, buttons=[(0, 0)], depth=0.5, sig=0.32, creases=cr, cdepth=0.38, csig=0.13)
+    t.ball(0.17, RED_D, loc=tuple(bw[0] + Vector((0, 0.03, 0))), scale=(1, 0.75, 1), u=10, v=6)    # one tuft button in the dent
     ch = t.obj(c)
-    return [ch], dict(cls={"Chair_Default": "medium"}, cap=3000, sym="X", pivot="Bottom centre (floor).",
-        notes="v4 (sheet w3): red diner chair, chrome legs. Cushion top 2.13, back top 4.35. Backrest on +Y; the sitter faces -Y.")
+    meta = dict(cls={"Chair_Default": "medium"}, cap=3000, sym="X", pivot="Bottom centre (floor).", view=(-0.75, -1.0, 0.45),
+        notes="v5 (sheet c1): red puffy cushion (top 2.13) on a cream shell, splayed chrome legs with foot caps and side bars, "
+              "cream back frame (leans back 8 deg, top 4.4) with a tufted red cushion. Fit deviation: cushion 2.05 deep and "
+              "shell 2.3 deep (blueprint 2.2 / 2.4) so the front stops at y -1.3.")
+    return _fit_meta([ch], meta)
 
 
 def chair_throne(c):
-    """w3 row 2: gold throne, purple cushion, crown points with balls, red gem, paw feet."""
-    t = B("Chair_Throne", w=0.08, seg=2); g = B("Glow", w=0)
-    GOLD, GOLD_D, PURP = P7["gold"], "#E0A21F", P7["grape"]
-    for x in (-1.1, 1.1):
-        for y in (-1.0, 1.0):
-            t.box((0.72, 0.85, 0.36), GOLD_D, loc=(x, y - 0.06, 0.18), w=0.1, seg=2)                # paws
-            t.box((0.5, 0.5, 1.0), GOLD, loc=(x, y, 0.86))                                           # legs
-        for dx in (-0.22, 0.0, 0.22):
-            t.ball(0.13, GOLD_D, loc=(x + dx, -1.48, 0.13), u=6, v=4)                                # front toes
-        t.box((0.45, 2.3, 0.35), GOLD, loc=(x * 1.18, -0.15, 2.75))                                  # armrests
-        t.box((0.35, 0.35, 1.0), GOLD, loc=(x * 1.18, -1.05, 2.25))                                  # arm posts
-    t.box((2.8, 2.6, 0.45), GOLD, loc=(0, 0, 1.5))                                                   # seat base
-    t.box((2.3, 2.2, 0.42), PURP, loc=(0, -0.1, 1.92), w=0.16, seg=3)                                # cushion (top 2.13)
-    t.box((2.7, 0.5, 2.35), GOLD, loc=(0, 1.1, 2.925), taper=0.9)                                    # back frame
-    t.box((2.0, 0.2, 1.9), PURP, loc=(0, 0.8, 3.0), taper=0.7, w=0.06, seg=1)                       # back panel
-    t.box((2.9, 0.55, 0.35), GOLD, loc=(0, 1.1, 4.25))                                               # crown bar
-    for x, h in ((-1.05, 0.5), (0.0, 0.7), (1.05, 0.5)):
-        t.box((0.6, 0.45, h), GOLD, loc=(x, 1.1, 4.42 + h / 2), taper=0.25, w=0.03, seg=1)           # crown points
-        t.ball(0.2, GOLD_D, loc=(x, 1.1, 4.42 + h + 0.1), u=8, v=6)
-    g.gem(0.3, 0.7, "#FF2E4D", loc=(0, 0.8, 4.25), rot=(90, 45, 0))                                  # red gem
-    ch = t.obj(c); gl = g.obj(c)
-    return [ch, gl], dict(cls={"Chair_Throne": "medium", "Glow": "small"}, cap=3000, sym="X",
-        pivot="Bottom centre (floor), both parts.", notes="v4 (sheet w3): Glow = red gem on the crown bar (Neon). Top 5.4.")
+    """c4 sheet: massive gold seat box on bun feet with a scalloped apron, puffy tufted purple cushions, thick low gold
+    armrests with knob caps, gold back with crown band, three rounded crown points tipped with balls, big ruby (Glow)."""
+    t = B("Chair_Throne", w=0.1, seg=1); g = B("Glow", w=0)
+    GOLD, GOLD_H, GOLD_D, PURP, PURP_D, TUFT = "#FFC93C", "#FFE59A", "#E8A21E", "#7A3CF0", "#5626B8", "#4A1FA0"
+    for sx in (-1, 1):
+        for y in (-0.95, 0.95):
+            t.ball(0.34, GOLD_D, loc=(sx * 1.08, y, 0.187), scale=(1, 1, 0.55), u=10, v=6)             # bun feet z 0-0.34
+    t.box((2.8, 2.5, 1.1), GOLD, loc=(0, 0.0, 0.83), w=0.14, seg=1)                                  # seat box z 0.28-1.38, y -1.25..1.25
+    ap = [(-1.2, 0.0), (1.2, 0.0)]
+    for k in range(3):                                                                               # 3 hanging scallops, right to left
+        xc = 0.8 - 0.8 * k
+        for i in range(7):
+            u = 1 - 2 * i / 6
+            ap.append((xc + 0.4 * u, -0.22 - 0.2 * math.sqrt(max(0.0, 1 - u * u))))
+    ap = [ap[0], ap[1]] + [p for i, p in enumerate(ap[2:]) if i == 0 or p != ap[2:][i - 1]]
+    prism(t, ap, 0.08, GOLD_D, loc=(0, -1.255, 1.12), w=0.03, seg=1)                                  # apron, 0.02 proud of the box front
+    pillow(t, (2.25, 2.08, 0.86), PURP, loc=(0, -0.25, 2.13 - 0.43), p=0.2, u=16, v=10, under=PURP_D)   # seat cushion (front -1.25)
+    for x in (-0.45, 0.45):
+        for y in (-0.7, 0.2):
+            t.ball(0.075, TUFT, loc=(x, y, 2.06), u=6, v=4)                                          # tufts, top 2.135
+    for sx in (-1, 1):
+        t.box((0.4, 1.65, 0.44), GOLD, loc=(sx * 1.3, 0.275, 2.43), w=0.13, seg=1)                  # armrest z 2.21-2.65, y -0.55..1.1
+        t.box((0.38, 0.4, 1.3), GOLD, loc=(sx * 1.3, -0.6, 1.6), w=0.1, seg=1)                   # front pillar
+        t.ball(0.25, GOLD_H, loc=(sx * 1.3, -0.64, 2.45), scale=(0.79, 1, 0.96), u=10, v=7)          # big knob cap, top 2.69, front -0.89
+    prism(t, roundrect(2.7, 2.75, 0.18, n=3, top_r=0.55), 0.45, GOLD, loc=(0, 0.98, 3.475), w=0.12, seg=1)   # back z 2.1-4.85, front 0.755
+    pillow(t, (2.0, 0.34, 2.0), PURP, loc=(0, 0.72, 3.45), p=0.33, u=14, v=10, under=PURP_D, under_k=0.6)   # back cushion, front 0.55
+    for x in (-0.42, 0.42):
+        for z in (3.0, 3.85):
+            t.ball(0.075, TUFT, loc=(x, 0.575, z), u=6, v=4)
+    t.box((2.6, 0.44, 0.38), GOLD, loc=(0, 0.93, 4.72), w=0.1, seg=1)                              # crown band z 4.53-4.91
+    for x, h, rb in ((-0.92, 0.3, 0.15), (0.0, 0.42, 0.17), (0.92, 0.3, 0.15)):
+        t.cyl(0.36, 0.13, h + 0.06, GOLD, loc=(x, 0.93, 4.85), seg=10, w=0.05, bseg=1)                # rounded crown points
+        t.ball(rb, GOLD_H, loc=(x, 0.93, 4.91 + h), u=8, v=6)                                         # tops 5.36 / 5.50
+    torus(t, 0.36, 0.09, GOLD_H, loc=(0, 0.69, 4.72), rot=(90, 0, 0), n=16, m=6)                  # bezel
+    rb = g.lathe([(0, -0.15), (0.33, 0.0), (0.33, 0.04), (0.23, 0.12), (0, 0.13)], "#E8243A", steps=8)    # pavilion, girdle, crown, table
+    bmesh.ops.transform(g.bm, matrix=M((0, 0.66, 4.72), (90, 0, 0)), verts=list({q for f in rb for q in f.verts}))   # table faces -Y, sunk in the bezel
+    ch = t.obj(c); gl = g.obj(c, smooth=False)
+    meta = dict(cls={"Chair_Throne": "medium", "Glow": "small"}, cap=3000, sym="X", pivot="Bottom centre (floor), both parts.",
+        view=(-0.75, -1.0, 0.45),
+        notes="v5 (sheet c4): gold seat box on bun feet, scalloped apron, tufted purple cushions (seat top 2.13), armrests top "
+              "2.65 with knob caps, crown band with three ball-tipped points (top 5.5). Glow = faceted ruby in the bezel (Neon). "
+              "Fit deviations: bun feet at y +-0.95 and seat box 2.5 deep (blueprint 1.05 / 2.7) so nothing passes y -1.3.")
+    return _fit_meta([ch, gl], meta)
 
 
 def chair_gamer(c):
-    """w3 row 3: racing gamer chair, black shell, electric-blue wings and lime panels, five-spoke base."""
-    t = B("Chair_Gamer", w=0.06, seg=1); g = B("Glow", w=0.02, seg=1)
-    BLK, BLK2, BLUE, LIME = "#24242C", "#34343F", P7["blue"], P7["lime"]
-    t.cyl(0.45, 0.45, 0.3, BLK, loc=(0, 0, 0.3), seg=10)                                             # hub
+    """c3 sheet: esports racing chair. Black shell, electric-blue wings / bolsters / arm pads, one lime stripe, headrest
+    pillow with a lime bolt, five-spoke star base on chunky casters, chrome gas lift. Glow = wing LED strips + hub ring."""
+    t = B("Chair_Gamer", w=0.08, seg=2); g = B("Glow", w=0.02, seg=1)
+    BLK, BLK_H, BLUE, LIME, DARK, CHR, SLOT = "#1E2230", "#2C3246", "#3FA9F5", "#9BFF3A", "#2C2C3A", "#C9D2DE", "#0E1018"
+    t.cyl(0.36, 0.34, 0.3, DARK, loc=(0, 0, 0.28), seg=16, w=0.06, bseg=1)                         # hub z 0.28-0.58
+    RS = 1.16
     for k in range(5):
-        a = 90 + k * 72
-        d = Vector((math.cos(math.radians(a)), math.sin(math.radians(a)), 0))
-        t.box((1.3, 0.3, 0.24), BLK2, loc=(d * 0.72) + Vector((0, 0, 0.42)), rot=(0, 0, a))          # spokes
-        t.ball(0.2, "#55556A", loc=d * 1.28 + Vector((0, 0, 0.2)), u=8, v=6)                          # casters
-    t.cyl(0.17, 0.17, 1.15, "#55556A", loc=(0, 0, 0.45), seg=10)                                     # gas column
-    t.box((2.5, 2.5, 0.45), BLK, loc=(0, -0.05, 1.905), w=0.14, seg=2)                               # seat (top 2.13)
-    t.box((0.8, 2.3, 0.06), LIME, loc=(0, -0.1, 2.13), w=0.02, seg=1)                                # seat stripe
-    for x in (-1.0, 1.0):
-        t.box((0.45, 2.4, 0.3), BLUE, loc=(x * 1.05, -0.05, 2.05), w=0.1, seg=2)                     # seat bolsters
-        t.box((0.25, 0.25, 0.75), BLK, loc=(x * 1.28, 0.1, 2.3))                                     # arm posts
-        t.box((0.45, 1.3, 0.22), LIME, loc=(x * 1.28, 0.0, 2.72), w=0.08, seg=1)                     # arm pads
-        t.box((0.5, 0.6, 2.6), BLUE, loc=(x * 1.05, 1.15, 3.45), taper=0.85)                         # back wings
-        t.box((0.45, 0.2, 0.35), "#101016", loc=(x * 0.45, 0.93, 4.45), w=0.03, seg=1)               # head slots
-        g.box((0.12, 0.12, 2.2), LIME, loc=(x * 1.3, 0.86, 3.45))                                    # LED strips on the wings
-    t.box((2.0, 0.5, 2.9), BLK, loc=(0, 1.2, 3.5))                                                   # back (top 4.95)
-    t.box((0.7, 0.2, 2.2), LIME, loc=(0, 0.95, 3.35))                                                # back stripe
-    g.cyl(0.5, 0.5, 0.1, LIME, loc=(0, 0, 0.32), seg=10)                                             # hub ring
+        a = math.radians(90 + 72 * k)                                                               # one spoke straight back (+Y)
+        d = Vector((math.cos(a), math.sin(a), 0)); sd = Vector((-d.y, d.x, 0))
+        cloft(t, [(d * 0.2 + Vector((0, 0, 0.47)), sd, (0, 0, 1), 0.17, 0.13),
+                (d * RS + Vector((0, 0, 0.42)), sd, (0, 0, 1), 0.14, 0.1)], BLK, w=0.06, seg=1)   # spoke
+        tip = d * RS
+        t.box((0.2, 0.2, 0.22), DARK, loc=tip + Vector((0, 0, 0.3)), rot=(0, 0, math.degrees(a)), w=0, seg=0)   # fork
+        # wheel: cylinder axis along sd, centred on the spoke tip
+        q = sd.normalized(); rz = math.degrees(math.atan2(q.y, q.x)) - 90
+        t.cyl(0.19, 0.19, 0.24, DARK, loc=tip - q * 0.12 + Vector((0, 0, 0.19)), rot=(-90, 0, rz), seg=10, w=0, bseg=0)
+        t.cyl(0.09, 0.09, 0.28, BLUE, loc=tip - q * 0.14 + Vector((0, 0, 0.19)), rot=(-90, 0, rz), seg=6, w=0, bseg=0)   # blue hub
+    t.cyl(0.29, 0.22, 0.34, BLK, loc=(0, 0, 0.56), seg=12, w=0.04, bseg=1)                          # cover cone
+    t.cyl(0.16, 0.16, 0.5, CHR, loc=(0, 0, 0.86), seg=12, w=0, bseg=0)                           # chrome gas lift z 0.86-1.36
+    t.box((1.0, 1.0, 0.16), BLK, loc=(0, -0.15, 1.33), w=0.05, seg=1)                               # seat plate
+    prism(t, roundrect(2.6, 2.3, 0.45, n=3), 0.45, BLK, loc=(0, -0.15, 1.545), rot=(90, 0, 0), w=0.12, seg=1)   # bucket z 1.32-1.77
+    pillow(t, (2.1, 2.08, 0.5), BLK_H, loc=(0, -0.25, 2.13 - 0.25), p=0.24, u=16, v=10, under=BLK)  # seat insert, top 2.13
+    for sx in (-1, 1):
+        pillow(t, (0.3, 2.1, 0.66), BLUE, loc=(sx * 1.22, -0.2, 2.3 - 0.33), p=0.4, u=10, v=6, under="#2B86D0")   # bolsters top 2.30
+    T = tilt_about((0, 0.85, 2.05), -8)
+    prism(t, roundrect(2.2, 2.65, 0.3, n=3, top_r=0.55), 0.45, BLK, loc=T((0, 0.82, 3.38)), rot=(-8, 0, 0), w=0.12, seg=1)   # backrest
+    t.box((0.6, 0.12, 2.3), LIME, loc=T((0, 0.615, 3.3)), rot=(-8, 0, 0), w=0.04, seg=1)          # lime stripe, 0.04 proud
+    for sx in (-1, 1):
+        t.box((0.34, 0.12, 0.55), SLOT, loc=T((sx * 0.62, 0.62, 4.15)), rot=(-8, 0, 0), w=0, seg=0)   # shoulder slots
+        wl = Vector(T((sx * 1.18, 0.9, 3.45))); wr = (-8, 0, -sx * 15)
+        t.box((0.38, 0.5, 2.25), BLUE, loc=tuple(wl), rot=wr, w=0.12, seg=2)                         # wings
+        Rw = Euler([math.radians(a) for a in wr]).to_matrix()
+        g.box((0.1, 0.1, 1.95), BLUE, loc=tuple(wl + Rw @ Vector((sx * 0.1, -0.24, 0))), rot=wr)    # LED strip, 0.04 proud of the front edge
+        t.box((0.22, 0.22, 0.95), DARK, loc=(sx * 1.3, -0.25, 1.98), w=0.05, seg=1)                  # arm post
+        t.box((0.4, 1.1, 0.13), DARK, loc=(sx * 1.3, -0.35, 2.47), w=0.05, seg=1)                     # arm pad base
+        pillow(t, (0.38, 1.06, 0.16), BLUE, loc=(sx * 1.3, -0.35, 2.65 - 0.08), p=0.35, u=10, v=6)   # pad top 2.65
+    pillow(t, (1.15, 0.32, 0.6), BLK_H, loc=T((0, 0.57, 4.72)), rot=(-8, 0, 0), p=0.35, u=12, v=8, under=BLK)   # headrest pillow
+    bolt = [(0.06, 0.26), (-0.14, -0.01), (-0.01, -0.01), (-0.07, -0.26), (0.15, 0.06), (0.02, 0.06)]
+    prism(g, bolt, 0.06, LIME, loc=T((0, 0.41, 4.72)), rot=(-8, 0, 0), w=0.015, seg=1)              # bolt (in Glow: it is the one asymmetric shape), 0.02 proud
+    torus(g, 0.38, 0.07, LIME, loc=(0, 0, 0.44), n=16, m=5)                                         # hub ring, sunk 0.05
     ch = t.obj(c); gl = g.obj(c)
-    return [ch, gl], dict(cls={"Chair_Gamer": "medium", "Glow": "small"}, cap=3000, sym="X",
-        pivot="Bottom centre (floor), both parts.", notes="v4 (sheet w3): Glow = lime LED strips + hub ring (Neon). Top 4.95.")
+    meta = dict(cls={"Chair_Gamer": "medium", "Glow": "small"}, cap=3000, sym={"Chair_Gamer": "X", "Glow": None}, pivot="Bottom centre (floor), both parts.",
+        view=(-0.75, -1.0, 0.45),
+        notes="v5 (sheet c3): black bucket + insert (top 2.13), blue bolsters and wings, one lime stripe, headrest pillow with a "
+              "lime bolt, arm pads top 2.65, five-spoke base. Glow = blue wing LED strips + lime hub ring + the headrest bolt (Neon; the bolt is the one mirror-asymmetric shape, so it lives in Glow and the body keeps A15). Fit deviations: "
+              "bucket 2.3 deep centred -0.15 and spoke radius 1.16 with one spoke to the back (blueprint 1.35) so the casters "
+              "stay inside y -1.3 and x +-1.5; arm pads at x +-1.3 for the 2.2 gap.")
+    return _fit_meta([ch, gl], meta)
 
 
 def chair_candy(c):
-    """w4 row 1: frosted-cookie seat, striped candy-stick legs, big pink-and-white swirl lollipop backrest."""
-    t = B("Chair_Candy", w=0.05, seg=1)
-    PINK, RED, WHITE = "#FF6FB5", "#F2384A", "#FFFFFF"
-    for x in (-1.0, 1.0):
-        for y in (-0.95, 0.95):
-            for i in range(4):
-                t.cyl(0.2, 0.2, 0.43, RED if i % 2 == 0 else WHITE, loc=(x, y, i * 0.42), seg=8, w=0)   # candy sticks
-    t.box((2.6, 2.5, 0.45), PINK, loc=(0, -0.05, 1.905), w=0.18, seg=3)                              # cookie seat (top 2.13)
-    for k in range(8):                                                                               # frosting drips
-        a = math.radians(-160 + k * 20)
-        t.ball(0.2, PINK, loc=(1.3 * math.cos(a) * 0.98, -0.05 + 1.25 * math.sin(a) * 0.98, 1.66), scale=(1, 1, 1.5), u=6, v=4)
-    t.cyl(0.14, 0.14, 1.2, WHITE, loc=(0, 1.0, 1.9), seg=8, w=0)                                     # lollipop stick
-    swirl_disc(t, 1.1, 0.42, PINK, WHITE, (0, 1.0, 3.9))                                             # swirl (top 5.0)
+    """c2 sheet: round cookie seat with glossy pink icing and drips, rim sprinkles, candy-cane legs on gumdrop feet,
+    swirl lollipop backrest on a thick white stick with two wrapper bows."""
+    t = B("Chair_Candy", w=0.06, seg=1)
+    COOK, COOK_D, ICE, ICE_D, SWIRL, WHITE, RED = "#E8B36A", "#C98A45", "#FF7EB6", "#E0559A", "#FF4FA0", "#FFFFFF", "#E8394A"
+    SY = -0.08                       # seat disc centre: front at y -1.30 (blueprint -0.25 would put the r 1.3 icing at -1.55)
+    ck = t.lathe([(0, 1.30), (0.98, 1.30), (1.07, 1.34), (1.12, 1.43), (1.12, 1.74), (1.09, 1.84), (0, 1.84)], COOK, steps=20,
+                 loc=(0, SY, 0))                                                                    # cookie z 1.30-1.84
+    recolor(t, ck, lambda f: COOK_D if f.calc_center_median().z < 1.45 else None)                  # darker baked bottom edge
+    t.lathe([(0, 1.79), (1.16, 1.79), (1.21, 1.84), (1.22, 1.97), (1.20, 2.07), (1.14, 2.12), (1.06, 2.13), (0, 2.13)],
+            ICE, steps=20, loc=(0, SY, 0))                                                           # icing z 1.79-2.13, flat top r 1.06
+    for deg, L in ((0, 0.55), (60, 0.4), (-60, 0.4), (130, 0.5), (-130, 0.5)):                      # drips, mirrored
+        a = math.radians(-90 + deg)
+        d = Vector((math.cos(a), math.sin(a), 0))
+        p = Vector((0, SY, 0)) + d * 1.115
+        t.ball(0.17, ICE, loc=(p.x, p.y, 1.86 - L / 2 + 0.1), scale=(1, 0.58, (L / 2 + 0.12) / 0.17), rot=(0, 0, math.degrees(a) + 90), u=8, v=5)
+    cols = [WHITE, "#7CF24E", "#FFD23A", "#4FC0FF", WHITE]
+    cols2 = ["#FFD23A", "#4FC0FF", WHITE, "#7CF24E", "#4FC0FF"]
+    # sprinkles: on top of the icing only where no thigh or torso sits (back half, outer sides), plus two on the front rim edge
+    for k, (deg, rr, zc) in enumerate(((30, 1.185, 2.07), (90, 1.1, 2.13), (125, 1.0, 2.15), (160, 0.98, 2.15))):
+        for sgn, cl in ((1, cols[k]), (-1, cols2[k])):
+            a = math.radians(-90 + sgn * deg)
+            d = Vector((math.cos(a), math.sin(a), 0))
+            p = Vector((0, SY, zc)) + d * rr
+            t.ball(0.065, cl, loc=tuple(p), scale=(2.4, 1, 1), rot=(0, 0, math.degrees(a) + 90 + 30 * (1 if k % 2 else -1) * sgn), u=6, v=4)
+    for sx in (-1, 1):
+        for y0, ftc in ((SY - 0.62, "#FF9EC8" if sx < 0 else "#9BE7FF"), (SY + 0.6, "#B8F27A" if sx < 0 else "#FFE08A")):
+            top = Vector((sx * 0.72, y0, 1.38)); bot = Vector((sx * 0.8, y0 + (-0.06 if y0 < SY else 0.06), 0.2))
+            dirv = (top - bot)
+            q = Vector((0, 0, 1)).rotation_difference(dirv.normalized()).to_euler()
+            new = t.lathe([(0, 0), (0.17, 0)] + [(0.17, dirv.length * k / 5) for k in range(1, 5)] + [(0.17, dirv.length), (0, dirv.length)],
+                          WHITE, steps=8)
+            vs = list({q2 for f in new for q2 in f.verts})
+            bmesh.ops.transform(t.bm, matrix=M(tuple(bot), tuple(math.degrees(v) for v in q)), verts=vs)
+            def band(f, bot=bot, dirv=dirv):
+                cc = f.calc_center_median() - bot
+                h = cc.dot(dirv.normalized()); ang = math.atan2(cc.y, cc.x)
+                return RED if int(math.floor((h + 0.16 * ang / math.pi) / 0.22)) % 2 == 0 else None
+            recolor(t, new, band)
+            t.lathe([(0, 0), (0.25, 0), (0.29, 0.06), (0.27, 0.17), (0.18, 0.27), (0, 0.3)], ftc, steps=10,
+                    loc=(bot.x, bot.y, 0))                                                           # gumdrop foot z 0-0.30
+    t.cyl(0.16, 0.16, 2.2, WHITE, loc=(0, 0.95, 1.75), seg=14, w=0.04, bseg=1)                     # stick z 1.75-3.95
+    spiral_disc(t, 0.9, 0.32, SWIRL, WHITE, (0, 0.95, 3.98), K=7, n=28, arms=1, turns=1.5)           # disc front y 0.79
+    torus(t, 0.92, 0.18, SWIRL, loc=(0, 0.95, 3.98), rot=(90, 0, 0), n=20, m=6)                     # glossy rim, top 5.08
+    for sx, bc in ((-1, "#7CF24E"), (1, "#FFD23A")):                                                # wrapper bows (mint / yellow)
+        bx = sx * 1.08
+        t.ball(0.13, bc, loc=(bx, 0.95, 3.98), scale=(1, 0.9, 1), u=8, v=5)
+        for sz in (-1, 1):
+            t.ball(1.0, bc, loc=(bx + sx * 0.17, 0.95, 3.98 + sz * 0.15), scale=(0.2, 0.12, 0.17), rot=(0, sx * sz * 30, 0), u=8, v=5)
     ch = t.obj(c)
-    return [ch], dict(cls={"Chair_Candy": "medium"}, cap=3000, sym=None,
-        pivot="Bottom centre (floor).", notes="v4 (sheet w4): no Glow part. Lollipop disc faces the front (-Y).")
+    meta = dict(cls={"Chair_Candy": "medium"}, cap=3000, sym="X", pivot="Bottom centre (floor).", view=(-0.75, -1.0, 0.45),
+        notes="v5 (sheet c2): cookie + pink icing seat (top 2.13), five drips, sprinkles on the back half and rim, candy-cane legs on pastel gumdrop "
+              "feet, swirl lollipop backrest (top 5.08) with mint and yellow bows. Fit deviation: round seat centred y -0.08, "
+              "icing r 1.22 (blueprint 1.3 at -0.25) so the front stops at y -1.3; seat flat r 1.06 covers r 0.9 around (0, -0.25).")
+    return _fit_meta([ch], meta, round_seat=0.85)
 
 
 def chair_lava(c):
-    """w4 row 2: charcoal rock chair, glowing seat seam, volcano backrest with a lava cap and drips."""
-    t = B("Chair_Lava", w=0.09, seg=1); g = B("Glow", w=0.02, seg=1)
-    R1, R2, R3, LAVA, LAVA2 = "#3A3340", "#4E4656", "#2A242F", P7["lava"], P7["gold"]
-    for x in (-1.0, 1.0):
-        for y in (-0.95, 0.95):
-            t.box((0.75, 0.75, 0.95), R3, loc=(x, y, 0.475), taper=1.1)                              # stubby legs
-    t.box((2.8, 2.6, 0.85), R1, loc=(0, 0, 1.38))                                                    # seat block
-    t.box((2.7, 2.5, 0.33), R2, loc=(0, -0.05, 1.965))                                               # seat slab (top 2.13)
-    g.box((2.86, 2.66, 0.12), LAVA, loc=(0, 0, 1.55))                                                # glowing seam
-    Z0, H, D0, TP = 2.1, 3.3, 1.0, 0.45
-    t.box((2.6, D0, H), R1, loc=(0, 1.0, Z0 + H / 2), taper=TP)                                      # volcano backrest
-    yf = lambda z: 1.0 - D0 / 2 * (1 - (1 - TP) * (z - Z0) / H)                                      # its front face at height z
-    g.box((1.0, 0.7, 0.3), LAVA2, loc=(0, 1.0, Z0 + H + 0.05))                                       # lava cap (top 5.55)
-    for x, z in ((-0.28, 4.95), (0.3, 5.05)):
-        g.box((0.22, 0.12, 0.6), LAVA, loc=(x, yf(z) - 0.02, z))                                     # drips
-    for x, z, a in ((-0.6, 3.0, 25), (-0.25, 3.5, -30), (0.2, 3.2, 40), (0.45, 3.9, -20)):
-        g.box((0.14, 0.1, 0.7), LAVA, loc=(x, yf(z) + 0.02, z), rot=(0, a, 0))                       # cracks
+    """c5 sheet: faceted plum-basalt throne. Plinth, seat slab with a glowing seam, low boulder armrests, tapered volcano
+    back with a crater ring and glowing pool, one lava drip, zig-zag cracks cut into the rock, pebbles."""
+    t = B("Chair_Lava", w=0.08, seg=1); g = B("Glow", w=0.02, seg=1)
+    R1, RT, RD, PEB, LAVA, HOT = "#3E3150", "#5E4D73", "#2B2633", "#2B2633", "#FF9A1F", "#FFD23F"   # sheet c5 plum (blueprint hexes read grey-black)
+    rock(t, [(0, 0.0, 0.0, 1.4, 1.2), (0, 0.0, 0.4, 1.42, 1.22), (0, 0.0, 0.72, 1.32, 1.12)], R1, top=RT, jit=0.03, seed=1, w=0.1, cut=0.75)          # plinth y -1.2..1.2
+    rock(t, [(0, -0.23, 0.6, 1.16, 1.0), (0, -0.23, 1.5, 1.22, 1.03), (0, -0.23, 2.13, 1.2, 1.03)], R1, top=RT, jit=0.025, seed=2, flat_top=True, w=0.1, cut=0.85)   # seat block
+    for sx in (-1, 1):
+        rock(t, [(sx * 1.12, -0.02, 0.62, 0.34, 0.86), (sx * 1.2, -0.02, 1.5, 0.29, 0.9), (sx * 1.25, -0.02, 2.1, 0.21, 0.84),
+                 (sx * 1.29, -0.02, 2.65, 0.16, 0.7)], R1, top=RT, jit=0.015, seed=3 + sx, w=0.1, cut=0.55)                                                     # boulder armrests, top 2.65
+    rock(t, [(0, 1.05, 0.65, 1.28, 0.44), (0, 1.05, 2.13, 1.25, 0.42), (0, 1.06, 2.9, 1.12, 0.4), (0, 1.07, 3.7, 0.95, 0.36),
+             (0, 1.08, 4.4, 0.78, 0.33), (0, 1.08, 4.98, 0.64, 0.3)], R1, top=RT, jit=0.06, seed=7, w=0.1, cut=0.55)
+    for sx in (-1, 1):                                                                              # shoulder boulders at the peak base
+        rock(t, [(sx * 0.98, 1.1, 2.0, 0.36, 0.34), (sx * 1.0, 1.1, 2.7, 0.33, 0.32), (sx * 0.9, 1.12, 3.35, 0.2, 0.22)],
+             R1, top=RT, jit=0.04, seed=30 + sx, w=0.08, cut=0.5)                                                              # volcano peak, front ~0.63
+    rnd = random.Random(11)
+    for k in range(7):                                                                              # crater ring, top ~5.4
+        a = 2 * math.pi * k / 7 + 0.2
+        cx, cy = 0.56 * math.cos(a), 1.08 + 0.27 * math.sin(a)
+        h = rnd.uniform(0.3, 0.4)
+        rock(t, [(cx, cy, 4.85, 0.21, 0.15), (cx, cy, 5.0 + h, 0.15, 0.11)], RT, jit=0.02, seed=20 + k, w=0.05, cut=0.5)
+    for (x, y, r) in ((-1.32, 0.95, 0.17), (1.3, -0.95, 0.15), (1.27, 0.72, 0.2), (-1.28, -1.05, 0.14)):
+        b = bmesh.ops.create_icosphere(t.bm, subdivisions=1, radius=r)["verts"]
+        bmesh.ops.transform(t.bm, matrix=M((x, y, r * 0.62), (0, 0, rnd.uniform(0, 90)), (1, 1, 0.6)), verts=b)
+        for f in {f for q in b for f in q.link_faces}: f[t.cid] = t._ix(PEB)
+    # glow
+    g.box((2.41, 2.08, 0.08), LAVA, loc=(0, -0.23, 2.03), w=0.02, seg=1)                              # seat seam, 0.06-0.14 below the top
+    g.cyl(0.5, 0.5, 0.2, HOT, loc=(0, 1.08, 4.95), sy=0.52, seg=16, w=0.03, bseg=1)                 # crater pool, top 5.18 (rim ~5.35)
+    fy = lambda z: 1.05 - 0.42 + (z - 2.13) / (4.98 - 2.13) * (0.42 - 0.3) + 0.0
+    for z, r, dy in ((5.12, 0.19, -0.02), (4.8, 0.2, 0.0), (4.45, 0.18, 0.0), (4.12, 0.15, 0.0)):    # thick drip from the pool lip down the front
+        g.ball(r, LAVA, loc=(0.06, fy(z) - 0.02 + dy, z), scale=(1, 0.6, 1.35), u=10, v=7)
+    def crack(pts, y, sink=0.04, wdt=0.13):
+        for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+            L = math.hypot(x1 - x0, z1 - z0); ang = math.degrees(math.atan2(x1 - x0, z1 - z0))
+            g.box((wdt, 0.1, L + wdt * 0.8), LAVA, loc=((x0 + x1) / 2, y((z0 + z1) / 2), (z0 + z1) / 2), rot=(0, ang, 0), w=0)   # 0.05 proud
+    crack([(-0.3, 2.65), (0.15, 3.05), (-0.18, 3.35), (0.2, 3.85)], lambda z: fy(z) - 0.02, wdt=0.17)           # peak front crack
+    for sx in (-1, 1):                                                                              # armrest outer cracks (along y)
+        zz = [(-0.55, 1.3), (-0.15, 1.75), (0.15, 1.45), (0.55, 1.95)]
+        for (y0, z0), (y1, z1) in zip(zz, zz[1:]):
+            L = math.hypot(y1 - y0, z1 - z0); ang = math.degrees(math.atan2(y1 - y0, z1 - z0))
+            xo = sx * 1.42                                                                            # outer face ~1.49
+            g.box((0.1, 0.13, L + 0.1), LAVA, loc=(xo, (y0 + y1) / 2, (z0 + z1) / 2), rot=(-ang, 0, 0), w=0)
     ch = t.obj(c, smooth=False); gl = g.obj(c)
-    return [ch, gl], dict(cls={"Chair_Lava": "medium", "Glow": "small"}, cap=3000, sym=None,
-        pivot="Bottom centre (floor), both parts.", notes="v4 (sheet w4): Glow = seat seam, lava cap, drips and cracks (Neon). Top 5.55.")
+    meta = dict(cls={"Chair_Lava": "medium", "Glow": "small"}, cap=3000, sym=None, pivot="Bottom centre (floor), both parts.",
+        view=(-0.75, -1.0, 0.45),
+        notes="v5 (sheet c5): faceted plum basalt, flat seat (top 2.13), boulder armrests (top 2.65), tapered volcano back with "
+              "a crater ring (top ~5.4). Glow = seat seam, crater pool, drip and zig-zag cracks (Neon). Silhouette symmetric, "
+              "jitter/pebbles/cracks are not (A15 skipped). Fit deviation: plinth 2.9 x 2.4 and seat block 2.06 deep so "
+              "nothing passes y -1.3; armrests 0.38 wide at the top for the 2.2 gap inside x +-1.5.")
+    return _fit_meta([ch, gl], meta)
 
 
 def chair_cloud(c):
-    """w4 row 3: puffy cloud seat and back, gold sun-ray trim on top, no legs."""
-    t = B("Chair_Cloud", w=0); g = B("Glow", w=0.03, seg=1)
-    W, W2 = "#FFFFFF", "#CFE6FF"
-    for x, y, z, r, sc, col in ((-0.75, -0.3, 0.75, 0.75, (1, 1.3, 0.9), W2), (0.75, -0.3, 0.75, 0.75, (1, 1.3, 0.9), W2),
-                                (0, 0.45, 0.7, 0.8, (1.3, 1, 0.85), W2),
-                                (0, -0.15, 1.63, 1.2, (1.15, 1.05, 0.42), W),                       # seat puff (top 2.13)
-                                (-0.6, 1.0, 2.7, 0.8, (1, 0.8, 1), W), (0.6, 1.0, 2.7, 0.8, (1, 0.8, 1), W),
-                                (0, 1.05, 3.35, 0.85, (1.2, 0.8, 0.9), W)):                          # back puffs (top 4.1)
-        t.ball(r, col, loc=(x, y, z), scale=sc, u=12, v=7)
-    GOLD = P7["gold"]
-    g.box((0.36, 0.2, 0.55), GOLD, loc=(0, 1.05, 4.25))                                              # sun rays (top 4.52)
-    for s in (-1, 1):
-        g.box((0.32, 0.2, 0.5), GOLD, loc=(s * 0.68, 1.05, 4.02), rot=(0, s * 40, 0))
+    """c6 sheet: one continuous puffy cloud armchair (seat puff, arm puffs, three-puff back) on a curling wisp over a small
+    base cloud, white with sky-blue shading. Glow = golden half-sun with five rounded rays on the backrest."""
+    t = B("Chair_Cloud", w=0); g = B("Glow", w=0)
+    W, SH, DP, WISP, SUN, CORE = "#FFFFFF", "#C4E8FF", "#8FD3FF", "#E6F4FF", "#FFC93C", "#FFE59A"   # soft blue under, sky-blue folds
+    # base cloud z 0-0.75 within r 1.25
+    puff(t, 0.62, W, (0, 0.05, 0.36), scale=(1.15, 1.1, 0.58), under=SH, deep=DP, u=12, v=8)
+    for (x, y, r) in ((-0.62, -0.3, 0.42), (0.62, -0.3, 0.42), (-0.58, 0.45, 0.44), (0.58, 0.45, 0.44)):
+        puff(t, r, W, (x, y, r * 0.62), scale=(1, 1, 0.62), under=SH, deep=DP, u=8, v=5)
+    # wisp: S-curve in Y only (keeps the mirror), each ball overlapping the next by >= 0.15
+    for (y, z, r) in ((0.02, 0.78, 0.3), (0.14, 1.0, 0.23), (0.06, 1.2, 0.2), (-0.06, 1.38, 0.25)):
+        t.ball(r, WISP, loc=(0, y, z), scale=(1, 1, 0.9), u=6, v=4)
+    # seat puff: round superellipsoid clamped flat at 2.13 (front -1.28)
+    pillow(t, (2.36, 2.12, 1.0), W, loc=(0, -0.235, 1.86), p=0.45, u=16, v=10, under=SH, under_k=0.2, clamp_top=2.13)
+    for deg in (-140, -40, 40, 140, 180):                                                           # rim puffs, scalloped outline
+        a = math.radians(-90 + deg)
+        x, y = 0.98 * math.cos(a), -0.15 + 0.92 * math.sin(a)
+        puff(t, 0.34, W, (x, y, 1.55), scale=(1, 1, 0.85), under=SH, deep=DP, u=8, v=5)
+    puff(t, 0.34, W, (0, -1.0, 1.55), scale=(1, 0.85, 0.85), under=SH, deep=DP, u=8, v=5)
+    for sx in (-1, 1):
+        puff(t, 0.5, W, (sx * 1.05, 0.2, 1.75), scale=(0.9, 1.5, 0.8), under=SH, deep=DP, u=10, v=6)   # big arm base, x 0.6..1.5, top 2.15
+        puff(t, 0.3, W, (sx * 1.295, -0.05, 2.3), scale=(0.65, 2.3, 1.17), under=SH, u=10, v=7)    # arm puff, top 2.65, x 1.1..1.49
+        puff(t, 0.32, W, (sx * 1.295, -0.6, 2.32), scale=(0.61, 0.95, 0.95), under=SH, u=8, v=5)   # arm front curl, front -0.9
+        puff(t, 0.5, W, (sx * 0.95, 1.0, 2.55), scale=(0.95, 0.9, 1.0), under=SH, deep=DP, u=8, v=5)   # back corner puffs joining arms
+    puff(t, 0.85, W, (0, 1.05, 3.0), scale=(1.25, 0.53, 1.0), under=SH, deep=DP, u=14, v=8)         # wide back puff, front 0.6
+    for sx in (-1, 1):
+        puff(t, 0.6, W, (sx * 0.58, 1.06, 3.85), scale=(1, 0.7, 1), under=SH, u=12, v=8)            # back shoulder puffs
+    puff(t, 0.6, W, (0, 1.06, 4.2), scale=(1.05, 0.7, 0.9), under=SH, u=10, v=6)                    # back crown puff, top 4.74
+    # sun: half disc + five rounded rays on the crown puff, facing -Y
+    g.cyl(0.42, 0.42, 0.24, SUN, loc=(0, 1.12, 4.62), rot=(90, 0, 0), seg=16, w=0.05, bseg=1)
+    g.ball(0.27, CORE, loc=(0, 0.95, 4.68), scale=(1, 0.35, 1), u=8, v=4)                           # hot core, 0.03 proud
+    for k in range(5):
+        a = math.radians(18 + 36 * k)
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        p = Vector((0, 1.0, 4.62)) + d * 0.6
+        g.ball(1.0, SUN, loc=tuple(p), scale=(0.11, 0.1, 0.2), rot=(0, 90 - math.degrees(a), 0), u=8, v=4)   # tip 5.42
     ch = t.obj(c); gl = g.obj(c)
-    return [ch, gl], dict(cls={"Chair_Cloud": "medium", "Glow": "small"}, cap=3000, sym="X",
-        pivot="Bottom centre (floor), both parts.", notes="v4 (sheet w4): Glow = gold sun rays (Neon). Seat top 2.13, top 4.52.")
+    meta = dict(cls={"Chair_Cloud": "medium", "Glow": "small"}, cap=3000, sym="X", pivot="Bottom centre (floor), both parts.",
+        view=(-0.75, -1.0, 0.45),
+        notes="v5 (sheet c6): one cloud body of overlapping puffs (overlap >= 0.15): flat-topped seat puff (top 2.13) with "
+              "scalloped rim puffs, arm puffs (top 2.65), three-puff back, wisp down to a base cloud. Glow = half-sun with "
+              "five rays (Neon). The rainbow and sparkles stay VFX (rainbow Beam between ArmL and ArmR), not geometry. Fit "
+              "deviation: seat puff 2.1 deep and base within r 1.25 so the front stops at y -1.3; arm puffs only 0.44 wide "
+              "at the top for the 2.2 gap.")
+    return _fit_meta([ch, gl], meta)
 
 
 def _mini_palm(t, x, y, s, rnd):
@@ -1165,7 +1644,8 @@ def run():
         off = Vector((i * 14.0, 0, 0))
         res = {"parts": {}, "fails": []}
         for o in parts:
-            ok, fails, r = lf.gate(o, meta["cls"][o.name.split(".")[0]], symmetric=meta["sym"])
+            sym = meta["sym"].get(o.name.split(".")[0]) if isinstance(meta["sym"], dict) else meta["sym"]   # per-part override
+            ok, fails, r = lf.gate(o, meta["cls"][o.name.split(".")[0]], symmetric=sym)
             res["parts"][o.name] = {"tris": r["tris"], "gate": ok, "fails": fails,
                                     "sym": r.get("symmetry_error"), "cls": meta["cls"][o.name.split(".")[0]],
                                     "budget_note": r["budget_note"]}
@@ -1175,6 +1655,8 @@ def run():
         res["tris"] = sum(p["tris"] for p in res["parts"].values())
         res["cap"] = meta["cap"]
         if res["tris"] > meta["cap"]: res["fails"].append(f"total tris {res['tris']} > cap {meta['cap']}")
+        if "fit" in meta:                                    # chairs: seated-R15 fit check (chair_fit)
+            res["fit"] = meta["fit"]["info"]; res["fails"] += [f"fit: {f}" for f in meta["fit"]["fails"]]
         res["passed"] = not res["fails"]
         res["pivot"] = meta["pivot"]; res["notes"] = meta["notes"]
         export_fbx(parts, os.path.join(ROOT, name + ".fbx"))

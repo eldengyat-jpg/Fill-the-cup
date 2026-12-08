@@ -2,6 +2,7 @@
 
 Most urgent first. Work top to bottom; the details for each item are in the sections below.
 
+0. **Paused mid-chairs (2026-12-08).** All Claude sessions were stopped. The six chairs were re-modelled from the concept sheets (`assets/models/chair_*.fbx`, previews in `assets/models/previews/`, builder `assets/models/_build/build_models.py`) and a `chair_showroom.fbx` exists. NOT verified: whether the new chairs are imported into Studio `ReplicatedStorage.PoLModels` and live in the lobby, and whether the pedestal flicker is fixed. Check Studio first (open the place, look at the chair display), then review the previews with the owner before more modelling. Studio had no unsaved changes at pause (last save v63+).
 1. **Chairs.** Owner pastes the prompts from `docs/chair-art-prompts.md` into ChatGPT (rarity + VFX + blueprints are in that file) and brings the images back. Then model in Blender, import to Studio, fix the glitching pedestals, delete the "CHAIR SKINS" board.
 2. **Left rail buttons:** SHOP (exists), SKINS, CODES, TROLL, all in the Juice Bar style.
 3. **Leaderboard header overlap** and the **HOW TO PLAY board** (crop, topper).

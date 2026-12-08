@@ -47,12 +47,12 @@ The kit follows the owner's reference screenshots (`docs/refs/`) and the vault's
 | `glass.fbx` | 1.06 x 1.06 x 1.48 | 1280 (2000) | Glass: bottom centre; bbox centre 0.74 up. Liquid: centre of its base, 0.205 above the glass bottom = Glass.Position.Y - 0.535. Liquid.Position.Y = Glass.Position.Y - 0.535 + Liquid.Size.Y/2. | `Glass` (896), `Liquid` (384) | PASS |
 | `bottle.fbx` | 1.2 x 1.2 x 2.16 | 2424 (2500) | Grip 0.62 above the bottle bottom; Bottle and Cap share it as file origin. Bottle part bbox z 0-2.0, centre 1.0: grip = Bottle.Position - 0.38 (up axis). Liquid base 0.50 below the grip = Bottle.Position - 0.88; Liquid.Position = that + Size.Y/2. | `Bottle` (1344), `Cap` (696), `Liquid` (384) | PASS |
 | `table.fbx` | 10.5 x 5.5 x 4.15 | 1496 (2500) | Bottom centre (floor), both parts. DuelTable bbox centre is 1.80 above the floor, so top = Position.Y + 1.80. | `DuelTable` (1388), `Divider` (108) | PASS |
-| `chair_default.fbx` | 2.5 x 2.57 x 4.35 | 684 (3000) | Bottom centre (floor). | `Chair_Default` (684) | PASS |
-| `chair_throne.fbx` | 3.05 x 2.99 x 5.42 | 2448 (3000) | Bottom centre (floor), both parts. | `Chair_Throne` (2440), `Glow` (8) | PASS |
-| `chair_gamer.fbx` | 3.01 x 2.78 x 4.95 | 1876 (3000) | Bottom centre (floor), both parts. | `Chair_Gamer` (1668), `Glow` (208) | PASS |
-| `chair_candy.fbx` | 2.74 x 2.67 x 5 | 1402 (3000) | Bottom centre (floor). | `Chair_Candy` (1402) | PASS |
-| `chair_lava.fbx` | 2.86 x 2.85 x 5.6 | 660 (3000) | Bottom centre (floor), both parts. | `Chair_Lava` (308), `Glow` (352) | PASS |
-| `chair_cloud.fbx` | 2.96 x 3.09 x 4.51 | 1140 (3000) | Bottom centre (floor), both parts. | `Chair_Cloud` (1008), `Glow` (132) | PASS |
+| `chair_default.fbx` | 2.52 x 2.72 x 4.41 | 2356 (3000) | Bottom centre (floor). | `Chair_Default` (2356) | PASS |
+| `chair_throne.fbx` | 3 x 2.59 x 5.5 | 2764 (3000) | Bottom centre (floor), both parts. | `Chair_Throne` (2716), `Glow` (48) | PASS |
+| `chair_gamer.fbx` | 3 x 2.79 x 5.04 | 2796 (3000) | Bottom centre (floor), both parts. | `Chair_Gamer` (2480), `Glow` (316) | PASS |
+| `chair_candy.fbx` | 2.88 x 2.44 x 5.08 | 2934 (3000) | Bottom centre (floor). | `Chair_Candy` (2934) | PASS |
+| `chair_lava.fbx` | 3 x 2.77 x 5.41 | 2344 (3000) | Bottom centre (floor), both parts. | `Chair_Lava` (1576), `Glow` (768) | PASS |
+| `chair_cloud.fbx` | 2.96 x 2.8 x 5.42 | 2984 (3000) | Bottom centre (floor), both parts. | `Chair_Cloud` (2568), `Glow` (416) | PASS |
 | `palm_tree.fbx` | 8.74 x 8.55 x 10.18 | 1504 (2000) | Bottom centre of the trunk (floor). | `PalmTree` (1504) | PASS |
 | `rock_a.fbx` | 4.06 x 2.99 x 2.09 | 324 (1000) | Bottom centre (floor). | `Rock_A` (324) | PASS |
 | `rock_b.fbx` | 4.22 x 2.72 x 3.27 | 216 (1000) | Bottom centre (floor). | `Rock_B` (216) | PASS |
@@ -76,12 +76,12 @@ The kit follows the owner's reference screenshots (`docs/refs/`) and the vault's
 - **glass**: v3 clean tumbler, rim radius 0.53, height 1.48 (ViewModel GLASS_R/GLASS_H). Liquid is a straight cylinder (r 0.42, full height 1.16) with a lighter top surface; fill f (0-1): Liquid.Size.Y = 1.16*f with the base fixed. Glass: SmoothPlastic, Transparency 0.6 in Studio (no refraction). Liquid: SmoothPlastic, tint by Color.
 - **bottle**: v3 clear soda bottle, no label, so the level shows as it drains. Pour spout = neck top, +1.0 above the Bottle part's bbox centre (+1.38 from the grip); pour axis = bottle up. Red ribbed cap. Liquid: straight cylinder r 0.535, full height 1.0; amount a (0-1): Size.Y = 1.0*a with the base fixed. Bottle: SmoothPlastic, Transparency 0.5 in Studio.
 - **table**: v4 (sheet w2): top surface 3.60, 10.2 x 5.2 honey boards, dark trim on the front and ends; the sitters' side (+Y) has only a thin lip (underside 2.9) so knees clear. Legs at X +-4.4. Divider: low strip 0.55 above the top, X = 0.
-- **chair_default**: v4 (sheet w3): red diner chair, chrome legs. Cushion top 2.13, back top 4.35. Backrest on +Y; the sitter faces -Y.
-- **chair_throne**: v4 (sheet w3): Glow = red gem on the crown bar (Neon). Top 5.4.
-- **chair_gamer**: v4 (sheet w3): Glow = lime LED strips + hub ring (Neon). Top 4.95.
-- **chair_candy**: v4 (sheet w4): no Glow part. Lollipop disc faces the front (-Y).
-- **chair_lava**: v4 (sheet w4): Glow = seat seam, lava cap, drips and cracks (Neon). Top 5.55.
-- **chair_cloud**: v4 (sheet w4): Glow = gold sun rays (Neon). Seat top 2.13, top 4.52.
+- **chair_default**: v5 (sheet c1): red puffy cushion (top 2.13) on a cream shell, splayed chrome legs with foot caps and side bars, cream back frame (leans back 8 deg, top 4.4) with a tufted red cushion. Fit deviation: cushion 2.05 deep and shell 2.3 deep (blueprint 2.2 / 2.4) so the front stops at y -1.3.
+- **chair_throne**: v5 (sheet c4): gold seat box on bun feet, scalloped apron, tufted purple cushions (seat top 2.13), armrests top 2.65 with knob caps, crown band with three ball-tipped points (top 5.5). Glow = faceted ruby in the bezel (Neon). Fit deviations: bun feet at y +-0.95 and seat box 2.5 deep (blueprint 1.05 / 2.7) so nothing passes y -1.3.
+- **chair_gamer**: v5 (sheet c3): black bucket + insert (top 2.13), blue bolsters and wings, one lime stripe, headrest pillow with a lime bolt, arm pads top 2.65, five-spoke base. Glow = blue wing LED strips + lime hub ring + the headrest bolt (Neon; the bolt is the one mirror-asymmetric shape, so it lives in Glow and the body keeps A15). Fit deviations: bucket 2.3 deep centred -0.15 and spoke radius 1.16 with one spoke to the back (blueprint 1.35) so the casters stay inside y -1.3 and x +-1.5; arm pads at x +-1.3 for the 2.2 gap.
+- **chair_candy**: v5 (sheet c2): cookie + pink icing seat (top 2.13), five drips, sprinkles on the back half and rim, candy-cane legs on pastel gumdrop feet, swirl lollipop backrest (top 5.08) with mint and yellow bows. Fit deviation: round seat centred y -0.08, icing r 1.22 (blueprint 1.3 at -0.25) so the front stops at y -1.3; seat flat r 1.06 covers r 0.9 around (0, -0.25).
+- **chair_lava**: v5 (sheet c5): faceted plum basalt, flat seat (top 2.13), boulder armrests (top 2.65), tapered volcano back with a crater ring (top ~5.4). Glow = seat seam, crater pool, drip and zig-zag cracks (Neon). Silhouette symmetric, jitter/pebbles/cracks are not (A15 skipped). Fit deviation: plinth 2.9 x 2.4 and seat block 2.06 deep so nothing passes y -1.3; armrests 0.38 wide at the top for the 2.2 gap inside x +-1.5.
+- **chair_cloud**: v5 (sheet c6): one cloud body of overlapping puffs (overlap >= 0.15): flat-topped seat puff (top 2.13) with scalloped rim puffs, arm puffs (top 2.65), three-puff back, wisp down to a base cloud. Glow = half-sun with five rays (Neon). The rainbow and sparkles stay VFX (rainbow Beam between ArmL and ArmR), not geometry. Fit deviation: seat puff 2.1 deep and base within r 1.25 so the front stops at y -1.3; arm puffs only 0.44 wide at the top for the 2.2 gap.
 - **palm_tree**: Leans toward +X. Fronds are thin closed slabs; CollisionFidelity Box or a trunk-only collider.
 - **rock_a**: Flat-shaded faceted rock, light top / mid sides / dark underside.
 - **rock_b**: Flat-shaded faceted rock, light top / mid sides / dark underside.
