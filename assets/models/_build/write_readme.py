@@ -11,6 +11,7 @@ L = ["""# Pour or Lose! [1v1] - 3D models
 Chunky low-poly cartoon models for Roblox, built in Blender 5.1 by `_build/build_models.py`.
 Rerun that script to rebuild everything. It runs inside Blender through MCP with `exec(open(path).read())` and `POL_RUN=True`, or headless with `blender -b --python`.
 Then run `python _build/write_readme.py` to regenerate this file.
+The six chairs (`chair_*`) are built by `_build/build_chairs_v6.py` instead (blocky v6 style); `build_models.py` skips them.
 
 ## Sizes: read this first
 

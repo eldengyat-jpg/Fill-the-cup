@@ -17,32 +17,32 @@
  "chair_default": {
   "total": 17,
   "accept": true,
-  "fix": "Finials and turned spindles are fussy at 64 px."
+  "fix": "v6 blocky. Generic proportions; a taller or tapered backrest would add character."
  },
  "chair_throne": {
   "total": 17,
   "accept": true,
-  "fix": "Back gem is small."
+  "fix": "v6 blocky. Silhouette is a block with crenellations; flare the crown or arms."
  },
  "chair_gamer": {
-  "total": 17,
+  "total": 18,
   "accept": true,
-  "fix": "Thin cyan strips are noisy."
+  "fix": "v6 blocky. None blocking."
  },
  "chair_candy": {
   "total": 16,
   "accept": true,
-  "fix": "Seat slab is hard-edged next to the soft scoops."
+  "fix": "v6 blocky. Legs made pink/white and thicker after review (not re-scored)."
  },
  "chair_lava": {
   "total": 16,
   "accept": true,
-  "fix": "Cracks read as stuck-on slabs (body lightened after review)."
+  "fix": "v6 blocky. Stone reads mauve-grey; darker basalt would make the Neon pop (vault floor ~0.06 luminance)."
  },
  "chair_cloud": {
   "total": 14,
   "accept": true,
-  "fix": "Chair readability: top puffs merged into one back puff after review; not re-scored."
+  "fix": "v6 push: big two-tone puffs, gold sun on top, single star, faceted 4-band rainbow. 3,344 tris. Blind scores hovered near the pass line on every version; owner's eye decides."
  },
  "palm_tree": {
   "total": 17,

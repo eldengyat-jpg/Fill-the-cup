@@ -1529,9 +1529,9 @@ def p_showroom(c):
 
 
 MODELS = {
-    "glass": m_glass, "bottle": m_bottle, "table": m_table, "chair_default": chair_default,
-    "chair_throne": chair_throne, "chair_gamer": chair_gamer, "chair_candy": chair_candy,
-    "chair_lava": chair_lava, "chair_cloud": chair_cloud,
+    # The six chairs are built by build_chairs_v6.py (blocky v6, 2026-12-08). The v5 chair functions above stay only
+    # as reference; they are left out here so a full-kit rebuild never overwrites the v6 chair files.
+    "glass": m_glass, "bottle": m_bottle, "table": m_table,
     "palm_tree": p_palm,
     "rock_a": lambda c: p_rock(c, "Rock_A", [(0, 0, 3.0, 2.6, 2.0, 12), (1.7, -0.9, 1.1, 1.0, 0.8, 35), (-1.3, -1.1, 0.7, 0.7, 0.5, -15)], 11),
     "rock_b": lambda c: p_rock(c, "Rock_B", [(-0.5, 0, 2.8, 2.4, 3.0, -8), (1.4, -0.5, 1.6, 1.5, 1.4, 30)], 22),

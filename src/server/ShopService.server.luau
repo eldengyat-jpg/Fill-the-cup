@@ -46,6 +46,7 @@ local function push(player, p)
 	ShopNet:FireClient(player, "profile", {
 		coins = p.coins,
 		drinks = p.drinks,
+		chairs = p.chairs,
 		equipped = p.equipped,
 		groupClaimed = p.groupClaimed,
 		bestStreak = p.bestStreak,
@@ -111,6 +112,35 @@ ShopNet.OnServerEvent:Connect(function(player, op, id)
 		PlayerData.update(player, function(p)
 			if p.drinks[d.id] then
 				p.equipped.drink = d.id
+			end
+		end)
+	elseif op == "buyChair" then
+		local c = typeof(id) == "string" and Catalog.chairById[id]
+		if not c then
+			return
+		end
+		local msg
+		PlayerData.update(player, function(p)
+			if p.chairs[c.id] then
+				msg = "You already own " .. c.name
+			elseif p.coins < c.price then
+				msg = "Need $" .. (c.price - p.coins) .. " more"
+			else
+				p.coins -= c.price
+				p.chairs[c.id] = true
+				p.equipped.chair = c.id
+				msg = "Bought the " .. c.name .. " chair!"
+			end
+		end)
+		ShopNet:FireClient(player, "toast", msg)
+	elseif op == "equipChair" then
+		local c = typeof(id) == "string" and Catalog.chairById[id]
+		if not c then
+			return
+		end
+		PlayerData.update(player, function(p)
+			if p.chairs[c.id] then
+				p.equipped.chair = c.id
 			end
 		end)
 	elseif op == "claimGroup" then

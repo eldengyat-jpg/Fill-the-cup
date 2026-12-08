@@ -54,6 +54,21 @@ for _, d in Catalog.drinks do
 	Catalog.byId[d.id] = d
 end
 
+-- Chair skins (docs/chair-art-prompts.md: tiers and prices). model: ReplicatedStorage.PoLModels child.
+-- role: the Style.ROLES ramp for the tier (Common done, Rare info, Epic purple, Legendary premium, Mythic pink).
+Catalog.chairs = {
+	{ id = "default", name = "Corner Diner", tier = "Common", role = "done", price = 0, model = "Chair_Default" },
+	{ id = "candy", name = "Candy", tier = "Rare", role = "info", price = 750, model = "Chair_Candy" },
+	{ id = "gamer", name = "Gamer", tier = "Epic", role = "purple", price = 1500, model = "Chair_Gamer" },
+	{ id = "throne", name = "Throne", tier = "Legendary", role = "premium", price = 3000, model = "Chair_Throne" },
+	{ id = "lava", name = "Lava", tier = "Legendary", role = "premium", price = 4000, model = "Chair_Lava" },
+	{ id = "cloud", name = "Cloud", tier = "Mythic", role = "pink", price = 7500, model = "Chair_Cloud" },
+}
+Catalog.chairById = {}
+for _, c in Catalog.chairs do
+	Catalog.chairById[c.id] = c
+end
+
 function Catalog.color(id)
 	local d = Catalog.byId[id]
 	return d and d.color or Catalog.drinks[1].color

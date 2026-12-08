@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Rules = require(Shared:WaitForChild("Rules"))
+local Catalog = require(Shared:WaitForChild("Catalog"))
 local PlayerData = require(ServerScriptService.Server.PlayerData)
 local Meta = require(ServerScriptService.Server.Meta)
 
@@ -175,7 +176,45 @@ local function snapshot(t, extra)
 	return s
 end
 
+-- Chair skins: each seated human's chair shows their equipped skin; empty seats and bots show the
+-- table's own default chair. Idempotent (Skin attribute), so it runs on every broadcast.
+local Models = ReplicatedStorage:WaitForChild("PoLModels")
+local function syncSkins(t)
+	for i = 1, 2 do
+		local chair = t.seats[i].Parent
+		local o = t.occ[i]
+		local p = typeof(o) == "Instance" and PlayerData.get(o)
+		local id = p and p.equipped.chair or "default"
+		local c = Catalog.chairById[id]
+		if not (c and p and p.chairs[id]) then
+			c = Catalog.chairById.default
+		end
+		if chair:GetAttribute("Skin") ~= c.id then
+			chair:SetAttribute("Skin", c.id)
+			local old = chair:FindFirstChild("Skin")
+			if old then
+				old:Destroy()
+			end
+			local base = chair:FindFirstChild("Chair_Default")
+			local src = Models:FindFirstChild(c.model)
+			local show = c.id ~= "default" and base and src
+			if base then
+				base.Transparency = show and 1 or 0
+			end
+			if show then
+				-- Base part sits where PoLModels.Chair_Default's part sits relative to the model origin.
+				local origin = base.CFrame * Models.Chair_Default.Chair_Default.CFrame:Inverse()
+				local skin = src:Clone()
+				skin.Name = "Skin"
+				skin:PivotTo(origin)
+				skin.Parent = chair
+			end
+		end
+	end
+end
+
 local function broadcast(t, extra)
+	syncSkins(t)
 	t.lastSnap = snapshot(t, extra)
 	ToClient:FireAllClients("table", t.lastSnap)
 end

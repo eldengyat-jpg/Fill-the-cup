@@ -42,8 +42,8 @@ local function defaults()
 		bestStreak = 0,
 		lostStreak = 0, -- last streak a loss ended; the Streak Saver restores it
 		drinks = { water = true },
-		chairs = { diner = true },
-		equipped = { drink = "water" },
+		chairs = { default = true },
+		equipped = { drink = "water", chair = "default" },
 		groupClaimed = false,
 		charges = { perfect = 0, steal = 0 },
 		receipts = {}, -- PurchaseId -> os.time(), so a retried receipt never grants twice
@@ -77,6 +77,7 @@ local function reconcile(data)
 		end
 	end
 	data.drinks.water = true
+	data.chairs.default = true -- the free chair (older saves called it "diner")
 	if RunService:IsStudio() and data.charges.perfect + data.charges.steal == 0 then
 		-- shortcut: Studio-only test charges (separate _studio store) so abilities can be tested
 		data.charges.perfect, data.charges.steal = STUDIO_TEST_CHARGES, STUDIO_TEST_CHARGES

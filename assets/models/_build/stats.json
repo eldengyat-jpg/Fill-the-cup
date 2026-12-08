@@ -117,7 +117,7 @@
  "chair_default": {
   "parts": {
    "Chair_Default": {
-    "tris": 2356,
+    "tris": 2104,
     "gate": true,
     "fails": [],
     "sym": {
@@ -129,27 +129,27 @@
   },
   "fails": [],
   "size_studs": [
-   2.52,
-   2.72,
-   4.41
+   2.5,
+   2.56,
+   4.6
   ],
-  "tris": 2356,
-  "cap": 3000,
+  "tris": 2104,
+  "cap": 12000,
   "fit": {
    "bbox": [
-    -1.26,
-    -1.3,
+    -1.25,
+    -1.28,
     0.0,
-    1.26,
-    1.42,
-    4.41
+    1.25,
+    1.28,
+    4.6
    ],
    "seat_z": [
-    2.108,
+    2.13,
     2.13
    ],
-   "lip_max_z": 2.128,
-   "backrest_front_y": 0.82,
+   "lip_max_z": 2.13,
+   "backrest_front_y": 0.581,
    "dummy_contacts": {
     "torso": 0,
     "head": 0,
@@ -162,84 +162,84 @@
   },
   "passed": true,
   "pivot": "Bottom centre (floor).",
-  "notes": "v5 (sheet c1): red puffy cushion (top 2.13) on a cream shell, splayed chrome legs with foot caps and side bars, cream back frame (leans back 8 deg, top 4.4) with a tufted red cushion. Fit deviation: cushion 2.05 deep and shell 2.3 deep (blueprint 2.2 / 2.4) so the front stops at y -1.3."
+  "notes": "v6 blocky: red box cushion with piping and four tufts (top 2.13) on a cream shell, square chrome legs with collars, foot caps, rubber pads and rails, chrome back posts, cream back frame (top 4.56) with an inner border, a tufted red back cushion and a small red badge."
  },
  "chair_throne": {
   "parts": {
    "Chair_Throne": {
-    "tris": 2716,
+    "tris": 2412,
     "gate": true,
     "fails": [],
     "sym": {
      "X": 0.0
     },
-    "cls": "medium",
-    "budget_note": "over target - justify or simplify"
+    "cls": "hero",
+    "budget_note": "ok"
    },
    "Glow": {
-    "tris": 48,
+    "tris": 44,
     "gate": true,
     "fails": [],
     "sym": {
      "X": 0.0
     },
-    "cls": "small",
+    "cls": "tiny",
     "budget_note": "ok"
    }
   },
   "fails": [],
   "size_studs": [
    3.0,
-   2.59,
-   5.5
+   2.72,
+   5.46
   ],
-  "tris": 2764,
-  "cap": 3000,
+  "tris": 2456,
+  "cap": 12000,
   "fit": {
    "bbox": [
     -1.5,
-    -1.29,
+    -1.3,
     0.0,
     1.5,
-    1.29,
-    5.5
+    1.42,
+    5.46
    ],
    "seat_z": [
-    2.11,
-    2.129
+    2.109,
+    2.13
    ],
-   "lip_max_z": 2.126,
-   "backrest_front_y": 0.551,
-   "armrest_top": 2.69,
-   "armrest_inner_x": 1.1,
+   "lip_max_z": 2.13,
+   "backrest_front_y": 0.62,
+   "armrest_top": 2.596,
+   "armrest_inner_x": 1.12,
    "dummy_contacts": {
     "torso": 0,
     "head": 0,
     "thighs": 0,
     "armL_upper": 0,
     "armR_upper": 0,
-    "armL_low": 110,
-    "armR_low": 110
+    "armL_low": 48,
+    "armR_low": 48
    }
   },
   "passed": true,
   "pivot": "Bottom centre (floor), both parts.",
-  "notes": "v5 (sheet c4): gold seat box on bun feet, scalloped apron, tufted purple cushions (seat top 2.13), armrests top 2.65 with knob caps, crown band with three ball-tipped points (top 5.5). Glow = faceted ruby in the bezel (Neon). Fit deviations: bun feet at y +-0.95 and seat box 2.5 deep (blueprint 1.05 / 2.7) so nothing passes y -1.3."
+  "notes": "v6 blocky: gold seat box on two-tier feet, apron with a purple crest, side panels, purple cushions with piping and tufts (seat top 2.13), gold armrests with front panels and diamond knobs (top 2.62), side pillars, crown band with blue gems and three stepped points (top 5.46). Glow = ruby diamond (Neon)."
  },
  "chair_gamer": {
   "parts": {
    "Chair_Gamer": {
-    "tris": 2480,
+    "tris": 2732,
     "gate": true,
     "fails": [],
     "sym": {
      "X": 0.0
     },
-    "cls": "medium",
-    "budget_note": "over target - justify or simplify"
+    "cls": "hero",
+    "budget_note": "ok"
    },
    "Glow": {
-    "tris": 316,
+    "tris": 264,
     "gate": true,
     "fails": [],
     "sym": null,
@@ -249,78 +249,76 @@
   },
   "fails": [],
   "size_studs": [
-   3.0,
-   2.79,
-   5.04
+   2.94,
+   2.49,
+   4.95
   ],
-  "tris": 2796,
-  "cap": 3000,
+  "tris": 2996,
+  "cap": 12000,
   "fit": {
    "bbox": [
-    -1.5,
-    -1.3,
-    -0.0,
-    1.5,
-    1.49,
-    5.04
+    -1.47,
+    -1.25,
+    0.0,
+    1.47,
+    1.24,
+    4.95
    ],
    "seat_z": [
-    2.103,
-    2.13
+    2.126,
+    2.145
    ],
-   "lip_max_z": 2.282,
-   "backrest_front_y": 0.615,
-   "armrest_top": 2.65,
-   "armrest_inner_x": 1.1,
+   "lip_max_z": 2.28,
+   "backrest_front_y": 0.58,
+   "armrest_top": 2.62,
+   "armrest_inner_x": 1.13,
    "dummy_contacts": {
     "torso": 0,
     "head": 0,
     "thighs": 0,
     "armL_upper": 0,
     "armR_upper": 0,
-    "armL_low": 122,
-    "armR_low": 122
+    "armL_low": 80,
+    "armR_low": 80
    }
   },
   "passed": true,
   "pivot": "Bottom centre (floor), both parts.",
-  "notes": "v5 (sheet c3): black bucket + insert (top 2.13), blue bolsters and wings, one lime stripe, headrest pillow with a lime bolt, arm pads top 2.65, five-spoke base. Glow = blue wing LED strips + lime hub ring + the headrest bolt (Neon; the bolt is the one mirror-asymmetric shape, so it lives in Glow and the body keeps A15). Fit deviations: bucket 2.3 deep centred -0.15 and spoke radius 1.16 with one spoke to the back (blueprint 1.35) so the casters stay inside y -1.3 and x +-1.5; arm pads at x +-1.3 for the 2.2 gap."
+  "notes": "v6 blocky: five-spoke star base with cube casters, chrome lift, black bucket with a lime stripe and blue bolsters (seat top 2.13), blue-topped arm pads (top 2.62), black back with padded insert, lime stripe, blue wings and a headrest pillow (top 4.95). Glow = wing LEDs, pixel bolt, lift ring (Neon)."
  },
  "chair_candy": {
   "parts": {
    "Chair_Candy": {
-    "tris": 2934,
+    "tris": 3320,
     "gate": true,
     "fails": [],
-    "sym": {
-     "X": 0.0
-    },
-    "cls": "medium",
-    "budget_note": "over target - justify or simplify"
+    "sym": null,
+    "cls": "hero",
+    "budget_note": "ok"
    }
   },
   "fails": [],
   "size_studs": [
    2.88,
-   2.44,
-   5.08
+   2.36,
+   4.96
   ],
-  "tris": 2934,
-  "cap": 3000,
+  "tris": 3320,
+  "cap": 12000,
   "fit": {
    "bbox": [
     -1.44,
-    -1.3,
+    -1.28,
     0.0,
     1.44,
-    1.14,
-    5.08
+    1.07,
+    4.96
    ],
    "seat_z": [
     2.13,
     2.13
    ],
-   "lip_max_z": 2.135,
+   "lip_max_z": 2.13,
    "backrest_front_y": 0.79,
    "dummy_contacts": {
     "torso": 0,
@@ -328,133 +326,135 @@
     "thighs": 0,
     "armL_upper": 0,
     "armR_upper": 0,
-    "armL_low": 13,
-    "armR_low": 13
+    "armL_low": 0,
+    "armR_low": 0
    }
   },
   "passed": true,
   "pivot": "Bottom centre (floor).",
-  "notes": "v5 (sheet c2): cookie + pink icing seat (top 2.13), five drips, sprinkles on the back half and rim, candy-cane legs on pastel gumdrop feet, swirl lollipop backrest (top 5.08) with mint and yellow bows. Fit deviation: round seat centred y -0.08, icing r 1.22 (blueprint 1.3 at -0.25) so the front stops at y -1.3; seat flat r 1.06 covers r 0.9 around (0, -0.25)."
+  "notes": "v6 blocky: octagon cookie with a baked band and chocolate chips, pink icing (top 2.13) with five drips and rim sprinkles, pink candy-cane band legs on stepped mint gumdrop feet, thick white stick and a 12-sided ring lollipop (top 5.0) with a gloss highlight and mint bows. Round seat: fit rays within r 0.95 of the seat centre."
  },
  "chair_lava": {
   "parts": {
    "Chair_Lava": {
-    "tris": 1576,
+    "tris": 2180,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "hero",
+    "budget_note": "ok"
+   },
+   "Glow": {
+    "tris": 1452,
     "gate": true,
     "fails": [],
     "sym": null,
     "cls": "medium",
     "budget_note": "ok"
-   },
-   "Glow": {
-    "tris": 768,
-    "gate": true,
-    "fails": [],
-    "sym": null,
-    "cls": "small",
-    "budget_note": "over target - justify or simplify"
    }
   },
   "fails": [],
   "size_studs": [
    3.0,
-   2.77,
-   5.41
+   2.71,
+   5.44
   ],
-  "tris": 2344,
-  "cap": 3000,
+  "tris": 3632,
+  "cap": 12000,
   "fit": {
    "bbox": [
     -1.5,
-    -1.28,
+    -1.26,
     0.0,
     1.5,
-    1.49,
-    5.41
-   ],
-   "seat_z": [
-    2.117,
-    2.13
-   ],
-   "lip_max_z": 2.13,
-   "backrest_front_y": 0.605,
-   "armrest_top": 2.673,
-   "armrest_inner_x": 1.11,
-   "dummy_contacts": {
-    "torso": 0,
-    "head": 0,
-    "thighs": 0,
-    "armL_upper": 0,
-    "armR_upper": 0,
-    "armL_low": 25,
-    "armR_low": 26
-   }
-  },
-  "passed": true,
-  "pivot": "Bottom centre (floor), both parts.",
-  "notes": "v5 (sheet c5): faceted plum basalt, flat seat (top 2.13), boulder armrests (top 2.65), tapered volcano back with a crater ring (top ~5.4). Glow = seat seam, crater pool, drip and zig-zag cracks (Neon). Silhouette symmetric, jitter/pebbles/cracks are not (A15 skipped). Fit deviation: plinth 2.9 x 2.4 and seat block 2.06 deep so nothing passes y -1.3; armrests 0.38 wide at the top for the 2.2 gap inside x +-1.5."
- },
- "chair_cloud": {
-  "parts": {
-   "Chair_Cloud": {
-    "tris": 2568,
-    "gate": true,
-    "fails": [],
-    "sym": {
-     "X": 0.0
-    },
-    "cls": "medium",
-    "budget_note": "over target - justify or simplify"
-   },
-   "Glow": {
-    "tris": 416,
-    "gate": true,
-    "fails": [],
-    "sym": {
-     "X": 0.0
-    },
-    "cls": "small",
-    "budget_note": "ok"
-   }
-  },
-  "fails": [],
-  "size_studs": [
-   2.96,
-   2.8,
-   5.42
-  ],
-  "tris": 2984,
-  "cap": 3000,
-  "fit": {
-   "bbox": [
-    -1.48,
-    -1.29,
-    0.0,
-    1.48,
-    1.5,
-    5.42
+    1.45,
+    5.44
    ],
    "seat_z": [
     2.13,
     2.13
    ],
    "lip_max_z": 2.13,
-   "backrest_front_y": 0.621,
-   "armrest_top": 2.651,
-   "armrest_inner_x": 1.109,
+   "backrest_front_y": 0.57,
+   "armrest_top": 2.58,
+   "armrest_inner_x": 1.14,
    "dummy_contacts": {
     "torso": 0,
     "head": 0,
     "thighs": 0,
     "armL_upper": 0,
     "armR_upper": 0,
-    "armL_low": 95,
-    "armR_low": 92
+    "armL_low": 85,
+    "armR_low": 85
    }
   },
   "passed": true,
   "pivot": "Bottom centre (floor), both parts.",
-  "notes": "v5 (sheet c6): one cloud body of overlapping puffs (overlap >= 0.15): flat-topped seat puff (top 2.13) with scalloped rim puffs, arm puffs (top 2.65), three-puff back, wisp down to a base cloud. Glow = half-sun with five rays (Neon). The rainbow and sparkles stay VFX (rainbow Beam between ArmL and ArmR), not geometry. Fit deviation: seat puff 2.1 deep and base within r 1.25 so the front stops at y -1.3; arm puffs only 0.44 wide at the top for the 2.2 gap."
+  "notes": "v6 blocky: plum basalt (no near-black), stepped plinth, seat block with a lighter slab (top 2.13), boulder armrests (top 2.58), four-tier volcano back narrowing to a crater (top 5.44). Glow = seat seam, crater pool + hot core, a wide stepped lava flow with a hot centre line, pixel zig-zag cracks (Neon)."
+ },
+ "chair_cloud": {
+  "parts": {
+   "Chair_Cloud": {
+    "tris": 2988,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "hero",
+    "budget_note": "ok"
+   },
+   "Glow": {
+    "tris": 356,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "medium",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   2.92,
+   2.75,
+   5.45
+  ],
+  "tris": 3344,
+  "cap": 12000,
+  "fit": {
+   "bbox": [
+    -1.46,
+    -1.29,
+    0.0,
+    1.46,
+    1.46,
+    5.45
+   ],
+   "seat_z": [
+    2.126,
+    2.13
+   ],
+   "lip_max_z": 2.13,
+   "backrest_front_y": 0.56,
+   "armrest_top": 2.62,
+   "armrest_inner_x": 1.12,
+   "dummy_contacts": {
+    "torso": 0,
+    "head": 0,
+    "thighs": 0,
+    "armL_upper": 0,
+    "armR_upper": 0,
+    "armL_low": 48,
+    "armR_low": 48
+   }
+  },
+  "passed": true,
+  "pivot": "Bottom centre (floor), both parts.",
+  "notes": "v6 blocky: big two-tone cloud masses (white over sky blue): seat puff (top 2.13), arm puffs (top 2.62), one large back puff, two side puffs, a small top puff; blue base cloud and wisp; one gold star. Faceted 4-band rainbow behind the back (top 5.46). Glow = half-sun with hot core and five rays on the top puff (Neon)."
  },
  "palm_tree": {
   "parts": {

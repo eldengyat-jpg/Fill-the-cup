@@ -42,15 +42,25 @@ local function image(parent, id, props)
 	return im
 end
 
--- Left rail: big square icon tiles.
+-- Left rail: big square icon tiles. Placed by offsets in layoutLobby (no UIListLayout: each slab's
+-- shadow is a sibling Frame in the rail and a layout would treat it as a cell).
 local rail = Instance.new("Frame")
 rail.BackgroundTransparency = 1
 rail.AnchorPoint = Vector2.new(0, 0.5)
 rail.Position = UDim2.new(0, 16, 0.45, 0)
-rail.Size = UDim2.fromOffset(112, 360)
+rail.Size = UDim2.fromOffset(112, 452)
 rail.Parent = gui
-local shopBtn = Style.tile(rail, "", "SHOP", "pour", { Size = UDim2.fromOffset(104, 104) })
-image(shopBtn.Icon, Catalog.ICON_SHOP, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(1.15, 1.15), ZIndex = shopBtn.ZIndex })
+local TILE, GAP = 104, 12
+local function railTile(caption, role, icon)
+	local b = Style.tile(rail, "", caption, role, { Size = UDim2.fromOffset(TILE, TILE) })
+	image(b.Icon, icon, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(1.05, 1.05), ZIndex = b.ZIndex })
+	return b
+end
+local shopBtn = railTile("SHOP", "premium", Catalog.ICON_SHOP)
+local skinsBtn = railTile("SKINS", "info", Catalog.ICONS.chair)
+local codesBtn = railTile("CODES", "pink", Catalog.ICONS.gift)
+local trollBtn = railTile("TROLL", "purple", Catalog.ICONS.troll)
+local tiles = { shopBtn, skinsBtn, codesBtn, trollBtn }
 
 -- Bottom-left cash readout. The wrap carries the device scale; cashBox keeps its own pop scale.
 local cashWrap = Instance.new("Frame")
@@ -134,6 +144,12 @@ local function layoutLobby()
 	railScale.Scale = sc
 	wrapScale.Scale = sc
 	rail.Position = UDim2.new(0, mobile and 8 or 16, mobile and 0.4 or 0.45, 0)
+	-- PC: one column of four. Phones: a 2x2 grid (a column of four would hit the top bar).
+	local cols = mobile and 2 or 1
+	for i, b in tiles do
+		b.Position = UDim2.fromOffset(((i - 1) % cols) * (TILE + GAP), math.floor((i - 1) / cols) * (TILE + GAP))
+	end
+	rail.Size = UDim2.fromOffset(cols * TILE + (cols - 1) * GAP + 8, (4 / cols) * TILE + (4 / cols - 1) * GAP + 8)
 	-- Phones: cash goes top-left, clear of QUICK PLAY and the thumbstick at the bottom.
 	cashWrap.AnchorPoint = mobile and Vector2.new(0, 0) or Vector2.new(0, 1)
 	cashWrap.Position = mobile and UDim2.fromOffset(8, 6) or UDim2.new(0, 18, 1, -14)
@@ -143,7 +159,7 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutLobby)
 player:GetAttributeChangedSignal("ForceDevice"):Connect(layoutLobby)
 
 -- Shop window.
-local panel, body, close = Style.window(gui, "SHOP", "pink", {
+local panel, body, close = Style.window(gui, "SHOP", "premium", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.new(0.8, 0, 0.82, 0),
@@ -190,30 +206,55 @@ local panelCoins = label(panel.Header, {
 	TextXAlignment = Enum.TextXAlignment.Right,
 	ZIndex = panel.Header.ZIndex + 1,
 }, { stroke = 3 })
-label(body, { Size = UDim2.new(1, 0, 0, 34), Text = "- DRINKS -", ZIndex = body.ZIndex }, { stroke = 3 })
-label(body, { Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 20), Text = "Same juice, same rules. Your drink colors your glass, bottle and side.", TextColor3 = Style.MID, ZIndex = body.ZIndex }, { stroke = 0 })
+local heading = label(body, { Size = UDim2.new(1, 0, 0, 34), Text = "- DRINKS -", ZIndex = body.ZIndex }, { stroke = 3 })
+local subtitle = label(body, { Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 20), Text = "", TextColor3 = Style.MID, ZIndex = body.ZIndex }, { stroke = 0 })
 
-local list = Instance.new("ScrollingFrame")
-list.Position = UDim2.fromOffset(0, 66)
-list.Size = UDim2.new(1, 0, 1, -128)
-list.BackgroundTransparency = 1
-list.BorderSizePixel = 0
-list.ScrollBarThickness = 8
-list.ScrollBarImageColor3 = Style.MID
-list.AutomaticCanvasSize = Enum.AutomaticSize.Y
-list.CanvasSize = UDim2.new()
-list.ZIndex = body.ZIndex
-list.Parent = body
-local grid = Instance.new("UIGridLayout")
-grid.CellSize = UDim2.new(0.25, -14, 0, 200)
-grid.CellPadding = UDim2.new(0, 14, 0, 16)
-grid.SortOrder = Enum.SortOrder.LayoutOrder
-grid.Parent = list
-local listPad = Instance.new("UIPadding")
-listPad.PaddingTop = UDim.new(0, 8)
-listPad.PaddingLeft = UDim.new(0, 6)
-listPad.PaddingRight = UDim.new(0, 10)
-listPad.Parent = list
+local function makeList()
+	local l = Instance.new("ScrollingFrame")
+	l.Position = UDim2.fromOffset(0, 66)
+	l.Size = UDim2.new(1, 0, 1, -128)
+	l.BackgroundTransparency = 1
+	l.BorderSizePixel = 0
+	l.ScrollBarThickness = 8
+	l.ScrollBarImageColor3 = Style.MID
+	l.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	l.CanvasSize = UDim2.new()
+	l.ZIndex = body.ZIndex
+	l.Parent = body
+	local g = Instance.new("UIGridLayout")
+	g.CellSize = UDim2.new(0.25, -14, 0, 200)
+	g.CellPadding = UDim2.new(0, 14, 0, 16)
+	g.SortOrder = Enum.SortOrder.LayoutOrder
+	g.Parent = l
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 8)
+	pad.PaddingLeft = UDim.new(0, 6)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.Parent = l
+	return l
+end
+local list = makeList() -- drinks
+local chairList = makeList()
+chairList.Visible = false
+
+-- One window, two modes: SHOP (drinks, gold header) and SKINS (chairs, blue header).
+local MODES = {
+	shop = { title = "SHOP", role = "premium", heading = "- DRINKS -", sub = "Same juice, same rules. Your drink colors your glass, bottle and side." },
+	skins = { title = "SKINS", role = "info", heading = "- CHAIR SKINS -", sub = "Looks only. Your chair shows at the table when you sit down." },
+}
+local mode = "shop"
+local function setMode(m)
+	mode = m
+	local d = MODES[m]
+	panel.Header.Title.Text = d.title
+	local c = Style.ROLES[d.role]
+	panel.Header:WaitForChild("UIGradient").Color = ColorSequence.new(c[1], c[2]) -- Style.window always adds it
+	heading.Text = d.heading
+	subtitle.Text = d.sub
+	list.Visible = m == "shop"
+	chairList.Visible = m == "skins"
+end
+setMode("shop")
 
 local groupBtn = Style.slab(body, "GROUP GIFT · +$100", "info", {
 	AnchorPoint = Vector2.new(0.5, 1),
@@ -267,12 +308,20 @@ modal.Text = ""
 modal.Size = UDim2.fromOffset(0, 0)
 modal.Parent = panel
 
+-- Rail and cash hide while seated (match HUD) or while the window is open (it shows its own cash).
+local seated = false
+local function syncHud()
+	rail.Visible = not seated and not panel.Visible
+	cashWrap.Visible = not seated and not panel.Visible -- cash and the next-goal bar
+end
+
 local function setOpen(open)
 	if open == panel.Visible then
 		return
 	end
 	panel.Visible = open
 	scrim.Enabled = open
+	syncHud()
 	if open then
 		ContextActionService:BindActionAtPriority("ShopNoZoom", function()
 			return Enum.ContextActionResult.Sink
@@ -286,7 +335,7 @@ local function setOpen(open)
 		end, false, 3000, Enum.KeyCode.ButtonB, Enum.KeyCode.Backspace)
 		if UserInputService.GamepadEnabled then
 			-- Gamepad: land on the first item so the d-pad works straight away.
-			for _, c in list:GetDescendants() do
+			for _, c in (mode == "skins" and chairList or list):GetDescendants() do
 				if c:IsA("GuiButton") and c.Visible then
 					GuiService.SelectedObject = c
 					break
@@ -353,6 +402,83 @@ for i, d in Catalog.drinks do
 	cards[d.id] = action
 end
 
+-- Chair skin cards: a 3D preview of the PoLModels chair, tier wash, tier tag, buy / equip.
+local Models = ReplicatedStorage:WaitForChild("PoLModels", 10)
+local chairCards, chairStrokes = {}, {}
+for i, c in Catalog.chairs do
+	local ramp = Style.ROLES[c.role]
+	local card = Instance.new("Frame")
+	card.LayoutOrder = i
+	card.BackgroundColor3 = Style.WHITE
+	card.BackgroundTransparency = 0.2
+	card.BorderSizePixel = 0
+	card.ZIndex = chairList.ZIndex
+	Style.corner(card, 12)
+	chairStrokes[c.id] = Style.stroke(card, 3)
+	local wash = Instance.new("UIGradient")
+	wash.Rotation = 90
+	wash.Color = ColorSequence.new(ramp[1]:Lerp(Color3.new(1, 1, 1), 0.4), ramp[2])
+	wash.Transparency = NumberSequence.new(0.35, 0.1)
+	wash.Parent = card
+	card.Parent = chairList
+	local vp = Instance.new("ViewportFrame")
+	vp.BackgroundTransparency = 1
+	vp.AnchorPoint = Vector2.new(0.5, 0)
+	vp.Position = UDim2.new(0.5, 0, 0, 4)
+	vp.Size = UDim2.new(1, -16, 0, 108)
+	vp.Ambient = Color3.fromRGB(190, 190, 200)
+	vp.LightColor = Color3.new(1, 1, 1)
+	vp.LightDirection = Vector3.new(-0.6, -1, 0.8)
+	vp.ZIndex = card.ZIndex + 1
+	vp.Parent = card
+	local src = Models and Models:FindFirstChild(c.model)
+	if src then
+		local m = src:Clone()
+		m:PivotTo(CFrame.new())
+		m.Parent = vp
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 30
+		cam.CFrame = CFrame.lookAt(Vector3.new(4.5, 4.6, -10), Vector3.new(0, 2.6, 0)) -- chairs face -Z
+		cam.Parent = vp
+		vp.CurrentCamera = cam
+	end
+	label(card, { Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(110, 20), Text = string.upper(c.tier), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = card.ZIndex + 2 }, { stroke = 2 })
+	label(card, { Position = UDim2.new(0, 6, 0, 112), Size = UDim2.new(1, -12, 0, 26), Text = c.name, ZIndex = card.ZIndex + 1 }, { stroke = 3 })
+	local action = Style.slab(card, "", "go", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -10),
+		Size = UDim2.new(1, -20, 0, 44),
+		ZIndex = card.ZIndex + 2,
+	})
+	action.Activated:Connect(function()
+		if not profile then
+			return
+		end
+		ShopNet:FireServer((profile.chairs or {})[c.id] and "equipChair" or "buyChair", c.id)
+	end)
+	chairCards[c.id] = action
+end
+
+-- Buy / equip label and colour, shared by drink and chair cards.
+local function setAction(b, stroke, equipped, owned, price)
+	stroke.Color = equipped and Style.GOLD or Style.INK
+	stroke.Thickness = equipped and 5 or 3
+	if equipped then
+		b.Text = "EQUIPPED ✓"
+		Style.setRole(b, "done")
+		Style.setDim(b, false)
+	elseif owned then
+		b.Text = "EQUIP"
+		Style.setRole(b, "info")
+		Style.setDim(b, false)
+	else
+		local can = profile.coins >= price
+		b.Text = (can and "BUY " or "NEED ") .. Style.cash(price)
+		Style.setRole(b, can and "go" or "neutral")
+		Style.setDim(b, not can)
+	end
+end
+
 local shownCash = nil
 local function render()
 	if not profile then
@@ -366,28 +492,25 @@ local function render()
 	end
 	shownCash = profile.coins
 	renderGoal(profile)
+	-- Equipped cards get a thick gold frame. Rail badges: "!" when something new is affordable.
+	local drinkNew, chairNew = false, false
 	for _, d in Catalog.drinks do
-		local b = cards[d.id]
-		-- Equipped card gets a thick gold frame.
-		strokes[d.id].Color = profile.equipped.drink == d.id and Style.GOLD or Style.INK
-		strokes[d.id].Thickness = profile.equipped.drink == d.id and 5 or 3
-		if profile.equipped.drink == d.id then
-			b.Text = "EQUIPPED ✓"
-			Style.setRole(b, "done")
-			Style.setDim(b, false)
-		elseif profile.drinks[d.id] then
-			b.Text = "EQUIP"
-			Style.setRole(b, "info")
-			Style.setDim(b, false)
-		else
-			local can = profile.coins >= d.price
-			b.Text = (can and "BUY " or "NEED ") .. Style.cash(d.price)
-			Style.setRole(b, can and "go" or "neutral")
-			Style.setDim(b, not can)
-		end
+		local owned = profile.drinks[d.id]
+		setAction(cards[d.id], strokes[d.id], profile.equipped.drink == d.id, owned, d.price)
+		drinkNew = drinkNew or (not owned and profile.coins >= d.price)
 	end
-	groupBtn.Visible = profile.groupId ~= 0 and not profile.groupClaimed
+	local chairs = profile.chairs or {}
+	local eqChair = profile.equipped.chair or "default"
+	for _, c in Catalog.chairs do
+		local owned = chairs[c.id] or c.price == 0
+		setAction(chairCards[c.id], chairStrokes[c.id], eqChair == c.id, owned, c.price)
+		chairNew = chairNew or (not owned and profile.coins >= c.price)
+	end
+	Style.setBadge(shopBtn, drinkNew and "!" or nil)
+	Style.setBadge(skinsBtn, chairNew and "!" or nil)
+	groupBtn.Visible = mode == "shop" and profile.groupId ~= 0 and not profile.groupClaimed
 	list.Size = UDim2.new(1, 0, 1, groupBtn.Visible and -128 or -70)
+	chairList.Size = UDim2.new(1, 0, 1, -70)
 end
 
 ShopNet.OnClientEvent:Connect(function(kind, data)
@@ -402,11 +525,30 @@ ShopNet.OnClientEvent:Connect(function(kind, data)
 	end
 end)
 
+local function openMode(m)
+	if panel.Visible and mode == m then
+		setOpen(false)
+		return
+	end
+	setMode(m)
+	render()
+	setOpen(true)
+end
 shopBtn.Activated:Connect(function()
-	setOpen(not panel.Visible)
+	openMode("shop")
+end)
+skinsBtn.Activated:Connect(function()
+	openMode("skins")
+end)
+-- CODES and TROLL ship later (docs/polish-plan-2026-12-08.md); the tiles are in place now.
+codesBtn.Activated:Connect(function()
+	showToast("Codes are coming soon!")
+end)
+trollBtn.Activated:Connect(function()
+	showToast("Trolls are coming soon!")
 end)
 goal.Activated:Connect(function()
-	setOpen(true)
+	openMode("shop")
 end)
 close.Activated:Connect(function()
 	setOpen(false)
@@ -427,12 +569,11 @@ ShopNet:FireServer("hello")
 task.spawn(function()
 	local matchHud = player.PlayerGui:WaitForChild("PourHud"):WaitForChild("Match")
 	local function sync()
-		local seated = matchHud.Visible
-		rail.Visible = not seated
-		cashBox.Visible = not seated
+		seated = matchHud.Visible
 		if seated then
 			setOpen(false)
 		end
+		syncHud()
 	end
 	matchHud:GetPropertyChangedSignal("Visible"):Connect(sync)
 	sync()
