@@ -1,0 +1,11 @@
+{
+"ServerScriptService.Server.PlayerData": [
+ ["local function onAdded(player)\n\tloading[player] = true", "local function onAdded(player)\n\tif loading[player] or profiles[player] then\n\t\treturn -- PlayerAdded and the startup loop can both fire for one player\n\tend\n\tloading[player] = true"],
+ ["\t\twarn(\"[PlayerData] attempt \" .. attempt .. \" failed: \" .. tostring(res))\n", "\t\twarn(\"[PlayerData] attempt \" .. attempt .. \" failed: \" .. tostring(res))\n\t\tif string.find(tostring(res), \"403\", 1, true) then\n\t\t\tbreak -- no access (e.g. Studio API access off): retrying won't help\n\t\tend\n"]
+],
+"StarterPlayer.StarterPlayerScripts.Client.ShopClient": [
+ ["\tText = \"🪙 0\",", "\tText = \"0 COINS\","],
+ ["\tcoinsLabel.Text = \"🪙 \" .. profile.coins\n\tpanelCoins.Text = \"🪙 \" .. profile.coins", "\tcoinsLabel.Text = profile.coins .. \" COINS\"\n\tpanelCoins.Text = profile.coins .. \" COINS\""],
+ ["\t\t\tb.Text = \"🪙 \" .. d.price", "\t\t\tb.Text = \"BUY · \" .. d.price"]
+]
+}

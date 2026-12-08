@@ -1,0 +1,739 @@
+{
+ "glass": {
+  "parts": {
+   "Glass": {
+    "tris": 896,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "over target - justify or simplify"
+   },
+   "Liquid": {
+    "tris": 384,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   1.06,
+   1.06,
+   1.48
+  ],
+  "tris": 1280,
+  "cap": 2000,
+  "passed": true,
+  "pivot": "Glass: bottom centre; bbox centre 0.74 up. Liquid: centre of its base, 0.205 above the glass bottom = Glass.Position.Y - 0.535. Liquid.Position.Y = Glass.Position.Y - 0.535 + Liquid.Size.Y/2.",
+  "notes": "v3 clean tumbler, rim radius 0.53, height 1.48 (ViewModel GLASS_R/GLASS_H). Liquid is a straight cylinder (r 0.42, full height 1.16) with a lighter top surface; fill f (0-1): Liquid.Size.Y = 1.16*f with the base fixed. Glass: SmoothPlastic, Transparency 0.6 in Studio (no refraction). Liquid: SmoothPlastic, tint by Color."
+ },
+ "bottle": {
+  "parts": {
+   "Bottle": {
+    "tris": 1344,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "over target - justify or simplify"
+   },
+   "Cap": {
+    "tris": 696,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "over target - justify or simplify"
+   },
+   "Liquid": {
+    "tris": 384,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   1.2,
+   1.2,
+   2.16
+  ],
+  "tris": 2424,
+  "cap": 2500,
+  "passed": true,
+  "pivot": "Grip 0.62 above the bottle bottom; Bottle and Cap share it as file origin. Bottle part bbox z 0-2.0, centre 1.0: grip = Bottle.Position - 0.38 (up axis). Liquid base 0.50 below the grip = Bottle.Position - 0.88; Liquid.Position = that + Size.Y/2.",
+  "notes": "v3 clear soda bottle, no label, so the level shows as it drains. Pour spout = neck top, +1.0 above the Bottle part's bbox centre (+1.38 from the grip); pour axis = bottle up. Red ribbed cap. Liquid: straight cylinder r 0.535, full height 1.0; amount a (0-1): Size.Y = 1.0*a with the base fixed. Bottle: SmoothPlastic, Transparency 0.5 in Studio."
+ },
+ "table": {
+  "parts": {
+   "DuelTable": {
+    "tris": 1388,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "medium",
+    "budget_note": "ok"
+   },
+   "Divider": {
+    "tris": 108,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   10.5,
+   5.5,
+   4.15
+  ],
+  "tris": 1496,
+  "cap": 2500,
+  "passed": true,
+  "pivot": "Bottom centre (floor), both parts. DuelTable bbox centre is 1.80 above the floor, so top = Position.Y + 1.80.",
+  "notes": "v4 (sheet w2): top surface 3.60, 10.2 x 5.2 honey boards, dark trim on the front and ends; the sitters' side (+Y) has only a thin lip (underside 2.9) so knees clear. Legs at X +-4.4. Divider: low strip 0.55 above the top, X = 0."
+ },
+ "chair_default": {
+  "parts": {
+   "Chair_Default": {
+    "tris": 684,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "medium",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   2.5,
+   2.57,
+   4.35
+  ],
+  "tris": 684,
+  "cap": 3000,
+  "passed": true,
+  "pivot": "Bottom centre (floor).",
+  "notes": "v4 (sheet w3): red diner chair, chrome legs. Cushion top 2.13, back top 4.35. Backrest on +Y; the sitter faces -Y."
+ },
+ "chair_throne": {
+  "parts": {
+   "Chair_Throne": {
+    "tris": 2440,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "medium",
+    "budget_note": "over target - justify or simplify"
+   },
+   "Glow": {
+    "tris": 8,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   3.05,
+   2.99,
+   5.42
+  ],
+  "tris": 2448,
+  "cap": 3000,
+  "passed": true,
+  "pivot": "Bottom centre (floor), both parts.",
+  "notes": "v4 (sheet w3): Glow = red gem on the crown bar (Neon). Top 5.4."
+ },
+ "chair_gamer": {
+  "parts": {
+   "Chair_Gamer": {
+    "tris": 1668,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "medium",
+    "budget_note": "ok"
+   },
+   "Glow": {
+    "tris": 208,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   3.01,
+   2.78,
+   4.95
+  ],
+  "tris": 1876,
+  "cap": 3000,
+  "passed": true,
+  "pivot": "Bottom centre (floor), both parts.",
+  "notes": "v4 (sheet w3): Glow = lime LED strips + hub ring (Neon). Top 4.95."
+ },
+ "chair_candy": {
+  "parts": {
+   "Chair_Candy": {
+    "tris": 1402,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "medium",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   2.74,
+   2.67,
+   5.0
+  ],
+  "tris": 1402,
+  "cap": 3000,
+  "passed": true,
+  "pivot": "Bottom centre (floor).",
+  "notes": "v4 (sheet w4): no Glow part. Lollipop disc faces the front (-Y)."
+ },
+ "chair_lava": {
+  "parts": {
+   "Chair_Lava": {
+    "tris": 308,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "medium",
+    "budget_note": "ok"
+   },
+   "Glow": {
+    "tris": 352,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   2.86,
+   2.85,
+   5.6
+  ],
+  "tris": 660,
+  "cap": 3000,
+  "passed": true,
+  "pivot": "Bottom centre (floor), both parts.",
+  "notes": "v4 (sheet w4): Glow = seat seam, lava cap, drips and cracks (Neon). Top 5.55."
+ },
+ "chair_cloud": {
+  "parts": {
+   "Chair_Cloud": {
+    "tris": 1008,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "medium",
+    "budget_note": "ok"
+   },
+   "Glow": {
+    "tris": 132,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   2.96,
+   3.09,
+   4.51
+  ],
+  "tris": 1140,
+  "cap": 3000,
+  "passed": true,
+  "pivot": "Bottom centre (floor), both parts.",
+  "notes": "v4 (sheet w4): Glow = gold sun rays (Neon). Seat top 2.13, top 4.52."
+ },
+ "palm_tree": {
+  "parts": {
+   "PalmTree": {
+    "tris": 1504,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "tree",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   8.74,
+   8.55,
+   10.18
+  ],
+  "tris": 1504,
+  "cap": 2000,
+  "passed": true,
+  "pivot": "Bottom centre of the trunk (floor).",
+  "notes": "Leans toward +X. Fronds are thin closed slabs; CollisionFidelity Box or a trunk-only collider."
+ },
+ "rock_a": {
+  "parts": {
+   "Rock_A": {
+    "tris": 324,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "rock",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   4.06,
+   2.99,
+   2.09
+  ],
+  "tris": 324,
+  "cap": 1000,
+  "passed": true,
+  "pivot": "Bottom centre (floor).",
+  "notes": "Flat-shaded faceted rock, light top / mid sides / dark underside."
+ },
+ "rock_b": {
+  "parts": {
+   "Rock_B": {
+    "tris": 216,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "rock",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   4.22,
+   2.72,
+   3.27
+  ],
+  "tris": 216,
+  "cap": 1000,
+  "passed": true,
+  "pivot": "Bottom centre (floor).",
+  "notes": "Flat-shaded faceted rock, light top / mid sides / dark underside."
+ },
+ "rock_c": {
+  "parts": {
+   "Rock_C": {
+    "tris": 324,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "rock",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   3.63,
+   2.62,
+   4.25
+  ],
+  "tris": 324,
+  "cap": 1000,
+  "passed": true,
+  "pivot": "Bottom centre (floor).",
+  "notes": "Flat-shaded faceted rock, light top / mid sides / dark underside."
+ },
+ "fence_segment": {
+  "parts": {
+   "FenceSegment": {
+    "tris": 1008,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "medium",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   8.67,
+   0.67,
+   3.57
+  ],
+  "tris": 1008,
+  "cap": 2000,
+  "passed": true,
+  "pivot": "Bottom centre (floor).",
+  "notes": "Tiles every 8 studs along X: the end posts sit on X = +-4, so neighbours share a post (identical overlap). Pickets face -Y."
+ },
+ "lantern_post": {
+  "parts": {
+   "LanternPost": {
+    "tris": 1204,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "over target - justify or simplify"
+   },
+   "Glow": {
+    "tris": 44,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "tiny",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   2.42,
+   2.42,
+   8.64
+  ],
+  "tris": 1248,
+  "cap": 2000,
+  "passed": true,
+  "pivot": "Bottom centre (floor), both parts.",
+  "notes": "Glow = light core (Neon + PointLight)."
+ },
+ "leaderboard_frame": {
+  "parts": {
+   "LeaderboardFrame": {
+    "tris": 1308,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "medium",
+    "budget_note": "ok"
+   },
+   "Screen": {
+    "tris": 44,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "tiny",
+    "budget_note": "ok"
+   },
+   "Header": {
+    "tris": 108,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "tiny",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   14.17,
+   1.37,
+   14.24
+  ],
+  "tris": 1460,
+  "cap": 2000,
+  "passed": true,
+  "pivot": "Bottom centre (floor), all parts.",
+  "notes": "Screen: front face (-Y, Roblox Front) for a SurfaceGui with the rows. Header: SurfaceGui title (\"TOP POURERS\"). Board face 11.3 x 7.1 studs."
+ },
+ "island_s": {
+  "parts": {
+   "IslandBlockS": {
+    "tris": 3500,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "medium",
+    "budget_note": "over target - justify or simplify"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   20.5,
+   16.83,
+   18.36
+  ],
+  "tris": 3500,
+  "cap": 4000,
+  "passed": true,
+  "pivot": "Centre of the grass top (file origin at z 0); everything hangs below except the top details.",
+  "notes": "v4 (sheet w5) blocky floating island, 20 x 16 studs plus a 0.4-stud rim lip. Kind S. Decoration: CanCollide off, Anchored."
+ },
+ "island_m": {
+  "parts": {
+   "IslandBlockM": {
+    "tris": 3448,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "medium",
+    "budget_note": "over target - justify or simplify"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   31.61,
+   24.03,
+   29.43
+  ],
+  "tris": 3448,
+  "cap": 4000,
+  "passed": true,
+  "pivot": "Centre of the grass top (file origin at z 0); everything hangs below except the top details.",
+  "notes": "v4 (sheet w5) blocky floating island, 30 x 24 studs plus a 0.6-stud rim lip. Kind M. Decoration: CanCollide off, Anchored."
+ },
+ "island_l": {
+  "parts": {
+   "IslandBlockL": {
+    "tris": 3692,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "medium",
+    "budget_note": "over target - justify or simplify"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   43.55,
+   35.53,
+   40.76
+  ],
+  "tris": 3692,
+  "cap": 4000,
+  "passed": true,
+  "pivot": "Centre of the grass top (file origin at z 0); everything hangs below except the top details.",
+  "notes": "v4 (sheet w5) blocky floating island, 42 x 34 studs plus a 0.8-stud rim lip. Kind L. Decoration: CanCollide off, Anchored."
+ },
+ "hedge": {
+  "parts": {
+   "Hedge": {
+    "tris": 540,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   8.0,
+   1.6,
+   2.0
+  ],
+  "tris": 540,
+  "cap": 1500,
+  "passed": true,
+  "pivot": "Bottom centre (floor).",
+  "notes": "Low hedge segment, 8 long (X) x 1.6 x 2.0 tall. Tile along X every 8 studs."
+ },
+ "planter": {
+  "parts": {
+   "Planter": {
+    "tris": 828,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "small",
+    "budget_note": "over target - justify or simplify"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   3.5,
+   3.5,
+   3.08
+  ],
+  "tris": 828,
+  "cap": 1500,
+  "passed": true,
+  "pivot": "Bottom centre (floor).",
+  "notes": "Stone flower planter 3.5 x 3.5, 3.0 tall, bush and pink flowers."
+ },
+ "banner": {
+  "parts": {
+   "Banner": {
+    "tris": 412,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   2.6,
+   1.0,
+   8.2
+  ],
+  "tris": 412,
+  "cap": 1500,
+  "passed": true,
+  "pivot": "Bottom centre (floor).",
+  "notes": "Purple banner on a pole, gold crown emblem, faces -Y. 2.6 wide, 8.2 tall."
+ },
+ "showcase_arch": {
+  "parts": {
+   "ShowcaseArch": {
+    "tris": 1004,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "medium",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   16.2,
+   2.2,
+   11.5
+  ],
+  "tris": 1004,
+  "cap": 2500,
+  "passed": true,
+  "pivot": "Bottom centre (floor).",
+  "notes": "Showcase arch: pillars at X +-7 (14 apart), clear span 12.4, about 11.5 tall, gold crown medallion faces -Y."
+ },
+ "juice_statue": {
+  "parts": {
+   "StatueGlass": {
+    "tris": 392,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "small",
+    "budget_note": "ok"
+   },
+   "JuiceStatue": {
+    "tris": 1368,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "medium",
+    "budget_note": "ok"
+   },
+   "StatueJuice": {
+    "tris": 112,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   12.42,
+   12.42,
+   18.41
+  ],
+  "tris": 1872,
+  "cap": 4000,
+  "passed": true,
+  "pivot": "Bottom centre (floor), all parts.",
+  "notes": "Landmark juice glass, about 17.5 tall, plinth 12.4 across. StatueGlass: SmoothPlastic, Transparency ~0.45. StatueJuice: SmoothPlastic, can glow lightly. Straw bends toward +X."
+ },
+ "chair_showroom": {
+  "parts": {
+   "ChairShowroom": {
+    "tris": 2836,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "medium",
+    "budget_note": "over target - justify or simplify"
+   },
+   "Glow": {
+    "tris": 88,
+    "gate": true,
+    "fails": [],
+    "sym": {
+     "X": 0.0
+    },
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   35.18,
+   14.95,
+   10.7
+  ],
+  "tris": 2924,
+  "cap": 4000,
+  "passed": true,
+  "pivot": "Front centre on the ground (file origin). Arc centre C = (0, -6) in Blender = 6 studs toward the plaza.",
+  "notes": "Sheet w9 chair showroom: platform annulus r 9.5-18.4 around C over +-64 deg, top 1.0; steps r 7.6-9.5 (tops 0.34 / 0.67); backdrop r 18.4-18.9 up to 6.9, rail to 7.45; header plate centre (0, 11.95, 8.5), faces -Y. Glow = lantern cores (Neon). Decoration: collision via Studio collider parts."
+ }
+}

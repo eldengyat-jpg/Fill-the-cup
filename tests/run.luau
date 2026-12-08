@@ -1,0 +1,199 @@
+-- Run: lune run tests/run.luau
+local Config = require("../src/shared/Config")
+local Rules = require("../src/shared/Rules")
+
+local passed, failed = 0, 0
+local function check(name, cond)
+	if cond then
+		passed += 1
+	else
+		failed += 1
+		print("FAIL: " .. name)
+	end
+end
+local function eq(a, b)
+	return a[1] == b[1] and a[2] == b[2]
+end
+
+-- Worked example from the plan: Alex (1) vs Sam (2), Sam wins 5-2.
+do
+	local m = Rules.newMatch(Config)
+	local rows = {
+		{ 38, 4, 1, { 1, 0 }, { 62, 96 } },
+		{ 8, 16, 2, { 1, 1 }, { 54, 80 } },
+		{ 25, 24, 1, { 2, 1 }, { 29, 56 } },
+		{ 10, 20, 2, { 2, 2 }, { 19, 36 } },
+		{ 19, 36, 2, { 2, 3 }, { 100, 100 } }, -- both empty: refill
+		{ 30, 31, 2, { 2, 4 }, { 70, 69 } },
+		{ 10, 20, 2, { 2, 5 }, { 60, 49 } },
+	}
+	for i, r in rows do
+		local res = Rules.settle(m, { pour = { r[1], r[2] } })
+		check("example r" .. i .. " winner", res.roundWinner == r[3])
+		check("example r" .. i .. " score", eq(res.score, r[4]))
+		check("example r" .. i .. " bottle", eq(res.bottle, r[5]))
+	end
+	check("example refill flagged", m.round == 7)
+	check("example ended", m.ended and m.winner == 2 and m.endReason == "win")
+end
+
+-- Tie: no point, both pay.
+do
+	local m = Rules.newMatch(Config)
+	local res = Rules.settle(m, { pour = { 30, 30 } })
+	check("tie no winner", res.roundWinner == nil and eq(m.score, { 0, 0 }))
+	check("tie both pay", eq(m.bottle, { 70, 70 }))
+end
+
+-- Pours clamp to the bottle and to whole units.
+do
+	local m = Rules.newMatch(Config)
+	Rules.settle(m, { pour = { 100, 0 } })
+	local res = Rules.settle(m, { pour = { 50, 12.9 } })
+	check("clamp to empty bottle", res.pour[1] == 0 and res.pour[2] == 12)
+	check("all-in leaves 0", m.bottle[1] == 0 and m.bottle[2] == 88)
+	check("one empty no refill", not res.refilled)
+end
+
+-- Three 0-0 rounds end with no contest; a positive pour resets.
+do
+	local m = Rules.newMatch(Config)
+	Rules.settle(m, { pour = { 0, 0 } })
+	Rules.settle(m, { pour = { 0, 0 } })
+	Rules.settle(m, { pour = { 0, 1 } })
+	check("zero streak reset", m.zeroStreak == 0 and not m.ended)
+	Rules.settle(m, { pour = { 0, 0 } })
+	Rules.settle(m, { pour = { 0, 0 } })
+	Rules.settle(m, { pour = { 0, 0 } })
+	check("three zeros end", m.ended and m.endReason == "zeros" and m.winner == nil)
+end
+
+-- Two mutual idle rounds end with no contest.
+do
+	local m = Rules.newMatch(Config)
+	Rules.settle(m, { pour = { 0, 0 }, idle = { true, true } })
+	Rules.settle(m, { pour = { 0, 0 }, idle = { true, true } })
+	check("idle end", m.ended and m.endReason == "idle")
+end
+
+-- Both empty at 4-4: refill, score kept.
+do
+	local m = Rules.newMatch(Config)
+	m.score = { 4, 4 }
+	m.bottle = { 10, 10 }
+	local res = Rules.settle(m, { pour = { 10, 10 } })
+	check("4-4 tie refill", res.refilled and eq(m.bottle, { 100, 100 }) and eq(m.score, { 4, 4 }))
+	check("match point stays open", not m.ended)
+end
+
+-- Fifth win ends at once, no refill.
+do
+	local m = Rules.newMatch(Config)
+	m.score = { 4, 3 }
+	m.bottle = { 5, 5 }
+	local res = Rules.settle(m, { pour = { 5, 5 } })
+	check("tie at 4-3 no win", not m.ended)
+	m.bottle = { 5, 0 }
+	res = Rules.settle(m, { pour = { 1, 0 } })
+	check("fifth win ends", m.ended and m.winner == 1 and not res.refilled)
+end
+
+-- Round cap.
+do
+	local m = Rules.newMatch(Config)
+	m.round = Config.ROUND_CAP
+	Rules.settle(m, { pour = { 1, 1 } })
+	check("round cap", m.ended and m.endReason == "cap")
+end
+
+-- Perfect Pour: opponent + 1, spend capped by bottle, both armed cancel.
+do
+	local m = Rules.newMatch(Config)
+	m.bottle = { 8, 60 }
+	local res = Rules.settle(m, { pour = { 0, 42 }, perfect = { true, false } })
+	check("perfect scores 43", res.scored[1] == 43 and res.roundWinner == 1)
+	check("perfect spends bottle only", m.bottle[1] == 0 and m.bottle[2] == 18)
+
+	m = Rules.newMatch(Config)
+	res = Rules.settle(m, { pour = { 0, 100 }, perfect = { true, false } })
+	check("perfect 100+1", res.scored[1] == 101 and res.roundWinner == 1)
+
+	m = Rules.newMatch(Config)
+	res = Rules.settle(m, { pour = { 20, 30 }, perfect = { true, true } })
+	check("perfect cancel", res.perfectCanceled and res.roundWinner == 2 and not res.perfectUsed[1])
+end
+
+-- Cup Steal: take the rival's whole cup; both armed cancel; empty cup keeps the charge.
+do
+	local m = Rules.newMatch(Config)
+	local res = Rules.settle(m, { pour = { 10, 40 }, steal = { true, false } })
+	check("steal takes cup", res.steal[1] == 40 and eq(res.scored, { 50, 0 }) and res.roundWinner == 1)
+	check("steal bottles unchanged", eq(m.bottle, { 90, 60 }) and res.stealUsed[1])
+
+	m = Rules.newMatch(Config)
+	res = Rules.settle(m, { pour = { 10, 0 }, steal = { true, false } })
+	check("steal empty cup kept", res.stealFail[1] == "empty" and not res.stealUsed[1] and res.roundWinner == 1)
+
+	m = Rules.newMatch(Config)
+	res = Rules.settle(m, { pour = { 20, 30 }, steal = { true, true } })
+	check("both steal cancel", res.stealCanceled and not res.stealUsed[1] and not res.stealUsed[2] and res.roundWinner == 2)
+
+	m = Rules.newMatch(Config)
+	res = Rules.settle(m, { pour = { 0, 30 }, steal = { true, false }, perfect = { false, true } })
+	check("steal beats perfect", eq(res.scored, { 1, 0 }) and res.roundWinner == 1 and res.perfectUsed[2])
+
+	m = Rules.newMatch(Config)
+	m.score = { 4, 0 }
+	res = Rules.settle(m, { pour = { 0, 30 }, steal = { true, false } })
+	check("steal wins match", m.ended and m.winner == 1 and res.stealUsed[1])
+end
+
+-- Last Call.
+do
+	local m = Rules.newMatch(Config)
+	m.bottle = { 0, 2 }
+	m.score = { 2, 2 }
+	check("last call not decided", Rules.lastCallWinner(m) == nil)
+	m.bottle = { 0, 3 }
+	m.score = { 2, 3 }
+	check("last call decided", Rules.lastCallWinner(m) == 2)
+	check("last call blocked by charge", Rules.lastCallWinner(m, { true, false }) == nil)
+end
+
+-- Prize roll weights and bot legality.
+do
+	check("prize low", Rules.rollPrize(Config, function() return 0 end) == 100)
+	check("prize mid", Rules.rollPrize(Config, function() return 0.6 end) == 200)
+	check("prize top", Rules.rollPrize(Config, function() return 0.99 end) == 1000)
+	check("prize tier top", Rules.rollPrizeTier(Config, function() return 0.99 end) == #Config.PRIZES)
+	local m = Rules.newMatch(Config)
+	local ok = true
+	for _ = 1, 2000 do
+		m.bottle[2] = math.random(0, 100)
+		m.score = { math.random(0, 4), math.random(0, 4) }
+		local p = Rules.botPour(m, 2, math.random)
+		if p < 0 or p > m.bottle[2] or p ~= math.floor(p) then
+			ok = false
+		end
+	end
+	check("bot pour legal", ok)
+end
+
+-- Hold-to-pour draft with Pour Back (owner: back at half speed, back wins when both are held).
+do
+	local d = Rules.stepDraft(0, 1, true, false, Config, 100)
+	check("pour 1 s = POUR_RATE", d == Config.POUR_RATE)
+	d = Rules.stepDraft(d, 1, false, true, Config, 100)
+	check("back 1 s = POUR_BACK_RATE off", d == Config.POUR_RATE - Config.POUR_BACK_RATE)
+	check("back is half speed", Config.POUR_BACK_RATE * 2 == Config.POUR_RATE)
+	check("both held: back wins", Rules.stepDraft(10, 0.5, true, true, Config, 100) == 10 - Config.POUR_BACK_RATE * 0.5)
+	check("back clamps at 0", Rules.stepDraft(3, 1, false, true, Config, 100) == 0)
+	check("pour clamps at bottle left", Rules.stepDraft(40, 1, true, false, Config, 45) == 45)
+	check("idle keeps draft", Rules.stepDraft(12.5, 1, false, false, Config, 100) == 12.5)
+	check("reveal time covers suspense", Config.REVEAL_TIME + 1e-9 >= Config.SUSPENSE_TIME + 2.2)
+end
+
+print(("%d passed, %d failed"):format(passed, failed))
+if failed > 0 then
+	error("tests failed")
+end

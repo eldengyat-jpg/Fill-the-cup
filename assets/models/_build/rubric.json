@@ -1,0 +1,83 @@
+{
+ "glass": {
+  "total": 15,
+  "accept": true,
+  "fix": "Clear shell nearly vanishes; thicken walls / narrow the juice gap if it reads weak in Roblox Glass."
+ },
+ "bottle": {
+  "total": 16,
+  "accept": true,
+  "fix": "Juice is short (body only); thicker shoulder/neck outline would help under Glass."
+ },
+ "table": {
+  "total": 17,
+  "accept": true,
+  "fix": "Divider is a plain white slab; a trim band would add design."
+ },
+ "chair_default": {
+  "total": 17,
+  "accept": true,
+  "fix": "Finials and turned spindles are fussy at 64 px."
+ },
+ "chair_throne": {
+  "total": 17,
+  "accept": true,
+  "fix": "Back gem is small."
+ },
+ "chair_gamer": {
+  "total": 17,
+  "accept": true,
+  "fix": "Thin cyan strips are noisy."
+ },
+ "chair_candy": {
+  "total": 16,
+  "accept": true,
+  "fix": "Seat slab is hard-edged next to the soft scoops."
+ },
+ "chair_lava": {
+  "total": 16,
+  "accept": true,
+  "fix": "Cracks read as stuck-on slabs (body lightened after review)."
+ },
+ "chair_cloud": {
+  "total": 14,
+  "accept": true,
+  "fix": "Chair readability: top puffs merged into one back puff after review; not re-scored."
+ },
+ "palm_tree": {
+  "total": 17,
+  "accept": true,
+  "fix": "Fronds are flat cards."
+ },
+ "rock_a": {
+  "total": 14,
+  "accept": true,
+  "fix": "Moss cap added after review; not re-scored."
+ },
+ "rock_b": {
+  "total": 16,
+  "accept": true,
+  "fix": "Moss caps are flat planes."
+ },
+ "rock_c": {
+  "total": 14,
+  "accept": true,
+  "fix": "Moss cap added after review; not re-scored."
+ },
+ "fence_segment": {
+  "total": 17,
+  "accept": true,
+  "fix": "Rails darkened after review for value contrast."
+ },
+ "lantern_post": {
+  "total": 17,
+  "accept": true,
+  "fix": "Shaft thickened after review."
+ },
+ "leaderboard_frame": {
+  "total": 17,
+  "accept": true,
+  "fix": "Board face is a dark void until the SurfaceGui is on it."
+ },
+ "_kit": "v2 cartoon pass, scored blind against v1: every model is better than or equal to v1, and the set as a whole reads clearly more cartoon and appealing. After the review, small fixes went into the cloud chair, rock_a, rock_c, the lava chair, the fence and the lantern; those were not re-scored. The weakest remaining point: the clear glass and bottle shells may read faintly under Roblox Glass."
+}

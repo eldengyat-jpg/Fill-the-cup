@@ -1,0 +1,38 @@
+{
+ "src/client/TableClient.client.luau": [
+  [
+   "\t\tstatusText.Text = s.practice and \"PRACTICE · no coins at stake\" or \"WIN 40–300 COINS\"",
+   "\t\tstatusText.Text = s.practice and \"PRACTICE · no cash at stake\" or \"WIN $40–$300\""
+  ],
+  [
+   "\t\t\t\tresPrize.Text = r.prize > 0 and (\"+\" .. r.prize .. \" COINS\") or (s.practice and \"Bot coin cap reached today\" or \"\")",
+   "\t\t\t\tresPrize.Text = r.prize > 0 and (\"+\" .. Style.cash(r.prize)) or (s.practice and \"Bot cash cap reached today\" or \"\")"
+  ],
+  [
+   "\t\t\tsetSign(w, s.practice and \"PRACTICE MATCH\" or \"WIN 40–300 COINS\")",
+   "\t\t\tsetSign(w, s.practice and \"PRACTICE MATCH\" or \"WIN $40–$300\")"
+  ],
+  [
+   "(\"Opponent left · +\" .. data.coins .. \" coins\")",
+   "(\"Opponent left · +\" .. Style.cash(data.coins))"
+  ],
+  [
+   "local timerText = text(hud, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 116), Size = UDim2.new(0, 120, 0, 52), TextColor3 = GOLD }, { stroke = 3.5 })",
+   "local timerText = text(hud, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 114), Size = UDim2.new(0, 130, 0, 60) }, { stroke = 4 })"
+  ],
+  [
+   "\t\tif s.phase == \"Choosing\" and newPhase then\n\t\t\troundToken = s.token",
+   "\t\tif s.phase == \"Ready\" and newPhase then\n\t\t\tStyle.announce(gui, s.practice and \"PRACTICE MATCH!\" or \"OPPONENT FOUND!\", \"win\", 0.8)\n\t\tend\n\t\tif s.phase == \"Choosing\" and newPhase then\n\t\t\troundToken = s.token"
+  ]
+ ],
+ "src/server/ShopService.server.luau": [
+  [
+   "\tstat(ls, \"Coins\").Value = p.coins",
+   "\tstat(ls, \"Cash\").Value = p.coins"
+  ],
+  [
+   "\"Group gift claimed: +\" .. Config.GROUP_COINS .. \" coins!\"",
+   "\"Group gift claimed: +$\" .. Config.GROUP_COINS .. \"!\""
+  ]
+ ]
+}

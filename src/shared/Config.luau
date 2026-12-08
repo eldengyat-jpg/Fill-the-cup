@@ -1,0 +1,64 @@
+-- All tuning for Pour or Lose! in one place. Change a value here, nothing else.
+return {
+	BOTTLE = 100, -- juice per bottle and glass capacity
+	POUR_RATE = 20, -- units per second while Pour is held
+	POUR_BACK_RATE = 10, -- units per second back into the bottle while Pour Back is held (owner: half speed)
+	WIN_TARGET = 5, -- first to this many round wins
+	CHOOSE_TIME = 9, -- seconds to pour and lock (owner 2026-12-07: 9 s, room to pour back)
+	LAST_CALL_TIME = 3, -- choose time when the other bottle is empty
+	LOCK_GRACE = 0.35, -- seconds a lock may arrive after the deadline (ping)
+	READY_TIME = 1.2,
+	SUSPENSE_TIME = 1.2, -- drum-roll beat before the reveal fills start (client waits this first)
+	REVEAL_TIME = 3.4, -- SUSPENSE_TIME + 2.2 s of client reveal beats
+	REFILL_TIME = 1.2,
+	RESULTS_TIME = 10, -- rematch window
+	ROUND_CAP = 25, -- no-contest after this many rounds
+	ZERO_LIMIT = 3, -- consecutive 0-0 rounds end with no payout
+	IDLE_LIMIT = 2, -- consecutive rounds where both players never touched Pour
+
+	-- Match prize, rolled before a human match starts (owner 2026-12-07). Earned free; never bought or boosted
+	-- with Robux, so it stays outside paid-random-item rules. Odds are shown in the roll panel.
+	PRIZES = {
+		{ coins = 100, weight = 45, name = "Sack of Coins", rarity = "COMMON" },
+		{ coins = 200, weight = 28, name = "Bag of Cash", rarity = "UNCOMMON" },
+		{ coins = 350, weight = 16, name = "Treasure Chest", rarity = "RARE" },
+		{ coins = 500, weight = 8, name = "Gold Bars", rarity = "EPIC" },
+		{ coins = 1000, weight = 3, name = "Golden Crown", rarity = "LEGENDARY" },
+	},
+	PRIZE_ROLL_TIME = 4.2, -- Ready phase of a human match: the prize roll plays here
+	QUIT_MIN_ROUNDS = 3, -- settled rounds before a quitter pays the stayer (stops 2-account farming)
+	STREAK_SAVER_MIN = 2, -- lost streaks this long or longer get the save offer
+	BOT_WIN_COINS = 10,
+	BOT_DAILY_CAP = 100,
+	QUIT_COINS = 40, -- to the player left at the table, if leading
+	GROUP_ID = 0, -- set to the Roblox group id to turn on the group gift
+	GROUP_COINS = 100,
+
+	SOLO_NUDGE = 8, -- seconds alone at a table before PLAY BOT / INVITE is pointed out
+	SOLO_TIMEOUT = 120, -- seconds alone at a table before the seat is freed
+	INVITE_HOLD = 60, -- after INVITE, Quick Play keeps strangers off your table this long
+
+	-- Badge ids from Creator Dashboard > Badges. 0 = not created: never awarded.
+	-- Human matches only (bot wins never count), like streaks.
+	BADGES = {
+		welcome = 0, -- joined the game
+		firstWin = 0, -- won a match against a player
+		flawless = 0, -- won 5-0
+		streak3 = 0,
+		streak5 = 0,
+		streak10 = 0,
+		legendary = 0, -- won the LEGENDARY prize
+	},
+
+	-- Feature switches. Products stay off until their IDs are entered and tested.
+	FEATURES = {
+		perfectPour = true, -- false = nobody can arm it; owned charges are kept
+		juiceSteal = true,
+	},
+	-- Developer Product ids. 0 = not created yet: the buy prompt stays hidden.
+	PRODUCTS = {
+		perfectPour = 0, -- 39 Robux, one charge
+		juiceSteal = 0, -- 49 Robux, one Cup Steal charge (takes the rival's whole cup)
+		streakSaver = 0, -- 29 Robux, restores the win streak you just lost
+	},
+}

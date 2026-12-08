@@ -1,0 +1,16 @@
+{
+"src/client/TableClient.client.luau": [
+["for side = 1, 2 do\n\tlocal row = Instance.new(\"Frame\")\n\trow.BackgroundTransparency = 1\n\trow.AnchorPoint = Vector2.new(side == 1 and 0 or 1, 0)\n\trow.Position = UDim2.new(side == 1 and 0.04 or 0.96, 0, 0, 40)", "-- Seat 2 sits on the screen's left (tables face the camera rotated), so the HUD mirrors that.\nfor side = 1, 2 do\n\tlocal onLeft = side == 2\n\tlocal row = Instance.new(\"Frame\")\n\trow.BackgroundTransparency = 1\n\trow.AnchorPoint = Vector2.new(onLeft and 0 or 1, 0)\n\trow.Position = UDim2.new(onLeft and 0.04 or 0.96, 0, 0, 40)"],
+["\tlayout.HorizontalAlignment = side == 1 and Enum.HorizontalAlignment.Left or Enum.HorizontalAlignment.Right", "\tlayout.HorizontalAlignment = onLeft and Enum.HorizontalAlignment.Left or Enum.HorizontalAlignment.Right"],
+["\t\tcup.LayoutOrder = side == 1 and k or -k", "\t\tcup.LayoutOrder = onLeft and k or -k"],
+["\tscoreText.Text = (\"%d – %d\"):format(score[1], score[2])", "\tscoreText.Text = (\"%d – %d\"):format(score[2], score[1])"],
+["\tnameL.Text = (s.names[1] or \"—\") .. (idx == 1 and \" (you)\" or \"\")\n\tnameR.Text = (idx == 2 and \"(you) \" or \"\") .. (s.names[2] or \"—\")\n\tnameL.TextColor3 = Catalog.color(s.drinks and s.drinks[1] or \"water\"):Lerp(Color3.new(1, 1, 1), 0.35)\n\tnameR.TextColor3 = Catalog.color(s.drinks and s.drinks[2] or \"water\"):Lerp(Color3.new(1, 1, 1), 0.35)", "\tnameL.Text = (s.names[2] or \"—\") .. (idx == 2 and \" (you)\" or \"\")\n\tnameR.Text = (idx == 1 and \"(you) \" or \"\") .. (s.names[1] or \"—\")\n\tnameL.TextColor3 = Catalog.color(s.drinks and s.drinks[2] or \"water\"):Lerp(Color3.new(1, 1, 1), 0.35)\n\tnameR.TextColor3 = Catalog.color(s.drinks and s.drinks[1] or \"water\"):Lerp(Color3.new(1, 1, 1), 0.35)"],
+["\t\t\tsetSign(w, (\"ROUND WINS · %d–%d\"):format(s.score[1], s.score[2]))", "\t\t\tsetSign(w, (\"ROUND WINS · %d–%d\"):format(s.score[2], s.score[1]))"],
+["\tPosition = UDim2.new(0.5, 0, 0.4, 0),\n\tSize = UDim2.new(0.7, 0, 0, 36),", "\tPosition = UDim2.new(0.5, 0, 0.5, 0),\n\tSize = UDim2.new(0.7, 0, 0, 36),"]
+],
+"src/shared/Style.luau": [
+["\tfor _, prop in { \"Position\", \"Size\", \"AnchorPoint\", \"Visible\", \"Text\" } do", "\t-- Size constraints added to the face later must bound the lip too.\n\tb.ChildAdded:Connect(function(c)\n\t\tif c:IsA(\"UISizeConstraint\") or c:IsA(\"UIAspectRatioConstraint\") then\n\t\t\tc:Clone().Parent = lip\n\t\tend\n\tend)\n\tfor _, prop in { \"Position\", \"Size\", \"AnchorPoint\", \"Visible\", \"Text\" } do"],
+["\t\tPosition = UDim2.fromScale(0.5, 0.3),\n\t\tSize = UDim2.fromScale(0.8, 0.14),", "\t\tPosition = UDim2.fromScale(0.5, 0.38),\n\t\tSize = UDim2.fromScale(0.8, 0.14),"],
+["Position = UDim2.fromScale(0.5, 0.3 + drift)", "Position = UDim2.fromScale(0.5, 0.38 + drift)"]
+]
+}
