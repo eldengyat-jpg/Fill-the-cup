@@ -254,12 +254,12 @@ return function()
 		local a = math.rad(deg)
 		return Vector3.new(r * math.cos(a), y or 0, r * math.sin(a))
 	end
-	-- Square picket fence on the island's edge (grass ends at +-92; the notched corners pull in to +-84).
-	-- Each side runs -84..84; the raised edge blocks (top 1.9) stand in the wall as pillars, so a side breaks
-	-- around its mid block, and the corner blocks close the notches. Runs are split into equal segments of at most 8
-	-- (the kit segment's post spacing) so neighbours meet post to post. X axis = side tangent from the outward normal,
-	-- so pickets face the same way on every side.
-	local FENCE = 91
+	-- Square picket fence on the island's edge (grass ends at +-92; the notched corners pull in to +-84), unbroken all
+	-- the way round. Each side runs -84..84; over its raised mid block (top 1.9) the fence steps up onto the block, and a
+	-- diagonal segment on each corner block closes the notch. Runs are split into equal segments of at most 8 (the kit
+	-- segment's post spacing) so neighbours meet post to post. X axis = side tangent from the outward normal, so pickets
+	-- face the same way on every side.
+	local FENCE, BLOCK_TOP = 91, 1.9
 	for _, side in {
 		{ out = Vector3.xAxis, cut = { 19, 41 } },
 		{ out = -Vector3.xAxis, cut = { -43, -21 } },
@@ -269,13 +269,22 @@ return function()
 		local out = side.out
 		local right = Vector3.new(-out.Z, 0, out.X)
 		local along = Vector3.new(math.abs(right.X), 0, math.abs(right.Z))
-		for _, r in { { -84, side.cut[1] }, { side.cut[2], 84 } } do
+		for _, r in { { -84, side.cut[1], 0 }, { side.cut[1], side.cut[2], BLOCK_TOP }, { side.cut[2], 84, 0 } } do
 			local n = math.ceil((r[2] - r[1]) / 8)
 			local step = (r[2] - r[1]) / n
 			for k = 0, n - 1 do
-				prop("FenceSegment", CFrame.fromMatrix(out * FENCE + along * (r[1] + step * (k + 0.5)), right, Vector3.yAxis))
+				prop("FenceSegment", CFrame.fromMatrix(out * FENCE + along * (r[1] + step * (k + 0.5)) + Vector3.new(0, r[3], 0), right, Vector3.yAxis))
 			end
 		end
+	end
+	for _, c in { Vector3.new(1, 0, 1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, -1) } do
+		local out = c.Unit
+		prop("FenceSegment", CFrame.fromMatrix(c * 87.5 + Vector3.new(0, BLOCK_TOP, 0), Vector3.new(-out.Z, 0, out.X), Vector3.yAxis))
+	end
+	-- Invisible walls just outside the fence: nobody jumps or walks off the island. CanQuery off so cameras and
+	-- raycasts ignore them.
+	for _, out in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+		part({ Name = "EdgeBarrier", Size = Vector3.new(math.abs(out.X) + math.abs(out.Z) * 188, 80, math.abs(out.Z) + math.abs(out.X) * 188), CFrame = CFrame.new(out * 92.7 + Vector3.new(0, 39, 0)), Transparency = 1, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
 	end
 	-- Lanterns just inside the fence, clear of the cross path (z -6), the edge blocks, the stage and the showroom.
 	for _, z in { -64, -16, 12, 56 } do
