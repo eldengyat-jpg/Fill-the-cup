@@ -588,9 +588,15 @@ end)
 codesBtn.Activated:Connect(function()
 	openMode("codes")
 end)
--- TROLL ships later (docs/polish-plan-2026-12-08.md); the tile is in place now.
+-- The TROLL window lives in TrollClient.client.luau; this tile only opens it.
 trollBtn.Activated:Connect(function()
-	showToast("Trolls are coming soon!")
+	setOpen(false)
+	local open = script.Parent:FindFirstChild("OpenTroll")
+	if open then
+		open:Fire()
+	else
+		showToast("Trolls are coming soon!")
+	end
 end)
 goal.Activated:Connect(function()
 	openMode("shop")

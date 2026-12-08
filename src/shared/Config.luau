@@ -58,11 +58,13 @@ return {
 	FEATURES = {
 		perfectPour = true, -- false = nobody can arm it; owned charges are kept
 		juiceSteal = true,
+		trollScare = false, -- TROLL jumpscare: stays off unless the owner turns it on
 	},
 	-- Developer Product ids. 0 = not created yet: the buy prompt stays hidden.
 	PRODUCTS = {
 		perfectPour = 0, -- 39 Robux, one charge
 		juiceSteal = 0, -- 49 Robux, one Cup Steal charge (takes the rival's whole cup)
 		streakSaver = 0, -- 29 Robux, restores the win streak you just lost
+		troll = 0, -- 19 Robux, one TROLL on another lobby player (0 = TROLL is off, PAY reads SOON)
 	},
 }

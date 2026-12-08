@@ -46,7 +46,8 @@ local function defaults()
 		equipped = { drink = "water", chair = "default" },
 		groupClaimed = false,
 		codes = {}, -- redeemed code -> os.time()
-		charges = { perfect = 0, steal = 0 },
+		charges = { perfect = 0, steal = 0, troll = 0 }, -- troll: bought TROLLs not fired yet
+		blockTrolls = false, -- "Block trolls on me" toggle
 		receipts = {}, -- PurchaseId -> os.time(), so a retried receipt never grants twice
 		botDay = "",
 		botEarned = 0,

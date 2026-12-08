@@ -8,15 +8,17 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local PlayerData = require(ServerScriptService.Server.PlayerData)
+local Troll = require(ServerScriptService.Server.Troll)
 
 local MAX_RECEIPTS = 100
 local pending = {} -- PurchaseIds being granted right now; a concurrent retry must not grant again
 
 local kindOf = {}
 do -- Two products pasted with the same id would grant the wrong item: refuse to start that way.
-	local P = Config.PRODUCTS
-	for _, pair in { { P.perfectPour, P.juiceSteal }, { P.perfectPour, P.streakSaver }, { P.juiceSteal, P.streakSaver } } do
-		assert(pair[1] == 0 or pair[1] ~= pair[2], "[PurchaseService] Config.PRODUCTS has a duplicate product id")
+	local seen = {}
+	for _, id in Config.PRODUCTS do
+		assert(id == 0 or not seen[id], "[PurchaseService] Config.PRODUCTS has a duplicate product id")
+		seen[id] = true
 	end
 end
 if Config.PRODUCTS.perfectPour ~= 0 then
@@ -27,6 +29,9 @@ if Config.PRODUCTS.juiceSteal ~= 0 then
 end
 if Config.PRODUCTS.streakSaver ~= 0 then
 	kindOf[Config.PRODUCTS.streakSaver] = "streak"
+end
+if Config.PRODUCTS.troll ~= 0 then
+	kindOf[Config.PRODUCTS.troll] = "troll" -- saved as charges.troll, then fired by Troll.afterReceipt
 end
 
 local function trim(receipts)
@@ -80,6 +85,9 @@ MarketplaceService.ProcessReceipt = function(info)
 	pending[info.PurchaseId] = nil
 	if not okc or not ok then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	if kind == "troll" then
+		task.spawn(Troll.afterReceipt, player) -- the charge is saved; a failed fire keeps it
 	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
