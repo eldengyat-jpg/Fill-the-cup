@@ -1004,9 +1004,15 @@ player.CharacterAdded:Connect(function()
 end)
 
 ----------------------------------------------------------------- world VFX (client-only, every table)
+-- Tables far from the camera skip particles and ribbons; their cups still end in the right state.
+local function far(w)
+	local cam = workspace.CurrentCamera
+	return cam ~= nil and (w.lanes[1].cupFill.Position - cam.CFrame.Position).Magnitude > 70
+end
+
 local function splash(w, i, amount)
 	local cup = w.lanes[i].cupFill.Parent:FindFirstChild("Cup")
-	if not cup then
+	if not cup or far(w) then
 		return
 	end
 	local em = cup:FindFirstChild("SplashAt")
@@ -1035,7 +1041,7 @@ end
 
 local function winGlow(w, i, secs)
 	local cup = w.lanes[i].cupFill.Parent:FindFirstChild("Cup")
-	if not cup then
+	if not cup or far(w) then
 		return
 	end
 	local h = cup:FindFirstChild("WinGlow")
@@ -1100,6 +1106,12 @@ local function bezier(p0, p1, p2, p3, t)
 	return p0 * (u * u * u) + p1 * (3 * u * u * t) + p2 * (3 * u * t * t) + p3 * (t * t * t)
 end
 local function stealFx(w, i, j, fromI, toI, fromJ)
+	if far(w) then
+		animFill(w.lanes[j].cupFill, fromJ, 0, 0.5)
+		animFill(w.lanes[i].cupFill, fromI, toI, 0.5)
+		task.wait(1)
+		return
+	end
 	local color = w.lanes[j].cupFill.Color
 	local p0, p3 = cupTop(w, j), cupTop(w, i)
 	local lift = math.max(4, (p3 - p0).Magnitude * 0.9)
@@ -1166,6 +1178,12 @@ end
 
 -- Perfect Pour beat (~1.1 s): cups sit level, then one last drop falls in for the +1.
 local function perfectFx(w, i, fromI, toI)
+	if far(w) then
+		task.wait(0.85)
+		animFill(w.lanes[i].cupFill, fromI, toI, 0.2)
+		task.wait(0.25)
+		return
+	end
 	task.wait(0.45)
 	local rim = cupTop(w, i)
 	local d = fxPart(w.lanes[i].cupFill.Color, Vector3.one * 0.45, CFrame.new(rim + Vector3.new(0, 4, 0)))
@@ -1932,6 +1950,7 @@ end)
 
 local tickSec = nil
 local stopLockPulse = nil
+local lastPreview = nil -- skip the preview writes while the whole-number draft is unchanged
 RunService.RenderStepped:Connect(function(dt)
 	local s = mySeat and snaps[mySeat.id]
 	Sfx.pour(s and (backing and "back" or (pouring and "pour")) or "idle", draft / Config.BOTTLE)
@@ -1940,7 +1959,10 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if s.phase == "Choosing" and s.deadline then
 		local left = math.max(0, s.deadline - now())
-		timerText.Text = tostring(math.ceil(left))
+		local secText = tostring(math.ceil(left))
+		if timerText.Text ~= secText then
+			timerText.Text = secText
+		end
 		setRing(left / (s.lastCall and Config.LAST_CALL_TIME or Config.CHOOSE_TIME))
 		-- Last three seconds tick and LOCK IN pulses while you still have to lock.
 		local sec = math.ceil(left)
@@ -2016,8 +2038,9 @@ RunService.RenderStepped:Connect(function(dt)
 		pourViewHud = inView
 		applyLayout()
 	end
-	if s.phase == "Choosing" and not locked then
-		local n = math.floor(draft)
+	local n = math.floor(draft)
+	local key = (s.phase == "Choosing" and not locked) and (mySeat.id .. ":" .. n .. ":" .. s.bottle[mySeat.idx]) or nil
+	if key and key ~= lastPreview then
 		Guide.draft(n)
 		myPct.Text = n .. "% IN CUP"
 		myLeft.Text = ("%d%% LEFT IN BOTTLE"):format(s.bottle[mySeat.idx] - n)
@@ -2027,6 +2050,7 @@ RunService.RenderStepped:Connect(function(dt)
 		setFill(w.lanes[mySeat.idx].bottleFill, (s.bottle[mySeat.idx] - n) / Config.BOTTLE)
 		w.lanes[mySeat.idx].left.Text = (s.bottle[mySeat.idx] - n) .. "%"
 	end
+	lastPreview = key
 end)
 
 ToServer:FireServer("hello")

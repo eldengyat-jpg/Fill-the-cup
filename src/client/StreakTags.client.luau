@@ -173,16 +173,27 @@ Players.PlayerRemoving:Connect(function(p)
 end)
 
 -- Flicker, sway, rainbow; hide your own tag when the camera is in your head (first-person pour view).
-RunService.RenderStepped:Connect(function()
+-- Runs at ~20 Hz and skips tags past the billboard's draw distance: GUI writes every frame were the main per-player cost.
+local acc = 0
+RunService.RenderStepped:Connect(function(dt)
+	acc += dt
+	if acc < 0.05 then
+		return
+	end
+	acc = 0
 	local t = os.clock()
 	local calm = Style.reduced()
+	local camPos = camera.CFrame.Position
 	for p, tag in tags do
 		local on = (tag.n or 0) >= MIN_SHOWN
-		if on and p == player then
-			local head = tag.bb.Adornee
-			on = head ~= nil and (camera.CFrame.Position - head.Position).Magnitude > 3
+		local head = tag.bb.Adornee
+		if on then
+			local d = head and (camPos - head.Position).Magnitude or math.huge
+			on = d <= tag.bb.MaxDistance and (p ~= player or d > 3)
 		end
-		tag.bb.Enabled = on
+		if tag.bb.Enabled ~= on then
+			tag.bb.Enabled = on
+		end
 		if on then
 			local k = t * 9 + tag.seed
 			local flick = calm and 0 or (math.sin(k) * 0.05 + math.sin(k * 2.3) * 0.03)

@@ -214,7 +214,14 @@ local function setReadout(r, pos, text, target, dt)
 		r.shown = text
 		r.num.Text = text
 	end
+	if r.vis == target and r.applied then
+		return -- settled: no per-frame billboard text writes
+	end
+	r.applied = true
 	r.vis += (target - r.vis) * (1 - math.exp(-14 * dt))
+	if math.abs(target - r.vis) < 0.01 then
+		r.vis = target
+	end
 	local tr = 1 - r.vis
 	r.num.TextTransparency = tr
 	r.cap.TextTransparency = tr
