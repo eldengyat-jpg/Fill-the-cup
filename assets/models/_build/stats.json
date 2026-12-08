@@ -20,24 +20,32 @@
     },
     "cls": "small",
     "budget_note": "ok"
+   },
+   "Trim": {
+    "tris": 888,
+    "gate": true,
+    "fails": [],
+    "sym": null,
+    "cls": "small",
+    "budget_note": "over target - justify or simplify"
    }
   },
   "fails": [],
   "size_studs": [
-   1.06,
-   1.06,
+   1.1,
+   1.1,
    1.48
   ],
-  "tris": 1280,
-  "cap": 2000,
+  "tris": 2168,
+  "cap": 2500,
   "passed": true,
-  "pivot": "Glass: bottom centre; bbox centre 0.74 up. Liquid: centre of its base, 0.205 above the glass bottom = Glass.Position.Y - 0.535. Liquid.Position.Y = Glass.Position.Y - 0.535 + Liquid.Size.Y/2.",
-  "notes": "v3 clean tumbler, rim radius 0.53, height 1.48 (ViewModel GLASS_R/GLASS_H). Liquid is a straight cylinder (r 0.42, full height 1.16) with a lighter top surface; fill f (0-1): Liquid.Size.Y = 1.16*f with the base fixed. Glass: SmoothPlastic, Transparency 0.6 in Studio (no refraction). Liquid: SmoothPlastic, tint by Color."
+  "pivot": "Glass: bottom centre; bbox centre 0.74 up. Liquid: centre of its base, 0.205 above the glass bottom = Glass.Position.Y - 0.535. Trim shares the glass's bottom centre (opaque, no collision).",
+  "notes": "v5 tumbler (sheet w8): light-blue shell (Transparency 0.55, SmoothPlastic), opaque Trim = frosted base puck, rolled white rim band and a small gold star at the 100 % line on the camera side. Glass bbox, rim r 0.53, height 1.48 and the liquid (r 0.42, base 0.205, full 1.16) are unchanged from v3."
  },
  "bottle": {
   "parts": {
    "Bottle": {
-    "tris": 1344,
+    "tris": 1440,
     "gate": true,
     "fails": [],
     "sym": {
@@ -47,7 +55,7 @@
     "budget_note": "over target - justify or simplify"
    },
    "Cap": {
-    "tris": 696,
+    "tris": 624,
     "gate": true,
     "fails": [],
     "sym": {
@@ -65,34 +73,42 @@
     },
     "cls": "small",
     "budget_note": "ok"
-   }
-  },
-  "fails": [],
-  "size_studs": [
-   1.2,
-   1.2,
-   2.16
-  ],
-  "tris": 2424,
-  "cap": 2500,
-  "passed": true,
-  "pivot": "Grip 0.62 above the bottle bottom; Bottle and Cap share it as file origin. Bottle part bbox z 0-2.0, centre 1.0: grip = Bottle.Position - 0.38 (up axis). Liquid base 0.50 below the grip = Bottle.Position - 0.88; Liquid.Position = that + Size.Y/2.",
-  "notes": "v3 clear soda bottle, no label, so the level shows as it drains. Pour spout = neck top, +1.0 above the Bottle part's bbox centre (+1.38 from the grip); pour axis = bottle up. Red ribbed cap. Liquid: straight cylinder r 0.535, full height 1.0; amount a (0-1): Size.Y = 1.0*a with the base fixed. Bottle: SmoothPlastic, Transparency 0.5 in Studio."
- },
- "table": {
-  "parts": {
-   "DuelTable": {
-    "tris": 1388,
+   },
+   "Label": {
+    "tris": 504,
     "gate": true,
     "fails": [],
     "sym": {
      "X": 0.0
     },
+    "cls": "small",
+    "budget_note": "ok"
+   }
+  },
+  "fails": [],
+  "size_studs": [
+   1.27,
+   1.2,
+   2.12
+  ],
+  "tris": 2952,
+  "cap": 3000,
+  "passed": true,
+  "pivot": "Grip 0.62 above the bottle bottom; Bottle, Cap and Label share it as file origin. Bottle part bbox z 0-2.0, centre 1.0: grip = Bottle.Position - 0.38 (up axis). Liquid base 0.50 below the grip = Bottle.Position - 0.88; Liquid.Position = that + Size.Y/2.",
+  "notes": "v5 juice bottle (sheet w8): light-blue shell (Transparency 0.5), slimmer neck with a collar ring, smaller red ribbed cap, Label = yellow side panels with red stripes on +-X, so the level shows through the front and back windows (Label imports as BottleLabel). Liquid r 0.535, base 0.12, full 1.0, spout at the neck top, unchanged from v3."
+ },
+ "table": {
+  "parts": {
+   "DuelTable": {
+    "tris": 1068,
+    "gate": true,
+    "fails": [],
+    "sym": null,
     "cls": "medium",
     "budget_note": "ok"
    },
    "Divider": {
-    "tris": 108,
+    "tris": 152,
     "gate": true,
     "fails": [],
     "sym": {
@@ -108,11 +124,11 @@
    5.5,
    4.15
   ],
-  "tris": 1496,
+  "tris": 1220,
   "cap": 2500,
   "passed": true,
   "pivot": "Bottom centre (floor), both parts. DuelTable bbox centre is 1.80 above the floor, so top = Position.Y + 1.80.",
-  "notes": "v4 (sheet w2): top surface 3.60, 10.2 x 5.2 honey boards, dark trim on the front and ends; the sitters' side (+Y) has only a thin lip (underside 2.9) so knees clear. Legs at X +-4.4. Divider: low strip 0.55 above the top, X = 0."
+  "notes": "v5 (sheet w2): orange slab 10.5 x 5.5 with a darker border, lighter inset top (top 3.60) and a player stripe at each end (orange at Blender +X, berry at -X: check against the lane colours in Studio). Front and end aprons only, so the sitters' side (+Y) underside stays at 3.08 for knee room. Legs at X +-4.4. Divider: rounded bar 0.55 tall on top at X = 0."
  },
  "chair_default": {
   "parts": {
