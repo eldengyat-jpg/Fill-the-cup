@@ -5,7 +5,7 @@ Source: a live Studio audit on 2026-12-08, with screenshots in `docs/screens/aud
 - a UI/UX designer
 - a rail/button designer
 
-Their findings are merged below, and I picked one answer wherever they disagreed. Nothing in this plan is built yet.
+Their findings are merged below, and I picked one answer wherever they disagreed. Sections 2 and 3 are built; each has its own status list.
 
 Standing rules:
 - No publishing.
@@ -134,6 +134,15 @@ Layout:
 
 ## 2. UI fixes (after the rail)
 
+**Status 2026-12-08 (branch `claude/ui-map-polish-6955bc`).** Fresh captures are in `docs/screens/recapture-2026-12-08/`. The v2 match HUD (drink plates with cup pips) replaced the scoreboard the audit saw, so items 3 and 4 were adapted to it:
+- [x] 2. STEAL CUP uses `purple`; red (`danger`) is left for LEAVE only.
+- [x] 3. The "% IN CUP" readout sits on its own `Style.panel` plate (up to 44 px text, tinted with your drink). The duplicate was the "% LEFT IN BOTTLE" line under it, so that line is gone. The scoreboard chips keep both bottles, because the rival's bottle is key info, and your own amount still shows on the world bottle and in the pour view.
+- [x] 4. The leader's plate gets a gold edge (5 px). It is set with the cups, so it waits for the reveal. Names are not tinted: the plates are already drink-coloured and tinted text would vanish. Empty pips are the cup icons now, so the DUSK_HI pip style no longer applies.
+- [ ] 5. Open, for the CODES/shop session (ShopClient is theirs).
+- [x] 6. Already built: the HUD LEAVE hides while Results show (`renderMine`).
+- [x] Phone sizes: POUR BACK is 62 px tall on phones (already over 44). The phone top HUD floor went from 0.5 to 0.6, so its smallest text (24 px chips, 24 px name floor) draws at 14 px or more. The PrizeRoll odds line went from 20 to 26 px, so 14 px at the 0.55 small-screen scale. The shop close button is still open (ShopClient).
+- [x] Leaderboard board: the TOP PLAYERS banner (now y 4-68) no longer covers the MOST WINS / BEST STREAK headers; the panel starts at y 76.
+
 1. **Cash readability:** the pill backing and rail placement from section 1.
 2. **Red means three things:** LEAVE, STEAL and the loss screen are all red. Set `STEAL_COLOR = "purple"` and keep `danger` for LEAVE only.
 3. **Match HUD cups:**
@@ -153,6 +162,17 @@ Layout:
 The match, results and shop captures are older than the code. Recapture them before building items 3-6.
 
 ## 3. Map fixes (do these with the polish session, which owns PourWorld)
+
+**Status 2026-12-08 (branch `claude/ui-map-polish-6955bc`).** Everything is built in `WorldBuilder` from Parts plus the existing kit meshes: a new Blender mesh would need a manual upload in Studio, so none were made.
+- [x] 1. The open grass is filled: parasol tables between the front-row decks, flower beds between the back-row decks, a north row of both, benches on the path and on the corner planters, darker grass patches under them.
+- [x] 2. The island bands are visible turf now (top 0.15, over the mesh's pale patches) in a calmer green (104, 190, 78), with darker and lighter patches. The PourGrade saturation went from 0.18 to 0.1.
+- [x] 3. Each table sits on a 16x12 oak deck with plank seams, joined to the cross path by a 4-wide boardwalk spur.
+- [x] 4. A 6-stud dirt band under a thin grass lip, then a stepped rock skirt (to -12), runs along every exposed band edge.
+- [x] 5. The stage is 3 studs tall (all of it, wings too), with two 1-stud steps, a row of coloured Neon bulbs under the lip, and a purple truss arch over the how-to board with three coloured spot heads. How-to board: the art is cropped 5 % (its dark margin falls off the screen) and the kit's gold header block and star are covered by a chunky orange HOW TO PLAY sign in the leaderboard's style.
+- [x] 6. The kit hedges are replaced by round bushes with flower dots (big plus small ball per spot).
+- [x] 7. The raised edge blocks are raised planters now: a stone box (the collider) with a turf bed and flowers on top. The flat pale patches are under the new turf.
+- [x] 8. Rocks are clusters of three low kit boulders (Rock_A, Rock_B), half buried, tinted warm. Rock_C (the gravestone) is no longer used.
+- Minor: [x] corner pads have a bench and planter flowers; [x] the spawn is a round gold pad on a cream ring (the box is invisible); [x] the clipped hedge is gone with the hedges; [ ] fence colour at one corner not checked; [ ] per-player seat colours not done (optional).
 
 1. **Empty grass:** tables are specks with 20-30 stud gaps. Either fill the gaps or tighten the playable area:
    - flower beds, benches, drink stands, umbrellas;
