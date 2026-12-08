@@ -1,5 +1,6 @@
--- Sound effects. Free public Creator Store audio only (no uploads): DailySoundsFX (synthesized originals),
--- APMOfficial and ProSoundEffects (Roblox-licensed libraries). Checked loading in Studio 2026-12-07.
+-- Sound effects. Free public Creator Store audio only (no uploads). Picked by the owner on the SFX test board
+-- 2026-12-08 (docs/sfx-audit-2026-12-08.md). ProSoundEffects, APMOfficial and Roblox are Roblox-licensed;
+-- "community" ids are public uploads whose rights chain cannot be checked.
 -- Every button click is wired here once; scripts call Sfx.play for game events and Sfx.pour each frame.
 
 local Players = game:GetService("Players")
@@ -7,37 +8,62 @@ local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 
 local IDS = {
-	Pour = 9117865991, -- Pour Water In Glass 1 (ProSoundEffects), looped while pouring
-	Glug = 86074928120719, -- Bubble Pops (DailySoundsFX), on letting go
-	Lock = 138409154614452, -- Toggle Click (DailySoundsFX)
-	Drum = 1842251033, -- Snare Drum Roll (APMOfficial)
-	Pop = 106984966606682, -- Cartoon Pop (DailySoundsFX), reveal numbers
-	Win = 9039637289, -- Heavy Seven sting (APMOfficial), match win
-	Lose = 96795857757261, -- Power Down (DailySoundsFX)
-	Click = 106623224876186, -- Tiny Click (DailySoundsFX), every button + countdown tick
-	Coin = 130378474223829, -- Coin Pickup (DailySoundsFX), round win + purchases
-	Perfect = 138309872562566, -- Retro Coin Collect (DailySoundsFX)
-	Whoosh = 80984744279155, -- Fast Whoosh (DailySoundsFX), cup steal
-	Error = 91501650514390, -- Error Buzz (DailySoundsFX)
-	Crash = 9113966034, -- Crash Cymbal Metal Hit (ProSoundEffects), ends the drum roll
-	Tick = 138409154614452, -- Toggle Click (DailySoundsFX) pitched up: last-3-seconds countdown
+	Pour = 9126198262, -- Water Pouring Cu From Glass Bottle Burbling (ProSoundEffects), looped while pouring
+	PourBack = 9125498766, -- Drain Bubbling Liquid Gurgle (ProSoundEffects), looped while pouring back
+	Glug = 9120310416, -- Underwater Bubbles Short Bursts 6 (ProSoundEffects), on letting go
+	Lock = 9114026242, -- Date Stamp Big Office Impact 5 (ProSoundEffects)
+	Tick = 128707491647978, -- clock tick (community, sweigma), last-3-seconds countdown
+	RoundStart = 9125967307, -- Soccer Whistle (ProSoundEffects), round begins
+	Drum = 3075836786, -- Drumroll [loop] (community, BeezelduD), looped until the reveal
+	Crash = 9114024181, -- Cymbal Crashing Hits 6 (ProSoundEffects), ends the drum roll
+	Splash = 9125702687, -- Shallow Water Splash (ProSoundEffects), cups fill at the reveal
+	Pop = 109359226723492, -- cartoon bubble pop (community, ad0xsus), reveal numbers
+	Whoosh = 15674975792, -- Roblox_UI_Whoosh_03 (Roblox), cup steal
+	Perfect = 9116394876, -- Magic Glows Chiming Hits 2 (ProSoundEffects), perfect pour
+	RoundWin = 84385066333655, -- correct answer tone (community, FSya_P; mixkit re-upload)
+	RoundLose = 83600603085349, -- ui error pop (community, AtonykillerBX)
+	Tie = 92281884202566, -- Confused Whistle (community)
+	Win = 1846251701, -- Fortune Fun "Win" (APMOfficial), match win
+	Lose = 1846251702, -- Fortune Fun "Lose" (APMOfficial), match lose
+	ChairPop = 6075441854, -- Cartoon Spring Bounce (community, MysteryMilo), loser's chair
+	Confetti = 7368630054, -- Party Popper (community, J_Pitcairn), match-win confetti
+	Click = 15675059323, -- Roblox_UI_Bright_Click (Roblox), every button
+	Error = 75724642891938, -- W18_Locked_Clink (community, Iampopo1701)
+	Purchase = 134208887292061, -- cash-register-kaching (community, 404cynx; Pixabay-style re-upload)
+	PrizeTick = 15675032796, -- Roblox_UI_Small_Click (Roblox), each card passing on the prize reel
+	PrizeLand = 9126073001, -- Synth Sparkle Bell Ding 4 (ProSoundEffects), prize tier 1-3
+	PrizeRare = 9126072698, -- Synth Sparkle Bell Ding 2 (ProSoundEffects), prize tier 4-5
+	Notify = 106984966606682, -- Cartoon Pop (community, DailySoundsFX), guide hint / shop toast
 }
 local VOLUME = {
 	Pour = 0.55,
+	PourBack = 0.55,
 	Glug = 0.25,
 	Lock = 0.7,
+	Tick = 0.45,
+	RoundStart = 0.5,
 	Drum = 0.45,
+	Crash = 0.3,
+	Splash = 0.5,
 	Pop = 0.6,
+	Whoosh = 0.6,
+	Perfect = 0.55,
+	RoundWin = 0.5,
+	RoundLose = 0.3,
+	Tie = 0.4,
 	Win = 0.6,
 	Lose = 0.5,
+	ChairPop = 0.5,
+	Confetti = 0.5,
 	Click = 0.35,
-	Coin = 0.5,
-	Perfect = 0.55,
-	Whoosh = 0.6,
 	Error = 0.35,
-	Crash = 0.3,
-	Tick = 0.45,
+	Purchase = 0.5,
+	PrizeTick = 0.4,
+	PrizeLand = 0.5,
+	PrizeRare = 0.55,
+	Notify = 0.4,
 }
+local LOOPED = { Drum = true } -- a 0.7 s roll, looped until fadeOut
 
 local folder = Instance.new("Folder")
 folder.Name = "PourSfx"
@@ -48,6 +74,7 @@ for name, id in IDS do
 	s.Name = name
 	s.SoundId = "rbxassetid://" .. id
 	s.Volume = VOLUME[name] or 0.5
+	s.Looped = LOOPED[name] == true
 	s.Parent = folder
 	base[name] = s
 end
@@ -92,21 +119,28 @@ function Sfx.fadeOut(s, secs)
 	end)
 end
 
--- Pour loop: pitch climbs as the glass fills; pour-back plays it lower. mode = "pour" | "back" | "idle".
--- Letting go fades the stream out (0.08 s) and glugs once; quick taps and a lock skip the glug.
-local loop = base.Pour:Clone()
-loop.Looped = true
-loop.Parent = folder
+-- Pour loops: the stream's pitch climbs as the glass fills; pour-back is its own gurgle loop (played at 0.75,
+-- as auditioned). mode = "pour" | "back" | "idle". Letting go fades the loop out (0.08 s) and glugs once;
+-- quick taps and a lock skip the glug.
+local loops = {}
+for mode, name in { pour = "Pour", back = "PourBack" } do
+	local l = base[name]:Clone()
+	l.Looped = true
+	l.Parent = folder
+	loops[mode] = l
+end
 local lastMode = "idle"
 local startedAt, lastGlug, skipGlug = 0, 0, false
 function Sfx.noGlug()
 	skipGlug = true
 end
 function Sfx.pour(mode, fill)
+	if mode ~= lastMode and lastMode ~= "idle" then
+		Sfx.fadeOut(loops[lastMode], 0.08)
+	end
 	if mode == "idle" then
 		if lastMode ~= "idle" then
 			local held = os.clock() - startedAt
-			Sfx.fadeOut(loop, 0.08)
 			if not skipGlug and held > 0.25 and os.clock() - lastGlug > 0.4 then
 				lastGlug = os.clock()
 				Sfx.play("Glug", 1.1)
@@ -114,11 +148,14 @@ function Sfx.pour(mode, fill)
 			skipGlug = false
 		end
 	else
+		local loop = loops[mode]
 		loop.PlaybackSpeed = mode == "back" and 0.75 or 0.9 + 0.4 * math.clamp(fill or 0, 0, 1)
-		if lastMode == "idle" then
-			startedAt = os.clock()
+		if mode ~= lastMode then
+			if lastMode == "idle" then
+				startedAt = os.clock()
+			end
 			loop:SetAttribute("Fade", (loop:GetAttribute("Fade") or 0) + 1) -- cancel a fade still running
-			loop.Volume = base.Pour.Volume
+			loop.Volume = VOLUME[mode == "back" and "PourBack" or "Pour"]
 			loop:Play()
 		end
 	end

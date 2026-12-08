@@ -1266,6 +1266,9 @@ local function runReveal(id, s, late)
 			splash(w, i, pre[i])
 		end
 	end
+	if mine and (pre[1] > 0 or pre[2] > 0) then
+		Sfx.play("Splash")
+	end
 	if stale(0.85) then -- fill 0.6 + hold, numbers at 1.30s
 		return
 	end
@@ -1337,13 +1340,13 @@ local function runReveal(id, s, late)
 				Sfx.play("Perfect", 1.2)
 			elseif r.roundWinner == me then
 				Style.announce(gui, "ROUND WIN!", "win", 0.7)
-				Sfx.play("Coin")
+				Sfx.play("RoundWin")
 			elseif r.roundWinner then
 				Style.announce(gui, "ROUND LOST", "lose", 0.6)
-				Sfx.play("Lose", 1.4, 0.3)
+				Sfx.play("RoundLose", 1.4)
 			else
 				Style.announce(gui, "TIE!", "info", 0.6)
-				Sfx.play("Glug", 0.8, 0.4)
+				Sfx.play("Tie", 0.8)
 			end
 		end
 	end
@@ -1550,11 +1553,15 @@ local function onTable(s)
 	elseif s.phase == "Results" and newPhase and s.result and s.result.winner then
 		chairPop(w, 3 - s.result.winner)
 		local me = myIdx(s)
+		if me then
+			Sfx.play("ChairPop")
+		end
 		if me == s.result.winner then
 			Style.announce(gui, "YOU WIN!", "win", 1.8)
 			Sfx.play("Win")
 			Style.flash(gui, Color3.new(1, 1, 1), 0.35)
 			Style.confetti(gui, 70)
+			Sfx.play("Confetti")
 			Style.shake(camera, 0.25, 0.2)
 			winGlow(w, me, 2.5)
 		elseif me then
@@ -1586,6 +1593,7 @@ local function onTable(s)
 			end
 		end
 		if s.phase == "Choosing" and newPhase then
+			Sfx.play("RoundStart")
 			roundToken = s.token
 			draft = 0
 			lastSent = -1
