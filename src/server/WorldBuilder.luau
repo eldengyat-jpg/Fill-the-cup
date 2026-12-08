@@ -725,7 +725,7 @@ return function()
 	local g = Instance.new("SurfaceGui")
 	g.Face = Enum.NormalId.Front
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud -- the default fixed canvas squashed the lettering
-	g.PixelsPerStud = 40
+	g.PixelsPerStud = 16 -- TextScaled stops at 100 px, so a denser canvas would leave the lettering small
 	g.LightInfluence = 0
 	g.Parent = sign
 	local plate = Instance.new("Frame")
@@ -737,7 +737,7 @@ return function()
 	pc.CornerRadius = UDim.new(0.3, 0)
 	pc.Parent = plate
 	local pst = Instance.new("UIStroke")
-	pst.Thickness = 10
+	pst.Thickness = 5
 	pst.Color = Color3.fromHex("5A2600")
 	pst.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	pst.Parent = plate
@@ -760,7 +760,7 @@ return function()
 	tbox.Position = UDim2.fromScale(0.07, 0.14)
 	tbox.Size = UDim2.fromScale(0.86, 0.72)
 	tbox.Parent = plate
-	fancyText(tbox, "HOW TO PLAY", Color3.fromHex("FFFBEA"), Color3.fromHex("FFE066"), Color3.fromHex("5A2600"), 8)
+	fancyText(tbox, "HOW TO PLAY", Color3.fromHex("FFFBEA"), Color3.fromHex("FFE066"), Color3.fromHex("5A2600"), 4)
 	-- Clean flat paths with a darker border. The cross path sits 0.02 higher so the overlap never z-fights.
 	local function walk(name, size, pos, lift)
 		part({ Name = name .. "Edge", Size = size + Vector3.new(1, -0.04, 1), CFrame = CFrame.new(pos + Vector3.new(0, lift - 0.02, 0)), Color = Color3.fromHex("D9C49A"), CanQuery = false, Parent = world })
