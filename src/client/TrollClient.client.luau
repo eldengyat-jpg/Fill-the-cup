@@ -87,14 +87,65 @@ modal.Size = UDim2.fromOffset(0, 0)
 modal.Parent = panel
 
 local Z = body.ZIndex + 1
-local function heading(text, y)
-	return Style.label(body, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 26), Text = text, ZIndex = Z }, { stroke = 3 })
+-- Same look as SHOP / SKINS / CODES: opaque gradient cards (14 px corner, 3 px INK stroke, gold when
+-- picked), dark tag pills, and text >= 20 px so it stays >= 12 px drawn at the 0.6 phone scale.
+local function text(parent, props, stroke)
+	local l = Style.label(parent, props, { stroke = stroke or 2 })
+	l.TextScaled = false
+	l.TextSize = props.TextSize or 20
+	l.TextTruncate = Enum.TextTruncate.AtEnd
+	return l
+end
+local function card(parent, role, props)
+	local c = Instance.new("TextButton")
+	c.AutoButtonColor = false
+	c.Text = ""
+	c.BackgroundColor3 = Style.WHITE
+	c.BorderSizePixel = 0
+	c.ZIndex = Z
+	for k, v in props or {} do
+		(c :: any)[k] = v
+	end
+	Style.corner(c, 14)
+	local wash = Instance.new("UIGradient")
+	wash.Rotation = 90
+	wash.Parent = c
+	local st = Style.stroke(c, 3, Style.INK, Enum.ApplyStrokeMode.Border)
+	c.Parent = parent
+	local function set(picked)
+		local r = Style.ROLES[picked and "go" or role]
+		wash.Color = ColorSequence.new(r[1], r[3]) -- light top, deep bottom
+		st.Color = picked and Style.GOLD or Style.INK
+		st.Thickness = picked and 4 or 3
+	end
+	set(false)
+	return c, set
+end
+local function pill(parent, role, words)
+	local tag = Instance.new("Frame")
+	tag.AnchorPoint = Vector2.new(1, 0.5)
+	tag.AutomaticSize = Enum.AutomaticSize.X
+	tag.Position = UDim2.new(1, -10, 0.5, 0)
+	tag.Size = UDim2.fromOffset(0, 28)
+	tag.BackgroundColor3 = Style.ROLES[role][3]
+	tag.BorderSizePixel = 0
+	tag.ZIndex = parent.ZIndex + 1
+	Style.corner(tag, 14)
+	Style.stroke(tag, 2.5, Style.INK, Enum.ApplyStrokeMode.Border)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.Parent = tag
+	tag.Parent = parent
+	local l = text(tag, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), Text = words, ZIndex = tag.ZIndex + 1 })
+	l.TextTruncate = Enum.TextTruncate.None
+	return tag
 end
 
-heading("PICK A PLAYER", 0)
+text(body, { Size = UDim2.new(1, 0, 0, 26), Text = "PICK A PLAYER", TextSize = 22, ZIndex = Z }, 3)
 local list = Instance.new("ScrollingFrame")
 list.Position = UDim2.fromOffset(0, 30)
-list.Size = UDim2.new(1, 0, 1, -230)
+list.Size = UDim2.new(1, 0, 1, -244)
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.ScrollBarThickness = 8
@@ -104,7 +155,7 @@ list.CanvasSize = UDim2.new()
 list.ZIndex = Z
 list.Parent = body
 local grid = Instance.new("UIGridLayout")
-grid.CellSize = UDim2.new(0.5, -10, 0, 48)
+grid.CellSize = UDim2.new(0.5, -10, 0, 52)
 grid.CellPadding = UDim2.fromOffset(10, 10)
 grid.SortOrder = Enum.SortOrder.Name
 grid.Parent = list
@@ -113,66 +164,71 @@ listPad.PaddingTop = UDim.new(0, 4)
 listPad.PaddingLeft = UDim.new(0, 4)
 listPad.PaddingRight = UDim.new(0, 12)
 listPad.Parent = list
-local empty = Style.label(body, {
+local empty = text(body, {
 	Position = UDim2.fromOffset(0, 60),
 	Size = UDim2.new(1, 0, 0, 24),
 	Text = "Nobody else is here yet",
 	TextColor3 = Style.MID,
 	ZIndex = Z,
-}, { stroke = 0 })
+})
 
 local bottom = Instance.new("Frame")
 bottom.BackgroundTransparency = 1
 bottom.AnchorPoint = Vector2.new(0, 1)
 bottom.Position = UDim2.fromScale(0, 1)
-bottom.Size = UDim2.new(1, 0, 0, 192)
+bottom.Size = UDim2.new(1, 0, 0, 206)
 bottom.ZIndex = Z
 bottom.Parent = body
-Style.label(bottom, { Size = UDim2.new(1, 0, 0, 26), Text = "PICK A TROLL", ZIndex = Z }, { stroke = 3 })
-local KINDS = { { id = "flash", text = "FLASH" }, { id = "goofy", text = "GOOFY HEAD" } }
+text(bottom, { Size = UDim2.new(1, 0, 0, 26), Text = "PICK A TROLL", TextSize = 22, ZIndex = Z }, 3)
+-- Pill = how long it lasts, so each troll says what it does at a glance.
+local KINDS = { { id = "flash", text = "FLASH", time = "0.25 s" }, { id = "goofy", text = "GOOFY", time = "5 s" } }
 if Config.FEATURES.trollScare then
-	table.insert(KINDS, { id = "scare", text = "BOO!" }) -- off unless the owner turns it on
+	table.insert(KINDS, { id = "scare", text = "BOO!", time = "1 s" }) -- off unless the owner turns it on
 end
+local kindSet = {}
 local kindBtns = {}
 for i, k in KINDS do
 	local w = 1 / #KINDS
-	kindBtns[k.id] = Style.slab(bottom, k.text, "neutral", {
+	local c, set = card(bottom, "purple", {
 		Position = UDim2.new((i - 1) * w, i == 1 and 0 or 6, 0, 30),
-		Size = UDim2.new(w, -6, 0, 46),
-		ZIndex = Z,
+		Size = UDim2.new(w, -6, 0, 60),
 	})
+	text(c, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -100, 1, 0), Text = k.text, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 1 }, 3)
+	pill(c, "purple", k.time)
+	kindBtns[k.id], kindSet[k.id] = c, set
 end
 local payBtn = Style.slab(bottom, "SOON", "go", {
-	Position = UDim2.fromOffset(0, 86),
+	Position = UDim2.fromOffset(0, 102),
 	Size = UDim2.new(0.5, -6, 0, 52),
 	ZIndex = Z,
 })
 local blockBtn = Style.slab(bottom, "BLOCK TROLLS: OFF", "done", {
-	Position = UDim2.new(0.5, 6, 0, 86),
+	Position = UDim2.new(0.5, 6, 0, 102),
 	Size = UDim2.new(0.5, -6, 0, 52),
 	ZIndex = Z,
 })
-local hint = Style.label(bottom, {
-	Position = UDim2.fromOffset(0, 146),
-	Size = UDim2.new(1, 0, 0, 20),
+local hint = text(bottom, {
+	Position = UDim2.fromOffset(0, 160),
+	Size = UDim2.new(1, 0, 0, 46), -- two lines of 20 px on narrow windows
 	Text = "Lobby players only. Blocked players never get trolled.",
 	TextColor3 = Style.MID,
 	ZIndex = Z,
-}, { stroke = 0 })
-hint.TextScaled = false
-hint.TextSize = 24 -- >= 14 px drawn at the smallest window scale (0.6)
+})
+hint.TextTruncate = Enum.TextTruncate.None
+hint.TextWrapped = true
 
 local profile = nil -- from ShopService's "profile" push
 local pickedPlayer: Player? = nil
 local pickedKind = "flash"
 local rows: { [Player]: TextButton } = {}
+local rowSet: { [Player]: (boolean) -> () } = {}
 
 local function render()
-	for pl, b in rows do
-		Style.setRole(b, pl == pickedPlayer and "go" or "neutral")
+	for pl, set in rowSet do
+		set(pl == pickedPlayer)
 	end
-	for id, b in kindBtns do
-		Style.setRole(b, id == pickedKind and "go" or "neutral")
+	for id, set in kindSet do
+		set(id == pickedKind)
 	end
 	empty.Visible = next(rows) == nil
 	local charges = profile and profile.trollCharges or 0
@@ -188,24 +244,19 @@ local function addRow(pl: Player)
 	if pl == player or rows[pl] then
 		return
 	end
-	-- A slab's shadow is a sibling frame, so each grid cell is a plain frame holding one slab.
-	local cell = Instance.new("Frame")
-	cell.Name = string.lower(pl.DisplayName)
-	cell.BackgroundTransparency = 1
-	cell.ZIndex = Z
-	cell.Parent = list
-	local b = Style.slab(cell, pl.DisplayName, "neutral", { Size = UDim2.new(1, 0, 1, -6), ZIndex = Z })
-	b.Activated:Connect(function()
+	local c, set = card(list, "neutral", { Name = string.lower(pl.DisplayName) })
+	text(c, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), Text = pl.DisplayName, TextSize = 22, ZIndex = Z + 1 }, 3)
+	c.Activated:Connect(function()
 		pickedPlayer = pl
 		render()
 	end)
-	rows[pl] = b
+	rows[pl], rowSet[pl] = c, set
 	render()
 end
 local function removeRow(pl: Player)
 	if rows[pl] then
-		rows[pl].Parent:Destroy()
-		rows[pl] = nil
+		rows[pl]:Destroy()
+		rows[pl], rowSet[pl] = nil, nil
 	end
 	if pickedPlayer == pl then
 		pickedPlayer = nil
