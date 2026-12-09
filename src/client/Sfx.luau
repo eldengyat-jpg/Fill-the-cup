@@ -34,6 +34,7 @@ local IDS = {
 	PrizeLand = 9126073001, -- Synth Sparkle Bell Ding 4 (ProSoundEffects), prize tier 1-3
 	PrizeRare = 9126072698, -- Synth Sparkle Bell Ding 2 (ProSoundEffects), prize tier 4-5
 	Notify = 106984966606682, -- Cartoon Pop (community, DailySoundsFX), guide hint / shop toast
+	StreakUp = 9125524339, -- Electro Bubbles Synthy Spins Ascending Tones 19 (ProSoundEffects), own streak tag grows
 }
 local VOLUME = {
 	Pour = 0.55,
@@ -62,6 +63,7 @@ local VOLUME = {
 	PrizeLand = 0.5,
 	PrizeRare = 0.55,
 	Notify = 0.4,
+	StreakUp = 0.4,
 }
 local LOOPED = { Drum = true } -- a 0.7 s roll, looped until fadeOut
 
