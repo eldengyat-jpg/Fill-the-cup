@@ -254,7 +254,7 @@ function PlayerData.commit(player, fn)
 	local okSave, saved = pcall(save, player, false, copy)
 	local ok = okSave and saved == true
 	if ok then
-		fn(p) -- already ran cleanly on the copy
+		pcall(fn, p) -- already ran cleanly on the copy; pcall so the counters below always clear (the leave save waits on them)
 	end
 	committing[player] = committing[player] > 1 and committing[player] - 1 or nil
 	commitBusy[player] = nil
