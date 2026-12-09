@@ -254,7 +254,12 @@ for i, k in KINDS do
 	art.Size = UDim2.new(1, -8, 1, -8)
 	art.ZIndex = Z + 2
 	art.Parent = plate
-	text(r, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -30), Size = UDim2.new(1, -12, 0, 28), Text = k.name, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 1 }, 3)
+	local name = text(r, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -30), Size = UDim2.new(1, -12, 0, 28), Text = k.name, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 1 }, 3)
+	name.TextScaled = true -- 20-24 px: "GIANT HEAD" fits narrow phones and the 3-card deck
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MinTextSize = 20
+	cap.MaxTextSize = 24
+	cap.Parent = name
 	text(r, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 24), Text = k.does, TextColor3 = Style.MID, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 1 }, 2, Enum.Font.GothamBold)
 	kindBtns[k.id], kindSet[k.id] = r, set
 end

@@ -206,7 +206,7 @@ local panelCoins = label(panel.Header, {
 	ZIndex = panel.Header.ZIndex + 1,
 }, { stroke = 3 })
 -- One caption line under the header (the header already names the window).
-local subtitle = label(body, { Size = UDim2.new(1, 0, 0, 24), TextScaled = false, TextSize = 20, Text = "", TextColor3 = Style.MID, ZIndex = body.ZIndex }, { stroke = 2 })
+local subtitle = label(body, { Size = UDim2.new(1, 0, 0, 24), TextScaled = false, TextSize = 24, Text = "", TextColor3 = Style.MID, ZIndex = body.ZIndex }, { stroke = 2 })
 
 local function makeList()
 	local l = Instance.new("ScrollingFrame")
