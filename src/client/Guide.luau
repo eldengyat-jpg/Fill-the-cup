@@ -67,6 +67,7 @@ local pop, popScale, panel, header, headWash, titleLbl, artBox, artWash, artScal
 local pips = {}
 local arts = {} -- step key -> { frame, play() }
 local bubble, bubbleText
+local popHud, rail -- the pop-up's own ScreenGui; the lobby rail (ShopHud.Lobby.Rail) once it exists
 local loops = {} -- running art tweens (stopped on every step change)
 local showing = nil -- step key on screen
 local doneShown = false -- the YOU'RE READY card shows once
@@ -240,7 +241,17 @@ local function buildPopup(gui)
 	pop.Size = UDim2.fromOffset(W, H)
 	pop.Visible = false
 	pop.ZIndex = Z
-	pop.Parent = gui
+	-- Own ScreenGui at DisplayOrder 6: over the lobby rail (ShopHud 5), under TROLL / wheel / Streak Saver (7)
+	-- and Settings (9). Same insets as the HUD, so restPos' HUD-relative offsets still land right.
+	popHud = Instance.new("ScreenGui")
+	popHud.Name = "TutorialHud"
+	popHud.DisplayOrder = 6
+	popHud.ResetOnSpawn = false
+	popHud.IgnoreGuiInset = gui.IgnoreGuiInset
+	popHud.ScreenInsets = gui.ScreenInsets
+	popHud.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	popHud.Parent = gui.Parent
+	pop.Parent = popHud
 	popScale = Instance.new("UIScale")
 	popScale.Parent = pop
 
@@ -436,11 +447,13 @@ local function restPos()
 	local h = H * popScale.Scale
 	local x, y
 	if not st.seated then
-		local shop = g.Parent and g.Parent:FindFirstChild("ShopHud")
-		local rail = shop and shop:FindFirstChild("Rail", true)
 		if rail and rail.Visible then
 			x = rail.AbsolutePosition.X + rail.AbsoluteSize.X + 12 - g.AbsolutePosition.X
 			y = rail.AbsolutePosition.Y - g.AbsolutePosition.Y
+			if x + W * popScale.Scale > gs.X - 8 then -- no room right of the rail: under it instead
+				x = 16
+				y = rail.AbsolutePosition.Y + rail.AbsoluteSize.Y + 12 - g.AbsolutePosition.Y
+			end
 		else
 			x, y = 16, gs.Y * 0.22
 		end
@@ -520,6 +533,8 @@ local function render()
 	if not pop then
 		return
 	end
+	-- Lobby: hidden while the rail is (shop or another window open), so it never draws over the shop window.
+	popHud.Enabled = st.seated or not rail or rail.Visible
 	st.on = Guide.on
 	local key = TutorialSteps.stepFor(st)
 	if key == "done" and doneShown then
@@ -626,6 +641,24 @@ function Guide.mount(parent, _hint, r)
 			pop.Position = restPos()
 			task.defer(reaim)
 		end
+	end)
+	-- The rail scales and moves after the first placement (and hides behind windows): follow it, or the
+	-- pop-up stays where the rail-less fallback put it, on top of the rail.
+	task.spawn(function()
+		rail = refs.gui.Parent:WaitForChild("ShopHud"):WaitForChild("Lobby"):WaitForChild("Rail")
+		local function follow()
+			popHud.Enabled = st.seated or rail.Visible
+			if showing and not st.seated then
+				if slideTw then
+					slideTw:Cancel()
+				end
+				pop.Position = restPos()
+			end
+		end
+		for _, prop in { "AbsoluteSize", "AbsolutePosition", "Visible" } do
+			rail:GetPropertyChangedSignal(prop):Connect(follow)
+		end
+		follow()
 	end)
 end
 
