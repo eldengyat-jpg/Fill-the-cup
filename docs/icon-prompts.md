@@ -2,11 +2,11 @@
 
 These prompts redraw the 2D cup and drink icons so they match the v6 3D glass and bottle (commit 0cfce9c).
 The image tool is not chosen yet, so every prompt stands alone:
-- paste one whole quote block per message;
+- paste one whole quote block per message; two sheet prompts make 11 of the 12 icons;
 - the **Negative** line works inline ("Avoid: ...") or pasted into a separate negative-prompt field.
 
-Generate each icon as its own square image, not a sheet. Sheets drift in size and position, and the cups must line up
-to the pixel.
+Each sheet is a 3 x 2 grid of exact 512 x 512 cells, so cutting it gives finished icons. Sheets can drift in size
+and position, so the fit step below lines every cut icon up with the empty cup before upload.
 
 Sources:
 - `src/shared/Catalog.luau`: the icon list;
@@ -58,8 +58,8 @@ The rule covers every icon that shows liquid:
 
 Foam, whipped cream and bubbles count as liquid. Garnishes, straws, hands and sparkles do not.
 
-If the tool renders at 1024 x 1024, double every number: the band is **y 252 to 874**. Downscale to 512 with a smooth
-filter before checking.
+On a 3 x 2 sheet of 512 cells the band repeats in each cell: row 1 is y 126–437, row 2 is y 638–949. If a tool renders
+cells at 1024, double every number (y 252 to 874), and downscale to 512 with a smooth filter before checking.
 
 The prompts give the band as a percentage too (25 % to 85 % from the top), because most image tools ignore pixel numbers.
 Expect to fix the position by hand. See "Fit step" below.
@@ -104,7 +104,7 @@ Drink colours come from `Catalog.drinks` and are listed in each drink prompt.
 
 ## Shared style block
 
-Every prompt below already starts with this text. Edit it here first, then copy the change into each prompt.
+Both sheet prompts start with a sheet version of this text, and the mask fallback with a short version. Edit it here first, then copy the change into each prompt.
 
 > Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One object, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
 
@@ -116,21 +116,69 @@ Every prompt below already starts with this text. Edit it here first, then copy 
 
 ## Prompts
 
-### 1. Cup socket, empty (`hud_cup_empty.png`)
+There are 2 sheet prompts for 11 icons. The liquid mask is traced in an editor, not generated (see "Liquid mask" below).
 
-Make this first. It is the master for the mask (#2) and sets the glass for all 8 drinks.
+**Sheet layout (both sheets):**
+- 1536 x 1024, 3 columns x 2 rows.
+- Each cell is exactly 512 x 512, so a cut gives a finished 512 icon with no rescale.
+- The liquid band applies inside each cell: row 1 is y 126–437, row 2 is y 638–949.
 
-> Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One object, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
+Order:
+1. Generate Sheet A first.
+2. When generating Sheet B, attach Sheet A as a reference image and add "match the glass in the reference exactly", if the tool allows it.
+3. Sheet B repeats the empty cup in cell 6. Use it to check that both sheets drew the same glass, and keep the better of the two cups.
+
+If the tool cannot make 1536 x 1024, use three 1024 x 1024 sheets of 2 x 2 cells of 512: cells A1–A4, then A5, A6, B1 and B2, then B3–B6. Keep the same glass text and change only the cell list and grid size.
+
+### Sheet A: empty cup and drinks 1–5
+
+Cells, left to right, top row first:
+
+| Cell | File | Liquid |
+|---|---|---|
+| A1 | `hud_cup_empty.png` | none |
+| A2 | `drink_water.png` | `#2FA8FF` |
+| A3 | `drink_tangerine.png` | `#FF8A1E` |
+| A4 | `drink_grape.png` | `#8E44E0` |
+| A5 | `drink_blueraz.png` | `#1F5BFF` |
+| A6 | `drink_cherrycola.png` | `#8B1428` |
+
+> Style: a sprite sheet of bright, chunky cartoon game UI icons in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. The image is 1536 x 1024, split into an invisible grid of 3 columns and 2 rows of exactly 512 x 512 cells. Each icon is centred in its own cell with a small margin and never crosses into a neighbouring cell. Every glass is the same size, at the same spot in its cell. Fully transparent background (PNG with alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no grid lines, no watermark, no ground shadow, no border, no frame. Original designs only.
 >
-> An empty clear drinking tumbler, seen front-on with the camera slightly above. The glass is clearly taller than it is wide (about 1.45 to 1), with straight walls that taper from a wide rim down to a narrower base (the base is about three quarters of the rim width). Pale icy-blue glass tint (#DDF2FF), slightly see-through, with a darker blue (#A9D4F5) shading band on the right wall and one long white shine stripe down the left wall. At the top, a thick rolled near-white rim ring (#F4FBFF) drawn as a clean ellipse. At the bottom, a thick solid frosted base like a pale icy puck (#E3F5FF), about one ninth of the glass height. A small chunky gold five-point star (#FFC93C, orange shadow, white shine) sits on the front wall, left of centre, about 30 % down from the top of the canvas, tilted slightly: it marks the "full" line. The inside of the glass is empty and clean, with a faint flat ellipse for the floor just above the frosted base. Layout on a 512 canvas: rim ring 300 px wide, rim ellipse from 12 % to 22 % down, glass bottom at 97 % down. The empty inside must be one simple clear area from 25 % to 85 % down, because a liquid layer is placed there in game.
+> All six icons use the same drinking tumbler, drawn identically each time. It is clearly taller than wide (about 1.45 to 1), with straight walls tapering from a wide rim to a narrower base (base about three quarters of the rim width). The glass is pale icy blue (#DDF2FF), slightly see-through, with a darker blue (#A9D4F5) shading band on the right wall and one white shine stripe down the left wall. It has a thick rolled near-white rim ring (#F4FBFF) drawn as a clean ellipse, and a thick solid frosted icy base like a pale puck (#E3F5FF), about one ninth of the glass height. A small chunky gold five-point star (#FFC93C, orange shadow, white shine), tilted slightly, sits on the front wall left of centre, about 30 % down from the top of the cell: it marks the "full" line. In each cell the rim ring is about 300 px wide, the rim ellipse runs from 12 % to 22 % down the cell, and the glass bottom sits at 97 % down. When a glass holds a drink, the drink fills it exactly to the star line. Its flat oval top surface starts 25 % down the cell and its bottom rests on the frosted base 85 % down the cell. No drink above 25 % or below 85 % of the cell. Drink colours are bold and saturated, shown clearly through the glass. Drinks have no straw. Each has one garnish hooked on the left side of the rim.
 >
-> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, watermark, signature, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, multiple objects, cropped edges, perspective from below, motion blur, noise, liquid, ice, straw, handle, stem, wine glass, mug, paper cup, plastic cup lid, squat short glass, straight-sided cylinder, faceted or cut-crystal glass, patterns on the glass, more than one star.
+> Top row: (1) The tumbler empty and clean. The inside is one simple clear area from 25 % to 85 % down the cell, with a faint flat ellipse for the floor just above the frosted base. (2) Water: clear sky-blue water (#2FA8FF), lighter at the top, with three or four small air bubbles. Garnish: a bright yellow lemon wedge. (3) Tangerine Pop: bright tangerine-orange soda (#FF8A1E) with many small fizzy bubbles. Garnish: a round orange slice.
+> Bottom row: (4) Grape Fizz: vivid purple grape soda (#8E44E0) with fizzy bubbles. Garnish: a small bunch of three purple grapes with a green leaf. (5) Blue Raspberry: electric royal-blue slushy (#1F5BFF), icy and grainy with tiny white flecks, flat on top with no dome. Garnish: two plump blue raspberries on a small pick. (6) Cherry Cola: dark cherry-red cola (#8B1428) with a thin band of pale pink foam at the very top (the foam is the top of the drink and starts 25 % down, not higher) and small bubbles. Garnish: one glossy red cherry with a stem.
+>
+> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, watermark, signature, grid lines, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, icons crossing cell edges, glasses of different sizes or shapes, cropped edges, perspective from below, motion blur, noise, straw, umbrella, ice cubes sticking out, handle, stem, wine glass, mug, paper cup, squat short glass, faceted or cut-crystal glass, more than one star per glass, drink overflowing or spilling, drink above the rim, slushy dome or foam above the rim, pastel or washed-out drink colours, near-black or brown cola.
 
-**Liquid band:** the empty interior must cover y 126–437 so the mask (#2) fits inside the walls at every row.
+### Sheet B: drinks 6–8, both ability icons, and the empty cup again
 
-### 2. Cup liquid mask (`hud_cup_liquid.png`)
+| Cell | File | Liquid |
+|---|---|---|
+| B1 | `drink_sourapple.png` | `#7CE03A` |
+| B2 | `drink_peach.png` | `#FFB38A` |
+| B3 | `drink_strawlem.png` | `#FF6F9C` |
+| B4 | `ab_perfect.png` | golden juice, `#FFC93C` |
+| B5 | `ab_steal.png` | `#FF8A1E` |
+| B6 | check copy of `hud_cup_empty.png` | none |
 
-**Main path: trace it from the final #1 in an image editor. Do not generate it.** A generated mask will not line up
+Layout inside cells B4 and B5 keeps all liquid in the band:
+- **B4 bottle:** upper left of the cell, tipped about 110°. Its juice pools toward the neck and stays at or below 25 % down the cell. The spout is near x 300, y 230 of the cell.
+- **B4 and B5 glass:** lower right of the cell, about 230 px tall. Rim near y 290, juice from about y 330 to y 437, frosted base below y 437.
+
+> Style: a sprite sheet of bright, chunky cartoon game UI icons in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. The image is 1536 x 1024, split into an invisible grid of 3 columns and 2 rows of exactly 512 x 512 cells. Each icon is centred in its own cell with a small margin and never crosses into a neighbouring cell. Fully transparent background (PNG with alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no grid lines, no watermark, no ground shadow, no border, no frame. Original designs only.
+>
+> Every glass on this sheet is the same drinking tumbler (if a reference image is attached, match its glass exactly). It is clearly taller than wide (about 1.45 to 1), with straight walls tapering from a wide rim to a narrower base (base about three quarters of the rim width). The glass is pale icy blue (#DDF2FF), slightly see-through, with a darker blue (#A9D4F5) shading band on the right wall and one white shine stripe down the left wall. It has a thick rolled near-white rim ring (#F4FBFF) and a thick solid frosted icy base (#E3F5FF), about one ninth of the glass height. A small chunky gold five-point star (#FFC93C), tilted slightly, sits on the front wall left of centre, near the top: it marks the "full" line. In cells 1, 2, 3 and 6 the glass is drawn full size: rim ring about 300 px wide, rim ellipse from 12 % to 22 % down the cell, glass bottom at 97 % down. In those cells a drink fills it exactly to the star line: flat oval top 25 % down the cell, bottom on the frosted base 85 % down. Drink colours are bold and saturated. Drinks have no straw. Each has one garnish hooked on the left side of the rim. In every cell, all liquid stays between 25 % and 85 % of the cell height.
+>
+> Top row: (1) Sour Apple: neon lime-green drink (#7CE03A), lighter yellow-green at the top, a few small bubbles. Garnish: a crisp green apple slice with a white flesh edge. (2) Peach Cream: soft creamy peach-orange smoothie (#FFB38A), smooth and opaque, with a swirl of cream-white on the flat top, level with the drink (no whipped-cream dome). Garnish: a fuzzy peach slice with a pink blush. (3) Strawberry Lemonade: bright pink lemonade (#FF6F9C) with small bubbles and a few tiny strawberry seeds floating. Garnish: a whole red strawberry with green leaves and a thin yellow lemon wheel.
+> Bottom row: (4) Perfect Pour: in the upper left of the cell, a chubby round juice bottle tipped well past sideways, neck pointing down to the right. It is clear pale icy-blue plastic with round shoulders, a short neck with a collar ring, and no cap. On each side of its body is a plain yellow label panel (#FFD23A) with red bands (#E8243A) along the top and bottom edges, with nothing written on it. Golden juice pools toward the neck. Its red ribbed screw cap (#F2353D, vertical grip ribs, lighter red top) pops off into the air with a small motion arc. A smooth glowing golden juice stream (#FFC93C, white-hot centre line) arcs from the open neck into a smaller copy of the tumbler in the lower right of the cell. The tumbler fills with glowing golden juice up to just below its star. Four-point gold sparkles around it. (5) Juice Steal: in the lower right of the cell, a smaller copy of the tumbler holding bright orange juice (#FF8A1E), about two thirds full, with a few bubbles. From the upper left, a cartoon hand in a purple sleeve cuff with a gold button reaches in sneakily and pinches a pink-and-white striped bendy straw that dips into the juice. The straw is empty. Three short yellow tick marks near the hand and a purple swoosh motion line on the left. (6) The tumbler empty and clean, full size, exactly as described above. The inside is one simple clear area from 25 % to 85 % down the cell.
+>
+> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, writing or fruit pictures on the bottle label, watermark, signature, grid lines, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, icons crossing cell edges, glasses of different shapes, cropped edges, perspective from below, motion blur, noise, umbrella, ice cubes sticking out, handle, stem, mug, paper cup, squat short glass, more than one star per glass, drink overflowing or spilling, drink above the rim, whipped-cream dome, straw in the drink icons, juice inside the steal straw, cap still on the pouring bottle, long-necked glass bottle, wine bottle, jug, carton, can, realistic or creepy hand, pastel or washed-out drink colours, dark or olive green, beige or grey peach.
+
+### Liquid mask (`hud_cup_liquid.png`)
+
+**Main path: trace it from the final, cut `hud_cup_empty.png` in an image editor. Do not generate it.** A generated mask will not line up
 with the cup. Steps:
 1. Open the final, fitted `hud_cup_empty.png` (512 x 512) and add a new transparent layer.
 2. Select the inside of the glass between the inner walls, rows 126 to 437 only. Follow the taper row by row: it must not be a rectangle, or it pokes past the walls near the base.
@@ -150,130 +198,15 @@ with the cup. Steps:
 
 **Liquid band:** nonzero-alpha bounding box exactly y 126 to 437 (`getbbox()` gives `y0 = 126`, `y1 = 437`).
 
-### 3. Drinks (8 icons, `drink_<id>.png`)
-
-All 8 use the same glass as #1, at the same position and angle, filled to the 100 % line. One garnish sits on the
-left side of the rim.
-- **No straw:** the straw is the Juice Steal symbol, and the glass tips during the pour.
-- **No ice above the surface.**
-
-Only the drink line changes between prompts. Flavour readability comes from the liquid colour and the garnish.
-
-Each prompt below is complete. The shared part is repeated so each one can be pasted alone.
-
-#### 3.1 Water (`drink_water.png`, liquid `#2FA8FF`)
-
-> Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One object, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
->
-> A clear drinking tumbler full of a drink, seen front-on with the camera slightly above. The glass is clearly taller than wide (about 1.45 to 1), with straight walls tapering from a wide rim to a narrower base. Pale icy-blue glass (#DDF2FF), a thick rolled near-white rim ring (#F4FBFF), a thick solid frosted icy base (#E3F5FF), one white shine stripe down the left wall, and a small chunky gold five-point star (#FFC93C) on the front wall, left of centre, at the top edge of the drink. The drink fills the glass to the star line: a flat oval top surface starting 25 % down from the top of the canvas, and the drink's bottom resting on the frosted base 85 % down. No drink above 25 % or below 85 %. The drink colour is bold and saturated, shown clearly through the glass.
-> Drink: clear sky-blue water (#2FA8FF), lighter at the top surface, with three or four small round air bubbles inside. Garnish: a bright yellow lemon wedge hooked on the left side of the rim.
->
-> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, watermark, signature, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, multiple objects, cropped edges, perspective from below, motion blur, noise, straw, umbrella, ice cubes sticking out, handle, stem, mug, paper cup, squat short glass, drink overflowing or spilling, drink above the rim, pastel or washed-out drink colour.
-
-#### 3.2 Tangerine Pop (`drink_tangerine.png`, liquid `#FF8A1E`)
-
-> Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One object, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
->
-> A clear drinking tumbler full of a drink, seen front-on with the camera slightly above. The glass is clearly taller than wide (about 1.45 to 1), with straight walls tapering from a wide rim to a narrower base. Pale icy-blue glass (#DDF2FF), a thick rolled near-white rim ring (#F4FBFF), a thick solid frosted icy base (#E3F5FF), one white shine stripe down the left wall, and a small chunky gold five-point star (#FFC93C) on the front wall, left of centre, at the top edge of the drink. The drink fills the glass to the star line: a flat oval top surface starting 25 % down from the top of the canvas, and the drink's bottom resting on the frosted base 85 % down. No drink above 25 % or below 85 %. The drink colour is bold and saturated, shown clearly through the glass.
-> Drink: bright tangerine-orange soda (#FF8A1E), lighter orange at the top surface, with many small fizzy bubbles rising inside. Garnish: a round orange slice hooked on the left side of the rim.
->
-> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, watermark, signature, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, multiple objects, cropped edges, perspective from below, motion blur, noise, straw, umbrella, ice cubes sticking out, handle, stem, mug, paper cup, squat short glass, drink overflowing or spilling, drink above the rim, pastel or washed-out drink colour.
-
-#### 3.3 Grape Fizz (`drink_grape.png`, liquid `#8E44E0`)
-
-> Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One object, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
->
-> A clear drinking tumbler full of a drink, seen front-on with the camera slightly above. The glass is clearly taller than wide (about 1.45 to 1), with straight walls tapering from a wide rim to a narrower base. Pale icy-blue glass (#DDF2FF), a thick rolled near-white rim ring (#F4FBFF), a thick solid frosted icy base (#E3F5FF), one white shine stripe down the left wall, and a small chunky gold five-point star (#FFC93C) on the front wall, left of centre, at the top edge of the drink. The drink fills the glass to the star line: a flat oval top surface starting 25 % down from the top of the canvas, and the drink's bottom resting on the frosted base 85 % down. No drink above 25 % or below 85 %. The drink colour is bold and saturated, shown clearly through the glass.
-> Drink: vivid purple grape soda (#8E44E0), lighter violet at the top surface, with many small fizzy bubbles rising inside. Garnish: a small bunch of three round purple grapes with a green leaf, hooked on the left side of the rim.
->
-> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, watermark, signature, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, multiple objects, cropped edges, perspective from below, motion blur, noise, straw, umbrella, ice cubes sticking out, handle, stem, wine glass, mug, paper cup, squat short glass, drink overflowing or spilling, drink above the rim, pastel or washed-out drink colour.
-
-#### 3.4 Blue Raspberry (`drink_blueraz.png`, liquid `#1F5BFF`)
-
-> Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One object, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
->
-> A clear drinking tumbler full of a drink, seen front-on with the camera slightly above. The glass is clearly taller than wide (about 1.45 to 1), with straight walls tapering from a wide rim to a narrower base. Pale icy-blue glass (#DDF2FF), a thick rolled near-white rim ring (#F4FBFF), a thick solid frosted icy base (#E3F5FF), one white shine stripe down the left wall, and a small chunky gold five-point star (#FFC93C) on the front wall, left of centre, at the top edge of the drink. The drink fills the glass to the star line: a flat oval top surface starting 25 % down from the top of the canvas, and the drink's bottom resting on the frosted base 85 % down. No drink above 25 % or below 85 %. The drink colour is bold and saturated, shown clearly through the glass.
-> Drink: electric royal-blue slushy (#1F5BFF), visibly icy and grainy with tiny white ice flecks, flat on top (no dome). Garnish: two plump blue raspberries on a small pick, hooked on the left side of the rim.
->
-> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, watermark, signature, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, multiple objects, cropped edges, perspective from below, motion blur, noise, straw, umbrella, ice cubes sticking out, slushy dome above the rim, handle, stem, mug, paper cup, squat short glass, drink overflowing or spilling, pastel or washed-out drink colour, same blue as the glass.
-
-#### 3.5 Cherry Cola (`drink_cherrycola.png`, liquid `#8B1428`)
-
-> Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One object, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
->
-> A clear drinking tumbler full of a drink, seen front-on with the camera slightly above. The glass is clearly taller than wide (about 1.45 to 1), with straight walls tapering from a wide rim to a narrower base. Pale icy-blue glass (#DDF2FF), a thick rolled near-white rim ring (#F4FBFF), a thick solid frosted icy base (#E3F5FF), one white shine stripe down the left wall, and a small chunky gold five-point star (#FFC93C) on the front wall, left of centre, at the top edge of the drink. The drink fills the glass to the star line: a flat oval top surface starting 25 % down from the top of the canvas, and the drink's bottom resting on the frosted base 85 % down. No drink above 25 % or below 85 %. The drink colour is bold and saturated, shown clearly through the glass.
-> Drink: dark cherry-red cola (#8B1428) with a thin band of pale pink foam at the very top (the foam is the top of the drink and starts 25 % down, not higher), and small bubbles inside. Garnish: one glossy red cherry with a stem, hooked on the left side of the rim.
->
-> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, watermark, signature, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, multiple objects, cropped edges, perspective from below, motion blur, noise, straw, umbrella, ice cubes sticking out, foam overflowing the rim, handle, stem, mug, paper cup, squat short glass, drink spilling, near-black or brown drink colour.
-
-#### 3.6 Sour Apple (`drink_sourapple.png`, liquid `#7CE03A`)
-
-> Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One object, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
->
-> A clear drinking tumbler full of a drink, seen front-on with the camera slightly above. The glass is clearly taller than wide (about 1.45 to 1), with straight walls tapering from a wide rim to a narrower base. Pale icy-blue glass (#DDF2FF), a thick rolled near-white rim ring (#F4FBFF), a thick solid frosted icy base (#E3F5FF), one white shine stripe down the left wall, and a small chunky gold five-point star (#FFC93C) on the front wall, left of centre, at the top edge of the drink. The drink fills the glass to the star line: a flat oval top surface starting 25 % down from the top of the canvas, and the drink's bottom resting on the frosted base 85 % down. No drink above 25 % or below 85 %. The drink colour is bold and saturated, shown clearly through the glass.
-> Drink: neon lime-green sour apple drink (#7CE03A), lighter yellow-green at the top surface, with a few small bubbles. Garnish: a crisp green apple slice with a white flesh edge, hooked on the left side of the rim.
->
-> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, watermark, signature, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, multiple objects, cropped edges, perspective from below, motion blur, noise, straw, umbrella, ice cubes sticking out, handle, stem, mug, paper cup, squat short glass, drink overflowing or spilling, drink above the rim, dark or olive green, pastel or washed-out drink colour.
-
-#### 3.7 Peach Cream (`drink_peach.png`, liquid `#FFB38A`)
-
-> Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One object, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
->
-> A clear drinking tumbler full of a drink, seen front-on with the camera slightly above. The glass is clearly taller than wide (about 1.45 to 1), with straight walls tapering from a wide rim to a narrower base. Pale icy-blue glass (#DDF2FF), a thick rolled near-white rim ring (#F4FBFF), a thick solid frosted icy base (#E3F5FF), one white shine stripe down the left wall, and a small chunky gold five-point star (#FFC93C) on the front wall, left of centre, at the top edge of the drink. The drink fills the glass to the star line: a flat oval top surface starting 25 % down from the top of the canvas, and the drink's bottom resting on the frosted base 85 % down. No drink above 25 % or below 85 %. The drink colour is bold and saturated, shown clearly through the glass.
-> Drink: soft creamy peach-orange smoothie (#FFB38A), smooth and opaque, with a swirl of cream-white on the flat top surface. The cream stays inside the glass and level with the drink: no whipped-cream dome. Garnish: a fuzzy peach slice with a pink blush, hooked on the left side of the rim.
->
-> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, watermark, signature, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, multiple objects, cropped edges, perspective from below, motion blur, noise, straw, umbrella, whipped-cream dome above the rim, ice cubes, handle, stem, mug, paper cup, squat short glass, drink overflowing or spilling, beige or grey drink colour.
-
-#### 3.8 Strawberry Lemonade (`drink_strawlem.png`, liquid `#FF6F9C`)
-
-> Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One object, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
->
-> A clear drinking tumbler full of a drink, seen front-on with the camera slightly above. The glass is clearly taller than wide (about 1.45 to 1), with straight walls tapering from a wide rim to a narrower base. Pale icy-blue glass (#DDF2FF), a thick rolled near-white rim ring (#F4FBFF), a thick solid frosted icy base (#E3F5FF), one white shine stripe down the left wall, and a small chunky gold five-point star (#FFC93C) on the front wall, left of centre, at the top edge of the drink. The drink fills the glass to the star line: a flat oval top surface starting 25 % down from the top of the canvas, and the drink's bottom resting on the frosted base 85 % down. No drink above 25 % or below 85 %. The drink colour is bold and saturated, shown clearly through the glass.
-> Drink: bright pink strawberry lemonade (#FF6F9C), lighter pink at the top surface, with small bubbles and two or three tiny strawberry seeds floating inside. Garnish: a whole red strawberry with green leaves and a thin yellow lemon wheel, both hooked on the left side of the rim.
->
-> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, watermark, signature, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, multiple objects, cropped edges, perspective from below, motion blur, noise, straw, umbrella, ice cubes sticking out, handle, stem, mug, paper cup, squat short glass, drink overflowing or spilling, drink above the rim, red or magenta drink colour, pastel or washed-out drink colour.
-
-**Liquid band (all 8):** the drink, foam and cream sit between y 126 and 437. Garnishes may rise above the rim, but stay
-at least 8 px inside the canvas edge.
-
-### 4. Perfect Pour ability (`ab_perfect.png`)
-
-The v6 juice bottle, tipped, pours a glowing golden stream into the v6 glass. Everything liquid (the juice inside the
-bottle, the stream and the juice in the glass) sits between y 126 and 437.
-
-Layout on the 512 canvas:
-- **Bottle:** upper left, tipped about 110° so the neck points down to the right. Its body can rise above y 126, but the juice inside pools toward the neck and stays at or below y 126. The spout opening is near x 300, y 230.
-- **Stream:** falls from the spout to the glass surface, y 230 to about y 330.
-- **Glass:** lower right, about 230 px tall. Rim near y 290, juice from y 330 to y 437, frosted base from y 437 down to about y 490.
-
-> Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One small icon scene, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
->
-> A magic "perfect pour" moment. In the upper left, a chubby round juice bottle is tipped well past sideways, its neck pointing down to the right. The bottle is clear pale icy-blue plastic (#DDF2FF) with round shoulders, a short neck with a collar ring and no cap (it is open). On each side of the body is a plain yellow label panel (#FFD23A) with a red band (#E8243A) along its top and bottom edges, with nothing written on it. Through the clear middle of the bottle, golden juice pools toward the neck. Its red ribbed screw cap (#F2353D, vertical grip ribs, lighter red top) pops off into the air just above the bottle with a small motion arc. A smooth glowing golden juice stream (#FFC93C core, white-hot centre line) arcs from the open neck down into a clear tapered tumbler in the lower right. The tumbler is clearly taller than wide, with pale icy-blue glass, a thick rolled near-white rim ring, a thick frosted icy base and a small gold star on the front wall near the top. It is filling with glowing golden juice up to just below the star. Four-point gold sparkles around the stream and the glass. All the juice (inside the bottle, the stream and inside the glass) stays between 25 % and 85 % of the canvas height. The glass's frosted base sits below 85 %.
->
-> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, writing on the label, fruit picture on the label, watermark, signature, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, cropped edges, motion blur, noise, glass bottle with a long thin neck, wine bottle, jug, carton, can, cap still on the bottle, splashes or spilled juice, juice overflowing the glass, straw, hand.
-
-### 5. Juice Steal ability (`ab_steal.png`)
-
-A sneaky cartoon hand sips from the v6 glass with a striped bendy straw. The glass sits lower right, as in #4. The juice
-in it sits between y 330 and y 437, and the straw carries no visible juice.
-
-> Style: a single bright, chunky cartoon game UI icon in a polished mobile-game style. Thick dark-navy outline (#160F2B) around every shape, about 12 px at 512 px, with round joins. Soft cel shading with one highlight tone and one shadow tone, saturated candy colours, slightly exaggerated proportions, small white shine marks. Light comes from the upper left. Front-on view with the camera slightly above. One small icon scene, centred, filling the square canvas with a small margin. Square 512 x 512 (or 1024 x 1024) PNG with a fully transparent background (alpha). If transparency is not possible, use a solid flat #FF00FF magenta background with no gradient and no shadow. No text, no letters, no numbers, no labels, no logos, no watermark, no ground shadow, no border, no frame. Original design only.
->
-> A sneaky juice steal. In the lower right, a clear tapered tumbler, clearly taller than wide, with pale icy-blue glass (#DDF2FF), a thick rolled near-white rim ring (#F4FBFF), a thick frosted icy base (#E3F5FF) and a small gold star (#FFC93C) on the front wall near the top. It holds bright orange juice (#FF8A1E) with a few bubbles, filled about two thirds. From the upper left, a cartoon hand in a purple sleeve cuff with a gold button reaches in sneakily. It pinches a pink-and-white striped bendy straw that dips into the juice. Three short yellow "sneaky" tick marks near the hand and a purple swoosh motion line on the left. The juice stays between 60 % and 85 % of the canvas height. The glass's frosted base sits below 85 %. The straw is empty: no juice shows inside it.
->
-> Negative: Avoid: text, letters, numbers, logos, real product labels or brand marks, watermark, signature, background scene, gradient background, checkerboard pattern drawn into the image, drop shadow on the background, frame or border, photorealism, 3D render look, thin or sketchy outlines, grey outlines, cropped edges, motion blur, noise, juice inside the straw, spilled juice, squat short glass, mug, paper cup, bottle, realistic hand, creepy or scary hand, claws, gloves with logos.
-
----
-
 ## Fit step (after generating, before the checklist)
 
 Image tools will not land on exact pixel rows. For each delivered image:
 1. Remove the background if it is magenta (`#FF00FF`), and erase the leftover pink fringe.
-2. Scale the image down to 512 x 512 (from 1024, or crop to square first).
+2. Scale the sheet so each cell is 512 x 512 (1536 x 1024 for a 3 x 2 sheet). Cut the cells along the 512 grid and name them from the sheet tables. If an icon crosses a cell edge, cut a 512 square centred on that icon instead.
 3. Make two horizontal guide lines at y 126 and y 437.
 4. Scale and move the icon until its liquid sits inside the guides. For the cup and drinks, the full surface's back edge should touch y 126, and the liquid bottom should touch y 437.
 5. Cup and drinks: put the result over the final `hud_cup_empty.png` at 50 % opacity. The glass outlines should match within about 4 px.
-6. Make the mask (#2) last, from the fitted cup.
+6. Make the liquid mask last, from the fitted cup.
 
 ---
 
