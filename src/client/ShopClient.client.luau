@@ -428,7 +428,8 @@ end
 local profile = nil
 local cards = {}
 
--- Locked items show a clean price tag with a thin progress strip under it, in the buy slab's spot.
+-- Locked items show a clean price tag with a progress strip under it, in the buy slab's spot:
+-- 30 px tag + 4 px gap + 8 px strip = the slab's 42 px, so every card bottom lines up.
 -- Frames, not buttons: no press feedback and the gamepad never selects them. Keyed by the slab.
 -- Price text is a fixed 24 px so it stays >= 14 px at the 0.6 phone scale.
 local bars = {}
@@ -445,29 +446,38 @@ local function lockBar(card, action)
 	tag.BackgroundColor3 = Style.INK
 	tag.BackgroundTransparency = 0.45
 	tag.BorderSizePixel = 0
-	tag.Size = UDim2.new(1, 0, 1, -10)
+	tag.Size = UDim2.new(1, 0, 0, 30)
 	tag.ZIndex = bar.ZIndex
 	tag.Parent = bar
-	Style.corner(tag, 16)
+	Style.corner(tag, 15)
 	Style.stroke(tag, 2.5, Style.INK, Enum.ApplyStrokeMode.Border)
-	local text = label(tag, { Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, 0), TextScaled = false, TextSize = 24, ZIndex = bar.ZIndex + 1 }, { stroke = 2.5 })
+	local text = label(tag, { Size = UDim2.fromScale(1, 1), TextScaled = false, TextSize = 24, ZIndex = bar.ZIndex + 1 }, { stroke = 2.5 })
+	-- Rounded track, inset to the tag's straight edge so it lines up under the price.
 	local track = Instance.new("Frame")
 	track.AnchorPoint = Vector2.new(0, 1)
 	track.BackgroundColor3 = Style.INK
-	track.BackgroundTransparency = 0.4
+	track.BackgroundTransparency = 0.5
 	track.BorderSizePixel = 0
-	track.Position = UDim2.new(0, 6, 1, 0)
-	track.Size = UDim2.new(1, -12, 0, 6)
+	track.Position = UDim2.new(0, 12, 1, 0)
+	track.Size = UDim2.new(1, -24, 0, 8)
 	track.ZIndex = bar.ZIndex
 	track.Parent = bar
-	Style.corner(track, 3)
+	Style.corner(track, 4)
 	local fill = Instance.new("Frame")
 	fill.BorderSizePixel = 0
-	fill.BackgroundColor3 = Style.CASH
+	fill.BackgroundColor3 = Style.WHITE
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.ZIndex = bar.ZIndex + 1
 	fill.Parent = track
-	Style.corner(fill, 3)
+	Style.corner(fill, 4)
+	local shine = Instance.new("UIGradient")
+	shine.Rotation = 90
+	shine.Color = ColorSequence.new(Style.CASH, Style.GREEN)
+	shine.Parent = fill
+	-- Never thinner than the strip is tall, so a low % is a small round dot, not a sliver.
+	local minW = Instance.new("UISizeConstraint")
+	minW.MinSize = Vector2.new(8, 0)
+	minW.Parent = fill
 	bars[action] = { bar = bar, fill = fill, text = text }
 end
 
@@ -610,7 +620,9 @@ local function setAction(b, stroke, equipped, owned, price)
 	b.Visible = not locked
 	lock.bar.Visible = locked
 	if locked then
-		lock.fill.Size = UDim2.fromScale(math.clamp(profile.coins / price, 0, 1), 1)
+		local frac = math.clamp(profile.coins / price, 0, 1)
+		lock.fill.Size = UDim2.fromScale(frac, 1)
+		lock.fill.Visible = frac > 0
 		lock.text.Text = Style.cash(price)
 		return
 	end

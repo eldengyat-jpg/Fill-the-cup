@@ -59,7 +59,7 @@ return {
 	FEATURES = {
 		perfectPour = true, -- false = nobody can arm it; owned charges are kept
 		juiceSteal = true,
-		trollScare = false, -- TROLL jumpscare: stays off unless the owner turns it on
+		trollScare = true, -- TROLL BOO! jumpscare (owner turned it on 2026-12-08); false hides the card
 	},
 	-- TROLL look and sound. Sounds are free licensed Creator Store audio only (no user re-uploads).
 	TROLL = {
@@ -67,7 +67,7 @@ return {
 		headScale = 3.5, -- head size while goofy (normal is 1)
 		flashSound = 9113024908, -- 35mm Camera Flash 1 (ProSoundEffects)
 		popSound = 106984966606682, -- Cartoon Pop (DailySoundsFX): low when the head grows, high when it shrinks
-		scareSound = 0, -- 0 = silent; pick a licensed sound before turning FEATURES.trollScare on
+		scareSound = 0, -- 0 = silent; the SFX chat picks a licensed Creator Store sound
 		scareImage = "", -- "rbxassetid://..." of the BOO picture; "" = a big "BOO!" text
 		icons = { flash = "", goofy = "", scare = "" }, -- "rbxassetid://..." troll pictures; "" = TROLL tile icon
 	},

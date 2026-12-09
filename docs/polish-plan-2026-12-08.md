@@ -10,7 +10,7 @@ Their findings are merged below, and I picked one answer wherever they disagreed
 Standing rules:
 - No publishing.
 - Robux products stay OFF until real product IDs exist.
-- The jumpscare stays off.
+- The BOO! jumpscare is on (owner, 2026-12-08); Reduced flashes/motion get a soft version.
 - Genre conventions only; never copy a specific game.
 
 Coordination: the "Game audit and final polish" session owns the PourWorld layout. In its branch `claude/game-audit-polish-05b970`, the fence has moved, the showroom is at SZ0 = 72, and the stage and tables have moved. Do map items with that session, not against it.
@@ -112,7 +112,7 @@ Layout:
 
 **Config:**
 - Add `Config.PRODUCTS.troll = 0`.
-- Add `Config.FEATURES.trollScare = false`; the jumpscare stays off.
+- `Config.FEATURES.trollScare` is `true` (owner, 2026-12-08); set it to `false` to hide BOO!.
 
 **Client:**
 - The tile and window always show. While the ID is 0, the PAY slab is dimmed and reads "SOON".
