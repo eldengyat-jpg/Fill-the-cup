@@ -433,7 +433,7 @@ local function startMatch(t, practice)
 		local o = t.occ[i]
 		local p = typeof(o) == "Instance" and PlayerData.get(o)
 		if p then
-			private(o, { op = "guide", on = not p.tutorialDone }) -- before the Ready snapshot
+			private(o, { op = "guide", on = not p.tutorialDone or Config.FORCE_TUTORIAL }) -- before the Ready snapshot
 			Meta.step(o, 3)
 			Meta.step(o, 6)
 			Meta.event(o, "MatchStart", 1, { practice and "bot" or "human" })
@@ -942,6 +942,19 @@ ToServer.OnServerEvent:Connect(function(player, op, a, b)
 		for _, t in tables do
 			ToClient:FireClient(player, "table", t.lastSnap or snapshot(t))
 		end
+		-- New player: the tutorial's SIT DOWN card (onJoin sends it too; either may beat the listener).
+		local p = PlayerData.get(player)
+		if p and (not p.tutorialDone or Config.FORCE_TUTORIAL) then
+			private(player, { op = "guide", on = true })
+		end
+	elseif op == "skipGuide" then
+		local p = PlayerData.get(player)
+		if p and not p.tutorialDone then
+			PlayerData.update(player, function(q)
+				q.tutorialDone = true
+			end)
+			Meta.event(player, "TutorialSkipped", 1, { seatedIn(player) and "table" or "lobby" })
+		end
 	elseif op == "quickplay" then
 		Meta.event(player, "QuickPlayPressed")
 		quickPlay(player)
@@ -1060,6 +1073,9 @@ local function onJoin(player)
 		return
 	end
 	Meta.step(player, 1)
+	if not PlayerData.get(player).tutorialDone or Config.FORCE_TUTORIAL then
+		private(player, { op = "guide", on = true }) -- new player: the tutorial's SIT DOWN card
+	end
 	-- Return tracking: count distinct days played and flag next-day returns (D1 retention in custom events).
 	local p = PlayerData.get(player)
 	local today = PlayerData.utcDay()

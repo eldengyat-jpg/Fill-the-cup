@@ -343,16 +343,24 @@ end
 -- Window: studded coloured header with a big title and a square red X, dark body below.
 -- Returns panel, body, close.
 function Style.window(parent, title, role, props)
-	local panel = Style.panel(parent, props, 6)
+	local panel = Style.panel(parent, props, 14)
 	panel.BackgroundTransparency = 0 -- opaque: windows sit over HUD buttons that would show through
+	panel.BackgroundColor3 = Style.WHITE -- the gradient below gives the body its colour
+	panel:FindFirstChildOfClass("UIStroke").Thickness = 4
 	local c = Style.ROLES[role] or Style.ROLES.danger
+	-- Solid dusk body, faintly tinted with the window's colour at the top.
+	local bodyWash = Instance.new("UIGradient")
+	bodyWash.Name = "BodyWash"
+	bodyWash.Rotation = 90
+	bodyWash.Color = ColorSequence.new(c[3]:Lerp(Style.DUSK_HI, 0.7), Style.DUSK)
+	bodyWash.Parent = panel
 	local header = Instance.new("Frame")
 	header.Name = "Header"
 	header.Size = UDim2.new(1, 0, 0, 74)
 	header.BackgroundColor3 = Style.WHITE
 	header.BorderSizePixel = 0
 	header.ZIndex = panel.ZIndex + 1
-	Style.corner(header, 6)
+	Style.corner(header, 14)
 	Style.stroke(header, 3)
 	local g = Instance.new("UIGradient")
 	g.Rotation = 90

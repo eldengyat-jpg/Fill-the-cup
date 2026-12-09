@@ -660,7 +660,14 @@ for btn, art in { [perfectBtn] = Catalog.ICONS.perfect, [stealBtn] = Catalog.ICO
 	badge.ZIndex = btn.ZIndex + 2
 	badge.Parent = btn
 end
-Guide.mount(hud, KEYS and "Hold left-click to pour" or (UserInputService.GamepadEnabled and "Hold RT to pour" or "Hold POUR"))
+Guide.mount(hud, KEYS and "Hold left-click to pour" or (UserInputService.GamepadEnabled and "Hold RT to pour" or "Hold POUR"), {
+	gui = gui, -- step cards also show in the lobby, where hud is hidden
+	quickPlay = quickPlay,
+	pour = pourBtn,
+	lock = lockBtn,
+	kind = KEYS and "pc" or (UserInputService.GamepadEnabled and "pad" or "touch"),
+	toServer = ToServer,
+})
 local abil = nil -- latest private ability state from the server
 local renderAbilities -- defined after the input helpers
 

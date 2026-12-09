@@ -1,21 +1,459 @@
--- First-match guide: one coach line above the controls that tells a new player what to do next.
--- The server turns it on (op "guide") for players whose profile has not finished a match yet.
--- Text only: it never pauses the timer.
+-- New-player tutorial: four animated step cards (SIT DOWN, POUR, LOCK IN, BIGGER CUP WINS), each shown
+-- when the player needs it and moved on by doing it, plus a one-line coach pill for later tips.
+-- The server turns it on (op "guide") for players whose profile has not finished a match yet, in the
+-- lobby and again at match start. Which card shows comes from TutorialSteps.stepFor (pure, tested).
+-- Nothing here pauses the timer.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Style = require(ReplicatedStorage.Shared:WaitForChild("Style"))
 local Config = require(ReplicatedStorage.Shared:WaitForChild("Config"))
+local Catalog = require(ReplicatedStorage.Shared:WaitForChild("Catalog"))
+local TutorialSteps = require(ReplicatedStorage.Shared:WaitForChild("TutorialSteps"))
 
 local Guide = { on = false }
 
-local pill, label, pourHint
-local stage = nil -- "pour" | "lock" while round 1 is being taught
+local refs -- { gui, quickPlay, pour, lock, kind = "pc" | "touch" | "pad", toServer }
+local pill, label
+local stage = nil -- "lock" once round 1 is locked (coach line), else nil
 local round = 0
 local abilityShown = false
 
-function Guide.mount(parent, hint)
-	pourHint = hint
+-- Tutorial state fed to TutorialSteps.stepFor.
+local st = { on = false, seated = false, phase = nil, round = 0, poured = 0, locked = false }
+
+----------------------------------------------------------------- step card art and copy
+-- verb[kind]: the word on the bouncing bubble over the button to press.
+local STEPS = {
+	{
+		title = "SIT DOWN",
+		role = "info",
+		sub = { pc = "Click QUICK PLAY or sit at a table", touch = "Tap QUICK PLAY or sit at a table", pad = "Pick QUICK PLAY or sit at a table" },
+		verb = { pc = "CLICK", touch = "TAP", pad = "A" },
+		target = "quickPlay",
+	},
+	{
+		title = "HOLD TO POUR",
+		role = "pour",
+		sub = { pc = "Hold left-click to fill your cup", touch = "Hold POUR to fill your cup", pad = "Hold RT to fill your cup" },
+		verb = { pc = "HOLD", touch = "HOLD", pad = "RT" },
+		target = "pour",
+	},
+	{
+		title = "LOCK IN",
+		role = "go",
+		sub = { pc = "Click LOCK IN before time runs out", touch = "Tap LOCK IN before time runs out", pad = "Press X before time runs out" },
+		verb = { pc = "CLICK", touch = "TAP", pad = "X" },
+		target = "lock",
+	},
+	{
+		title = "BIGGER CUP WINS!",
+		role = "premium",
+		sub = { all = "One bottle lasts the WHOLE match!" },
+	},
+	done = {
+		title = "YOU'RE READY!",
+		role = "go",
+		sub = { all = ("First to %d wins · save your juice"):format(Config.WIN_TARGET) },
+	},
+}
+
+local card, cardScale, artBox, artWash, titleLbl, subLbl, skipBtn
+local dots = {}
+local arts = {} -- step key -> { frame, play() }
+local bubble, bubbleText
+local loops = {} -- running tweens (stopped on every step change)
+local showing = nil -- step key on screen
+local doneShown = false -- the YOU'RE READY card shows once
+local bubbleTw = nil -- the bubble's bob (separate from the art loops)
+local token = 0 -- bumps on every step change; delayed art beats check it
+local lobbyLift = 0 -- px from the bottom edge to the card in the lobby
+local offsetControls, offsetAbove = 182, 272 -- px from the bottom edge (TableClient's applyLayout)
+local lastAbove = false
+
+local function stopLoops()
+	for _, tw in loops do
+		tw:Cancel()
+	end
+	table.clear(loops)
+end
+
+-- Looping or one-shot tween that stops on the next step change. Skipped under reduced motion.
+local function play(obj, info, goal)
+	if Style.reduced() then
+		return
+	end
+	local tw = TweenService:Create(obj, info, goal)
+	table.insert(loops, tw)
+	tw:Play()
+end
+local BOB = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+
+local function img(parent, id, props)
+	local im = Instance.new("ImageLabel")
+	im.BackgroundTransparency = 1
+	im.Image = id
+	im.ScaleType = Enum.ScaleType.Fit
+	for k, v in props do
+		(im :: any)[k] = v
+	end
+	im.Parent = parent
+	return im
+end
+
+-- A cup that fills from the bottom: the liquid mask sits in a bottom-anchored clip frame at the
+-- cup's full size, so growing the clip reveals more liquid instead of squashing it.
+local function cup(parent, w, h, color, props)
+	local f = Instance.new("Frame")
+	f.BackgroundTransparency = 1
+	f.Size = UDim2.fromOffset(w, h)
+	for k, v in props do
+		(f :: any)[k] = v
+	end
+	f.Parent = parent
+	local clip = Instance.new("Frame")
+	clip.BackgroundTransparency = 1
+	clip.ClipsDescendants = true
+	clip.AnchorPoint = Vector2.new(0, 1)
+	clip.Position = UDim2.fromScale(0, 1)
+	clip.Size = UDim2.fromScale(1, 0)
+	clip.ZIndex = f.ZIndex
+	clip.Parent = f
+	img(clip, Catalog.ICONS.cupLiquid, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromOffset(w, h),
+		ImageColor3 = color,
+		ZIndex = f.ZIndex,
+	})
+	img(f, Catalog.ICONS.cupEmpty, { Size = UDim2.fromScale(1, 1), ZIndex = f.ZIndex + 1 })
+	return f, clip
+end
+
+local function buildArt(z)
+	local function holder()
+		local f = Instance.new("Frame")
+		f.BackgroundTransparency = 1
+		f.Size = UDim2.fromScale(1, 1)
+		f.Visible = false
+		f.ZIndex = z
+		f.Parent = artBox
+		return f
+	end
+
+	-- 1 SIT DOWN: a chair hopping on the spot.
+	do
+		local f = holder()
+		local chair = img(f, Catalog.ICONS.chair, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(76, 76), ZIndex = z })
+		arts[1] = { frame = f, play = function()
+			chair.Position = UDim2.new(0.5, 0, 0.5, 4)
+			play(chair, BOB, { Position = UDim2.new(0.5, 0, 0.5, -6) })
+		end }
+	end
+
+	-- 2 POUR: the cup fills up again and again.
+	do
+		local f = holder()
+		local _, clip = cup(f, 64, 76, Style.ROLES.pour[2], { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = z })
+		arts[2] = { frame = f, play = function()
+			clip.Size = UDim2.fromScale(1, Style.reduced() and 0.6 or 0)
+			play(clip, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1, false, 0.5), { Size = UDim2.fromScale(1, 0.7) })
+		end }
+	end
+
+	-- 3 LOCK IN: a little green LOCK IN button that pulses.
+	do
+		local f = holder()
+		local b = Instance.new("Frame")
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.Position = UDim2.fromScale(0.5, 0.5)
+		b.Size = UDim2.fromOffset(80, 40)
+		b.BackgroundColor3 = Style.WHITE
+		b.ZIndex = z
+		Style.corner(b, 8)
+		Style.stroke(b, 3)
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Color = ColorSequence.new(Style.ROLES.go[1], Style.ROLES.go[2])
+		g.Parent = b
+		Style.label(b, { Size = UDim2.fromScale(1, 1), Text = "LOCK IN", ZIndex = z + 1 }, { stroke = 2 })
+		local pad = Instance.new("UIPadding")
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
+		pad.Parent = b
+		local sc = Instance.new("UIScale")
+		sc.Parent = b
+		b.Parent = f
+		arts[3] = { frame = f, play = function()
+			sc.Scale = 1
+			play(sc, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.14 })
+		end }
+	end
+
+	-- 4 BIGGER CUP WINS: two cups fill, the bigger one gets the crown.
+	do
+		local f = holder()
+		local _, left = cup(f, 38, 46, Style.ROLES.go[2], { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.3, 0, 1, -8), ZIndex = z })
+		local _, right = cup(f, 38, 46, Style.ROLES.purple[2], { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.72, 0, 1, -8), ZIndex = z })
+		local crown = img(f, Catalog.ICONS.crown, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.3, 0, 1, -54), Size = UDim2.fromOffset(34, 30), ZIndex = z + 2 })
+		local crownScale = Instance.new("UIScale")
+		crownScale.Parent = crown
+		arts[4] = { frame = f, play = function()
+			if Style.reduced() then
+				left.Size, right.Size, crownScale.Scale = UDim2.fromScale(1, 0.8), UDim2.fromScale(1, 0.45), 1
+				return
+			end
+			left.Size, right.Size, crownScale.Scale = UDim2.fromScale(1, 0), UDim2.fromScale(1, 0), 0
+			local fill = TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			play(left, fill, { Size = UDim2.fromScale(1, 0.8) })
+			play(right, fill, { Size = UDim2.fromScale(1, 0.45) })
+			play(crownScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.75), { Scale = 1 })
+		end }
+	end
+
+	-- done: a big check mark pops in.
+	do
+		local f = holder()
+		local check = img(f, Catalog.ICONS.check, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(70, 70), ZIndex = z })
+		local sc = Instance.new("UIScale")
+		sc.Parent = check
+		arts.done = { frame = f, play = function()
+			sc.Scale = Style.reduced() and 1 or 0
+			play(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+		end }
+	end
+end
+
+-- The card: art box on the left, title, one short line, four progress dots, SKIP.
+local function buildCard(gui)
+	local Z = 42
+	card = Style.panel(gui, {
+		Name = "TutorialCard",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -200),
+		Size = UDim2.fromOffset(500, 116),
+		BackgroundTransparency = 0.08,
+		Visible = false,
+		ZIndex = Z,
+	}, 18)
+	cardScale = Instance.new("UIScale")
+	cardScale.Parent = card
+	artBox = Instance.new("Frame")
+	artBox.Position = UDim2.fromOffset(10, 10)
+	artBox.Size = UDim2.fromOffset(96, 96)
+	artBox.BackgroundColor3 = Style.WHITE
+	artBox.ZIndex = Z + 1
+	Style.corner(artBox, 14)
+	Style.stroke(artBox, 3)
+	artWash = Instance.new("UIGradient")
+	artWash.Rotation = 90
+	artWash.Parent = artBox
+	artBox.Parent = card
+	buildArt(Z + 2)
+
+	titleLbl = Style.label(card, {
+		Position = UDim2.fromOffset(118, 10),
+		Size = UDim2.new(1, -206, 0, 38),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Style.GOLD,
+		ZIndex = Z + 1,
+	}, { stroke = 3 })
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = 34
+	cap.Parent = titleLbl
+	subLbl = Style.label(card, {
+		Position = UDim2.fromOffset(118, 56),
+		Size = UDim2.new(1, -130, 0, 26),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = Z + 1,
+	}, { stroke = 2.5 })
+	local subCap = Instance.new("UITextSizeConstraint")
+	subCap.MaxTextSize = 22
+	subCap.Parent = subLbl
+	for i = 1, TutorialSteps.COUNT do
+		local d = Instance.new("Frame")
+		d.AnchorPoint = Vector2.new(0.5, 0.5)
+		d.Position = UDim2.fromOffset(126 + (i - 1) * 26, 98)
+		d.Size = UDim2.fromOffset(16, 16)
+		d.ZIndex = Z + 1
+		Style.corner(d, 8)
+		Style.stroke(d, 2)
+		d.Parent = card
+		dots[i] = d
+	end
+
+	-- SKIP: never gamepad-selectable, so a stray A press mid-round can't end the tutorial.
+	skipBtn = Style.slab(card, "SKIP", "done", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 10),
+		Size = UDim2.fromOffset(78, 44),
+		Selectable = false,
+		ZIndex = Z + 2,
+	})
+	skipBtn.Activated:Connect(function()
+		if refs.toServer then
+			refs.toServer:FireServer("skipGuide")
+		end
+		Guide.on = false
+		st.on = false
+		Guide.hide()
+	end)
+
+	-- Bubble over the button to press: "TAP", "HOLD", "X"... with a tip pointing down at it.
+	bubble = Style.panel(gui, {
+		Name = "TutorialBubble",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(0, 40),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = Style.GOLD,
+		BackgroundTransparency = 0,
+		Visible = false,
+		ZIndex = 45,
+	}, 12)
+	local bpad = Instance.new("UIPadding")
+	bpad.PaddingLeft, bpad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
+	bpad.Parent = bubble
+	bubbleText = Style.label(bubble, {
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		TextScaled = false,
+		TextSize = 24,
+		TextColor3 = Style.INK,
+		ZIndex = 47,
+	}, { stroke = 0 })
+	local tip = Instance.new("Frame")
+	tip.AnchorPoint = Vector2.new(0.5, 0.5)
+	tip.Position = UDim2.new(0.5, 0, 1, 0)
+	tip.Size = UDim2.fromOffset(16, 16)
+	tip.Rotation = 45
+	tip.BackgroundColor3 = Style.GOLD
+	tip.BorderSizePixel = 0
+	tip.ZIndex = 46
+	Style.stroke(tip, 3)
+	tip.Parent = bubble
+end
+
+local function fitCard()
+	-- Phones draw the card smaller; at a table it goes to 0.65 so it clears the top match HUD on a
+	-- 390 px-tall phone (sub line 20 px -> 13 px drawn).
+	cardScale.Scale = math.clamp(refs.gui.AbsoluteSize.Y / 560, st.seated and 0.65 or 0.75, 1)
+end
+
+-- Bottom offset of the card: above QUICK PLAY (and its bubble) in the lobby, above the pour controls
+-- or the results panel in a match.
+local function place()
+	if not card then
+		return
+	end
+	if st.seated then
+		card.Position = UDim2.new(0.5, 0, 1, -offsetControls)
+	else
+		local g = refs.gui
+		local qp = refs.quickPlay
+		lobbyLift = (g.AbsolutePosition.Y + g.AbsoluteSize.Y) - qp.AbsolutePosition.Y + 62
+		card.Position = UDim2.new(0.5, 0, 1, -lobbyLift)
+	end
+end
+
+local function onScreen(g)
+	while g and g:IsA("GuiObject") do
+		if not g.Visible then
+			return false
+		end
+		g = g.Parent
+	end
+	return true
+end
+
+-- Pin the bubble just above the current step's button, bobbing. Hidden while that button is hidden
+-- (the pour controls appear only once the round starts); render calls this on every snapshot.
+local function reaim()
+	if bubbleTw then
+		bubbleTw:Cancel()
+		bubbleTw = nil
+	end
+	local s = showing and STEPS[showing]
+	local target = s and s.target and refs[s.target]
+	local verb = s and s.verb and s.verb[refs.kind or "touch"]
+	if not target or not verb or not onScreen(target) then
+		bubble.Visible = false
+		return
+	end
+	local g = refs.gui
+	local x = target.AbsolutePosition.X - g.AbsolutePosition.X + target.AbsoluteSize.X / 2
+	local y = target.AbsolutePosition.Y - g.AbsolutePosition.Y - 14
+	bubbleText.Text = verb
+	bubble.Position = UDim2.fromOffset(x, y)
+	bubble.Visible = true
+	if not Style.reduced() then
+		bubbleTw = TweenService:Create(bubble, BOB, { Position = UDim2.fromOffset(x, y - 8) })
+		bubbleTw:Play()
+	end
+end
+
+local function render()
+	if not card then
+		return
+	end
+	st.on = Guide.on
+	local key = TutorialSteps.stepFor(st)
+	if key == "done" and doneShown then
+		key = nil
+	end
+	-- Human matches spin the prize roll over the middle of the screen during Ready.
+	if st.phase == "Ready" and refs.gui:FindFirstChild("PrizeRoll") then
+		key = nil
+	end
+	place()
+	if key == showing then
+		task.defer(reaim)
+		return
+	end
+	showing = key
+	token += 1
+	stopLoops()
+	for _, a in arts do
+		a.frame.Visible = false
+	end
+	if key == nil then
+		card.Visible = false
+		reaim()
+		return
+	end
+	local s = STEPS[key]
+	local kind = refs.kind or "touch"
+	titleLbl.Text = s.title
+	subLbl.Text = s.sub.all or s.sub[kind]
+	local c = Style.ROLES[s.role]
+	artWash.Color = ColorSequence.new(c[1], c[3])
+	for i, d in dots do
+		local n = key == "done" and TutorialSteps.COUNT + 1 or key
+		d.BackgroundColor3 = i < n and Style.GREEN or (i == n and Style.GOLD or Style.DUSK_HI)
+		d.Size = i == n and UDim2.fromOffset(20, 20) or UDim2.fromOffset(16, 16)
+	end
+	skipBtn.Visible = key ~= "done"
+	fitCard()
+	card.Visible = true
+	Style.popIn(card, cardScale.Scale)
+	arts[key].frame.Visible = true
+	arts[key].play()
+	-- Wait a frame so the target button has its final layout before reading its position.
+	local my = token
+	task.defer(reaim)
+	if key == "done" then
+		doneShown = true
+		task.delay(2.6, function()
+			if token == my then
+				render() -- doneShown turns "done" into no card
+			end
+		end)
+	end
+end
+
+----------------------------------------------------------------- coach pill (later tips)
+-- refs: { gui = PourHud, quickPlay, pour, lock (buttons), kind = "pc" | "touch" | "pad", toServer }
+function Guide.mount(parent, _hint, r)
+	refs = r
 	pill = Style.panel(parent, {
 		Name = "Coach",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -33,16 +471,22 @@ function Guide.mount(parent, hint)
 	label = Style.label(pill, { Size = UDim2.fromScale(1, 1), ZIndex = 41, TextColor3 = Style.GOLD }, { stroke = 2.5 })
 	local sc = Instance.new("UIScale")
 	sc.Parent = pill
+	buildCard(refs.gui)
+	refs.gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if card.Visible then
+			fitCard()
+			place()
+			task.defer(reaim)
+		end
+	end)
 end
-
-local offsetControls, offsetAbove = 182, 272 -- px from the bottom edge
-local lastAbove = false
 
 function Guide.offsets(controls, above)
 	offsetControls, offsetAbove = controls, above
 	if pill then
 		pill.Position = UDim2.new(0.5, 0, 1, -(lastAbove and offsetAbove or offsetControls))
 	end
+	place()
 end
 
 local function say(msg, above)
@@ -61,71 +505,82 @@ local function say(msg, above)
 	end
 end
 
-function Guide.hide()
+local function hidePill()
 	stage = nil
 	if pill then
 		pill.Visible = false
 	end
 end
 
+-- Left the table (or skipped): clear the coach line; a new player sees SIT DOWN again.
+function Guide.hide()
+	hidePill()
+	st.seated, st.phase, st.round, st.poured, st.locked = false, nil, 0, 0, false
+	render()
+end
+
+-- Server switch. Repeated "on" never resets tutorial progress (it comes from game state).
 function Guide.set(on)
-	Guide.on = on
-	round, abilityShown, stage = 0, false, nil
-	if not on then
-		Guide.hide()
+	if on ~= Guide.on then
+		round, abilityShown, stage = 0, false, nil
 	end
+	Guide.on = on
+	if not on then
+		hidePill()
+	end
+	render()
 end
 
 -- Every snapshot of my table. newPhase: the phase or round just changed.
 function Guide.phase(s, newPhase)
-	if not Guide.on or not newPhase then
+	if not newPhase then
 		return
 	end
-	round = s.round
-	if s.phase == "Ready" then
-		say(("FIRST MATCH! Pour more than your rival to win a round · first to %d wins"):format(Config.WIN_TARGET))
-	elseif s.phase == "Choosing" then
-		stage = nil
-		if s.round == 1 then
-			stage = "pour"
-			say(pourHint .. " · try about 20")
-		elseif s.round == 2 then
-			say(("Your %d juice must last the WHOLE match · run dry and you lose!"):format(Config.BOTTLE))
-		elseif s.round == 3 then
-			say("Peek at their bottle · pour just enough to beat them")
-		else
-			Guide.hide()
-		end
-	elseif s.phase == "Reveal" then
-		local settled = s.round - 1 -- the snapshot already counts the next round
-		if settled == 1 then
-			say("Bigger cup wins the round!")
-		elseif settled == 2 then
-			say("Poured juice is gone for good · save some for later rounds")
-		else
-			Guide.hide()
-		end
-	elseif s.phase == "Results" then
-		say("You know how to play! Tap REMATCH to go again", true)
-		Guide.on = false -- the server marked the guide done when the match ended
-		task.delay(6, Guide.hide)
-	else
-		Guide.hide()
+	st.seated, st.phase, st.round = true, s.phase, s.round
+	if s.phase == "Choosing" and s.round == 1 then
+		st.poured, st.locked = 0, false -- round 1 just started
 	end
+	if Guide.on then
+		round = s.round
+		-- Round 1 and the first reveal belong to the step cards; the pill covers the rest.
+		if s.phase == "Choosing" then
+			stage = nil
+			if s.round == 3 then
+				say("Peek at their bottle · pour just enough to beat them")
+			else
+				hidePill()
+			end
+		elseif s.phase == "Reveal" and s.round - 1 == 2 then
+			say("Poured juice is gone for good · save some for later rounds")
+		elseif s.phase == "Results" then
+			say("You know how to play! Tap REMATCH to go again", true)
+			Guide.on = false -- the server marked the guide done when the match ended
+			task.delay(6, hidePill)
+		else
+			hidePill()
+		end
+	end
+	render()
 end
 
 -- Live draft while choosing (whole units).
 function Guide.draft(n)
-	if Guide.on and stage == "pour" and n >= 15 then
-		stage = "lock"
-		say("Nice! Now tap LOCK IN")
+	if Guide.on and st.phase == "Choosing" and st.round == 1 and n > st.poured then
+		local was = st.poured
+		st.poured = n
+		-- Called every frame while pouring: re-render only when the step can change (POUR -> LOCK IN).
+		if was < TutorialSteps.POUR_GOAL and n >= TutorialSteps.POUR_GOAL then
+			render()
+		end
 	end
 end
 
 function Guide.locked()
-	if Guide.on and round == 1 and stage then
-		stage = nil
+	if Guide.on and round == 1 and st.phase == "Choosing" then
+		st.locked = true
+		stage = "lock"
 		say("Locked in! Now wait for your rival…")
+		render()
 	end
 end
 
