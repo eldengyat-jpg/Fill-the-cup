@@ -428,31 +428,46 @@ end
 local profile = nil
 local cards = {}
 
--- Locked items show a flat "$10 / $150" progress bar in the buy slab's spot. A Frame, not a
--- button: no press feedback and the gamepad never selects it. Keyed by the slab it stands in for.
+-- Locked items show a clean price tag with a thin progress strip under it, in the buy slab's spot.
+-- Frames, not buttons: no press feedback and the gamepad never selects them. Keyed by the slab.
+-- Price text is a fixed 24 px so it stays >= 14 px at the 0.6 phone scale.
 local bars = {}
 local function lockBar(card, action)
 	local bar = Instance.new("Frame")
 	bar.AnchorPoint = action.AnchorPoint
 	bar.Position = action.Position
 	bar.Size = action.Size
-	bar.BackgroundColor3 = Style.INK
-	bar.BackgroundTransparency = 0.3
-	bar.BorderSizePixel = 0
+	bar.BackgroundTransparency = 1
 	bar.Visible = false
 	bar.ZIndex = action.ZIndex
 	bar.Parent = card
-	Style.corner(bar, 10)
-	Style.stroke(bar, 3, Style.INK, Enum.ApplyStrokeMode.Border)
+	local tag = Instance.new("Frame")
+	tag.BackgroundColor3 = Style.INK
+	tag.BackgroundTransparency = 0.45
+	tag.BorderSizePixel = 0
+	tag.Size = UDim2.new(1, 0, 1, -10)
+	tag.ZIndex = bar.ZIndex
+	tag.Parent = bar
+	Style.corner(tag, 16)
+	Style.stroke(tag, 2.5, Style.INK, Enum.ApplyStrokeMode.Border)
+	local text = label(tag, { Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, 0), TextScaled = false, TextSize = 24, ZIndex = bar.ZIndex + 1 }, { stroke = 2.5 })
+	local track = Instance.new("Frame")
+	track.AnchorPoint = Vector2.new(0, 1)
+	track.BackgroundColor3 = Style.INK
+	track.BackgroundTransparency = 0.4
+	track.BorderSizePixel = 0
+	track.Position = UDim2.new(0, 6, 1, 0)
+	track.Size = UDim2.new(1, -12, 0, 6)
+	track.ZIndex = bar.ZIndex
+	track.Parent = bar
+	Style.corner(track, 3)
 	local fill = Instance.new("Frame")
 	fill.BorderSizePixel = 0
 	fill.BackgroundColor3 = Style.CASH
 	fill.Size = UDim2.fromScale(0, 1)
-	fill.ZIndex = bar.ZIndex
-	fill.Parent = bar
-	Style.corner(fill, 10)
-	-- Small padding so the text draws as large as the slab label it replaces (phones too).
-	local text = label(bar, { Position = UDim2.fromOffset(5, 7), Size = UDim2.new(1, -10, 1, -14), ZIndex = bar.ZIndex + 1 }, { stroke = 2.5 })
+	fill.ZIndex = bar.ZIndex + 1
+	fill.Parent = track
+	Style.corner(fill, 3)
 	bars[action] = { bar = bar, fill = fill, text = text }
 end
 
@@ -486,6 +501,7 @@ local function itemName(card, text)
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize = 22
 	cap.Parent = n
+	return n
 end
 
 local strokes = {}
@@ -552,7 +568,7 @@ for i, c in Catalog.chairs do
 	local tag = Instance.new("Frame")
 	tag.AutomaticSize = Enum.AutomaticSize.X
 	tag.Position = UDim2.fromOffset(4, 4)
-	tag.Size = UDim2.fromOffset(0, 28)
+	tag.Size = UDim2.fromOffset(0, 30)
 	tag.BackgroundColor3 = ramp[3]
 	tag.BorderSizePixel = 0
 	tag.ZIndex = card.ZIndex + 3
@@ -563,8 +579,12 @@ for i, c in Catalog.chairs do
 	tagPad.PaddingRight = UDim.new(0, 10)
 	tagPad.Parent = tag
 	tag.Parent = card
-	label(tag, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), TextScaled = false, TextSize = 20, Text = string.upper(c.tier), ZIndex = tag.ZIndex + 1 }, { stroke = 2 })
-	itemName(card, c.name)
+	label(tag, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), TextScaled = false, TextSize = 24, Text = string.upper(c.tier), ZIndex = tag.ZIndex + 1 }, { stroke = 2 })
+	-- Chair names are short: a fixed 24 px keeps them >= 14 px at the 0.6 phone scale.
+	local chairName = itemName(card, c.name)
+	chairName.TextScaled = false
+	chairName.TextSize = 24
+	chairName.TextTruncate = Enum.TextTruncate.AtEnd
 	local action = Style.slab(card, "", "go", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -8),
@@ -591,7 +611,7 @@ local function setAction(b, stroke, equipped, owned, price)
 	lock.bar.Visible = locked
 	if locked then
 		lock.fill.Size = UDim2.fromScale(math.clamp(profile.coins / price, 0, 1), 1)
-		lock.text.Text = Style.cash(profile.coins) .. " / " .. Style.cash(price)
+		lock.text.Text = Style.cash(price)
 		return
 	end
 	if equipped then

@@ -59,7 +59,6 @@ local function push(player, p)
 		ready = PlayerData.ready(player),
 		groupId = Config.GROUP_ID,
 		trollCharges = p.charges.troll,
-		blockTrolls = p.blockTrolls,
 	})
 end
 
@@ -143,11 +142,8 @@ end
 Troll.bind({
 	now = os.clock,
 	find = function(userId)
-		return Players:GetPlayerByUserId(userId)
-	end,
-	blocked = function(target)
-		local p = PlayerData.get(target)
-		return p == nil or p.blockTrolls == true -- profile not loaded yet: treat as opted out
+		local target = Players:GetPlayerByUserId(userId)
+		return target and PlayerData.get(target) and target or nil -- profile not loaded yet: not trollable
 	end,
 	seated = function(target)
 		local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
@@ -160,7 +156,7 @@ Troll.bind({
 			goofyHead(target)
 		end
 		ShopNet:FireClient(target, "trolled", kind)
-		ShopNet:FireClient(target, "toast", "You got trolled! Block trolls in the TROLL menu") -- never says who
+		ShopNet:FireClient(target, "toast", "You got trolled!") -- never says who
 		ShopNet:FireClient(buyer, "toast", "Trolled " .. target.DisplayName .. "!")
 		Meta.event(buyer, "Troll", 1, { kind })
 	end,
@@ -305,13 +301,6 @@ ShopNet.OnServerEvent:Connect(function(player, op, id)
 			end
 		end
 		ShopNet:FireClient(player, "toast", msg)
-	elseif op == "trollBlock" then
-		if typeof(id) ~= "boolean" then
-			return
-		end
-		PlayerData.update(player, function(p)
-			p.blockTrolls = id
-		end)
 	elseif op == "troll" then
 		-- id = { target = userId, kind = "flash" | "goofy" }. Off while the product id is 0: no prompt.
 		if Config.PRODUCTS.troll == 0 then

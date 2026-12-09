@@ -1,8 +1,8 @@
 -- TROLL window (opened by the TROLL rail tile in ShopClient through the OpenTroll event) and what a
 -- trolled player sees. The server checks every troll; this script only asks.
 -- While Config.PRODUCTS.troll is 0 the window still opens, but PAY reads SOON and the server refuses.
--- Layout: players on the left (avatar, name, @username), trolls on the right (picture, name, what it
--- does), PAY and the "block trolls on me" switch under the trolls.
+-- Layout: players on the left (avatar, name, @username), big troll art cards on the right, PAY and
+-- the "they never see who sent it" line under the cards. Trolls are anonymous.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -78,7 +78,7 @@ local fit = Instance.new("UIScale")
 fit.Parent = panel
 -- Short screens draw the window smaller; the logical size grows to match so the layout still fits.
 local function refit()
-	local s = math.clamp(gui.AbsoluteSize.Y / 600, 0.6, 1)
+	local s = math.clamp(gui.AbsoluteSize.Y / 600, 0.7, 1) -- 0.7 floor keeps 20 px text >= 14 px drawn
 	fit.Scale = s
 	panel.Size = UDim2.fromScale(0.75 / s, 0.8 / s)
 end
@@ -94,21 +94,22 @@ modal.Size = UDim2.fromOffset(0, 0)
 modal.Parent = panel
 
 local Z = body.ZIndex + 1
--- Text >= 20 px so it stays >= 12 px drawn at the 0.6 phone scale.
-local function text(parent, props, stroke)
-	local l = Style.label(parent, props, { stroke = stroke or 2 })
+-- Text >= 20 px; the window never draws below 0.7 scale (refit), so text stays >= 14 px on phones.
+local function text(parent, props, stroke, font)
+	local l = Style.label(parent, props, { stroke = stroke or 2, font = font })
 	l.TextScaled = false
 	l.TextSize = props.TextSize or 20
 	l.TextTruncate = Enum.TextTruncate.AtEnd
 	l.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 	return l
 end
--- A pickable row: dark plate, 14 px corner, INK outline; picked = purple plate with a gold outline.
-local function row(parent, props)
+-- A pickable plate (player row or troll card): dark dusk wash; picked = bright purple wash, thick
+-- gold outline and a check badge, so the pick never rides on colour alone.
+local function pickable(parent, props)
 	local r = Instance.new("TextButton")
 	r.AutoButtonColor = false
 	r.Text = ""
-	r.BackgroundColor3 = Style.DUSK_HI
+	r.BackgroundColor3 = Style.WHITE
 	r.BorderSizePixel = 0
 	r.ZIndex = Z
 	for k, v in props do
@@ -116,11 +117,25 @@ local function row(parent, props)
 	end
 	Style.corner(r, 14)
 	local st = Style.stroke(r, 3, Style.INK, Enum.ApplyStrokeMode.Border)
+	local wash = Instance.new("UIGradient")
+	wash.Rotation = 90
+	wash.Parent = r
+	local tick = Instance.new("ImageLabel")
+	tick.BackgroundTransparency = 1
+	tick.Image = Catalog.ICONS.check
+	tick.ScaleType = Enum.ScaleType.Fit
+	tick.AnchorPoint = Vector2.new(1, 0)
+	tick.Position = UDim2.new(1, -6, 0, 6)
+	tick.Size = UDim2.fromOffset(30, 30)
+	tick.ZIndex = Z + 3
+	tick.Parent = r
 	r.Parent = parent
+	local c = Style.ROLES.purple
 	local function set(picked)
-		r.BackgroundColor3 = picked and Style.ROLES.purple[3] or Style.DUSK_HI
+		wash.Color = picked and ColorSequence.new(c[1], c[3]) or ColorSequence.new(Style.DUSK_HI, Style.DUSK_LO:Lerp(c[3], 0.35))
 		st.Color = picked and Style.GOLD or Style.INK
-		st.Thickness = picked and 4 or 3
+		st.Thickness = picked and 4.5 or 3
+		tick.Visible = picked
 	end
 	set(false)
 	return r, set
@@ -137,12 +152,24 @@ local function column(x, w, title)
 	f.Size = UDim2.new(w, -8, 1, 0)
 	f.ZIndex = Z
 	f.Parent = body
-	text(f, { Size = UDim2.new(1, 0, 0, 28), Text = title, TextSize = 22, ZIndex = Z }, 3)
+	text(f, { Size = UDim2.new(1, 0, 0, 28), Text = title, TextSize = 22, TextColor3 = Style.GOLD, ZIndex = Z }, 3)
 	return f
 end
 
+-- Saved charges ("2 SAVED") in the header, left of the X; hidden at 0.
+local saved = text(panel.Header, {
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -82, 0.5, -2),
+	Size = UDim2.fromOffset(160, 34),
+	TextSize = 26,
+	TextColor3 = Style.GOLD,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	ZIndex = panel.Header.ZIndex + 1,
+}, 3)
+saved.Visible = false
+
 -------------------------------------------------------------------- players (left)
-local left = column(0, 0.46, "PICK A PLAYER")
+local left = column(0, 0.44, "1. PICK A PLAYER")
 local list = Instance.new("ScrollingFrame")
 list.Position = UDim2.fromOffset(0, 34)
 list.Size = UDim2.new(1, 0, 1, -34)
@@ -164,67 +191,88 @@ listPad.PaddingLeft = UDim.new(0, 4)
 listPad.PaddingRight = UDim.new(0, 12)
 listPad.PaddingBottom = UDim.new(0, 4)
 listPad.Parent = list
-local empty = text(left, {
-	Position = UDim2.fromOffset(0, 44),
-	Size = UDim2.new(1, 0, 0, 52),
-	Text = "Nobody else is here yet",
-	TextColor3 = Style.MID,
-	ZIndex = Z,
-})
-empty.TextWrapped = true
+-- Empty state: faded troll art and two short lines, centred in the column.
+local empty = Instance.new("Frame")
+empty.BackgroundTransparency = 1
+empty.AnchorPoint = Vector2.new(0.5, 0.5)
+empty.Position = UDim2.new(0.5, 0, 0.5, 14)
+empty.Size = UDim2.new(1, 0, 0, 170)
+empty.ZIndex = Z
+empty.Parent = left
+local emptyArt = Instance.new("ImageLabel")
+emptyArt.BackgroundTransparency = 1
+emptyArt.Image = Catalog.ICONS.troll
+emptyArt.ImageTransparency = 0.45
+emptyArt.ScaleType = Enum.ScaleType.Fit
+emptyArt.AnchorPoint = Vector2.new(0.5, 0)
+emptyArt.Position = UDim2.fromScale(0.5, 0)
+emptyArt.Size = UDim2.fromOffset(84, 84)
+emptyArt.ZIndex = Z
+emptyArt.Parent = empty
+text(empty, { Position = UDim2.fromOffset(0, 92), Size = UDim2.new(1, 0, 0, 28), Text = "Nobody else is here yet", TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z }, 2.5)
+text(empty, { Position = UDim2.fromOffset(0, 124), Size = UDim2.new(1, 0, 0, 24), Text = "Trolls work on lobby players", TextColor3 = Style.MID, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z }, 2, Enum.Font.GothamBold)
 
 -------------------------------------------------------------------- trolls (right)
-local right = column(0.46, 0.54, "PICK A TROLL")
+local right = column(0.44, 0.56, "2. PICK A TROLL")
 local KINDS = {
-	{ id = "flash", name = "FLASH", does = "Blinds their screen white" },
-	{ id = "goofy", name = "GIANT HEAD", does = "Huge head for " .. TROLL.goofyTime .. " s" },
+	{ id = "flash", name = "FLASH", does = "Screen flash" },
+	{ id = "goofy", name = "GIANT HEAD", does = "Big head " .. TROLL.goofyTime .. " s" },
 }
 if Config.FEATURES.trollScare then
-	table.insert(KINDS, { id = "scare", name = "BOO!", does = "A jump scare" }) -- off unless the owner turns it on
+	table.insert(KINDS, { id = "scare", name = "BOO!", does = "Jump scare" }) -- off unless the owner turns it on
 end
+-- Big art cards side by side; they take whatever height PAY and the footer leave.
+local deck = Instance.new("Frame")
+deck.BackgroundTransparency = 1
+deck.Position = UDim2.fromOffset(0, 36)
+deck.Size = UDim2.new(1, 0, 1, -36 - 100)
+deck.ZIndex = Z
+deck.Parent = right
+local deckLayout = Instance.new("UIListLayout")
+deckLayout.FillDirection = Enum.FillDirection.Horizontal
+deckLayout.Padding = UDim.new(0, 10)
+deckLayout.SortOrder = Enum.SortOrder.LayoutOrder
+deckLayout.Parent = deck
 local kindBtns, kindSet = {}, {}
+local n = #KINDS
 for i, k in KINDS do
-	local r, set = row(right, { Position = UDim2.fromOffset(0, 34 + (i - 1) * 80), Size = UDim2.new(1, 0, 0, 72) })
-	local icon = Instance.new("ImageLabel")
-	icon.BackgroundColor3 = Style.WHITE
-	icon.BackgroundTransparency = 0.85
-	icon.Image = TROLL.icons[k.id] ~= "" and TROLL.icons[k.id] or Catalog.ICONS.troll
-	icon.ScaleType = Enum.ScaleType.Fit
-	icon.Position = UDim2.fromOffset(8, 8)
-	icon.Size = UDim2.fromOffset(56, 56)
-	icon.ZIndex = Z + 1
-	icon.Parent = r
-	Style.corner(icon, 10)
-	text(r, { Position = UDim2.fromOffset(74, 8), Size = UDim2.new(1, -84, 0, 30), Text = k.name, TextSize = 24, ZIndex = Z + 1 }, 3)
-	text(r, { Position = UDim2.fromOffset(74, 38), Size = UDim2.new(1, -84, 0, 24), Text = k.does, TextColor3 = Style.MID, ZIndex = Z + 1 }, 2)
+	local r, set = pickable(deck, { LayoutOrder = i, Size = UDim2.new(1 / n, -10 * (n - 1) / n, 1, -4) })
+	local plate = Instance.new("Frame")
+	plate.BackgroundColor3 = Style.WHITE
+	plate.BackgroundTransparency = 0.85
+	plate.BorderSizePixel = 0
+	plate.Position = UDim2.fromOffset(8, 8)
+	plate.Size = UDim2.new(1, -16, 1, -66)
+	plate.ZIndex = Z + 1
+	plate.Parent = r
+	Style.corner(plate, 10)
+	local art = Instance.new("ImageLabel")
+	art.BackgroundTransparency = 1
+	art.Image = TROLL.icons[k.id] ~= "" and TROLL.icons[k.id] or Catalog.ICONS.troll
+	art.ScaleType = Enum.ScaleType.Fit
+	art.Position = UDim2.fromOffset(4, 4)
+	art.Size = UDim2.new(1, -8, 1, -8)
+	art.ZIndex = Z + 2
+	art.Parent = plate
+	text(r, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -30), Size = UDim2.new(1, -12, 0, 28), Text = k.name, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 1 }, 3)
+	text(r, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 24), Text = k.does, TextColor3 = Style.MID, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 1 }, 2, Enum.Font.GothamBold)
 	kindBtns[k.id], kindSet[k.id] = r, set
 end
-local afterKinds = 34 + #KINDS * 80 + 6
 local payBtn = Style.slab(right, "SOON", "go", {
-	Position = UDim2.fromOffset(0, afterKinds),
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 0, 1, -32),
 	Size = UDim2.new(1, 0, 0, 58),
 	ZIndex = Z,
 })
--- "Block trolls on me": a plain row with an ON / OFF switch pill, saved on the server.
-local blockRow = Instance.new("TextButton")
-blockRow.AutoButtonColor = false
-blockRow.Text = ""
-blockRow.BackgroundTransparency = 1
-blockRow.Position = UDim2.fromOffset(0, afterKinds + 70)
-blockRow.Size = UDim2.new(1, 0, 0, 40)
-blockRow.ZIndex = Z
-blockRow.Parent = right
-text(blockRow, { Size = UDim2.new(1, -90, 1, 0), Text = "Block trolls on me", ZIndex = Z + 1 }, 2)
-local switch = Instance.new("Frame")
-switch.AnchorPoint = Vector2.new(1, 0.5)
-switch.Position = UDim2.new(1, -4, 0.5, 0)
-switch.Size = UDim2.fromOffset(76, 32)
-switch.BorderSizePixel = 0
-switch.ZIndex = Z + 1
-switch.Parent = blockRow
-Style.corner(switch, 16)
-Style.stroke(switch, 2.5, Style.INK, Enum.ApplyStrokeMode.Border)
-local switchText = text(switch, { Size = UDim2.fromScale(1, 1), Text = "OFF", TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 2 }, 2)
+text(right, {
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.fromScale(0, 1),
+	Size = UDim2.new(1, 0, 0, 24),
+	Text = "They never see who sent it",
+	TextColor3 = Style.MID,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	ZIndex = Z,
+}, 2, Enum.Font.GothamBold)
 
 -------------------------------------------------------------------- state
 local profile = nil -- from ShopService's "profile" push
@@ -245,16 +293,15 @@ local function render()
 	local on = Config.PRODUCTS.troll ~= 0
 	payBtn.Label.Text = not on and "SOON" or charges > 0 and ("USE TROLL (" .. charges .. ")") or ("PAY R$" .. PRICE)
 	Style.setDim(payBtn, not on or pickedPlayer == nil)
-	local blocked = profile and profile.blockTrolls == true
-	switch.BackgroundColor3 = blocked and Style.ROLES.go[2] or Style.DUSK_LO
-	switchText.Text = blocked and "ON" or "OFF"
+	saved.Visible = charges > 0
+	saved.Text = charges .. " SAVED"
 end
 
 local function addRow(pl: Player)
 	if pl == player or rows[pl] then
 		return
 	end
-	local r, set = row(list, { Name = string.lower(pl.DisplayName), Size = UDim2.new(1, 0, 0, 68) })
+	local r, set = pickable(list, { Name = string.lower(pl.DisplayName), Size = UDim2.new(1, 0, 0, 68) })
 	local face = Instance.new("ImageLabel")
 	face.BackgroundColor3 = Style.MID
 	face.Position = UDim2.fromOffset(8, 8)
@@ -269,8 +316,8 @@ local function addRow(pl: Player)
 			face.Image = img
 		end
 	end)
-	text(r, { Position = UDim2.fromOffset(70, 8), Size = UDim2.new(1, -80, 0, 28), Text = pl.DisplayName, TextSize = 22, ZIndex = Z + 1 }, 3)
-	text(r, { Position = UDim2.fromOffset(70, 36), Size = UDim2.new(1, -80, 0, 24), Text = "@" .. pl.Name, TextColor3 = Style.MID, ZIndex = Z + 1 }, 2)
+	text(r, { Position = UDim2.fromOffset(70, 8), Size = UDim2.new(1, -112, 0, 28), Text = pl.DisplayName, TextSize = 22, ZIndex = Z + 1 }, 3)
+	text(r, { Position = UDim2.fromOffset(70, 36), Size = UDim2.new(1, -112, 0, 24), Text = "@" .. pl.Name, TextColor3 = Style.MID, ZIndex = Z + 1 }, 2, Enum.Font.GothamBold)
 	r.Activated:Connect(function()
 		pickedPlayer = pl
 		render()
@@ -310,11 +357,6 @@ payBtn.Activated:Connect(function()
 		ShopNet:FireServer("troll", { target = pickedPlayer.UserId, kind = pickedKind })
 	end
 end)
-blockRow.Activated:Connect(function()
-	if profile then
-		ShopNet:FireServer("trollBlock", not profile.blockTrolls)
-	end
-end)
 
 local function setOpen(open)
 	if open == panel.Visible then
@@ -324,7 +366,7 @@ local function setOpen(open)
 	scrim.Enabled = open
 	Style.blur(open)
 	if open then
-		ShopNet:FireServer("hello") -- fresh charges and block state
+		ShopNet:FireServer("hello") -- fresh charges
 		render()
 		Style.popIn(panel, fit.Scale)
 		-- Gamepad B / Backspace close, like the shop.
