@@ -8,6 +8,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local PlayerData = require(ServerScriptService.Server.PlayerData)
+local Meta = require(ServerScriptService.Server.Meta)
 local Troll = require(ServerScriptService.Server.Troll)
 
 local MAX_RECEIPTS = 100
@@ -53,7 +54,13 @@ MarketplaceService.ProcessReceipt = function(info)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	local player = Players:GetPlayerByUserId(info.PlayerId)
-	-- No player or no durable profile yet: Roblox retries later (including next join).
+	-- A receipt retried on join lands while the profile still loads: wait for it (ProcessReceipt may yield),
+	-- or every rejoin would refuse it again.
+	local t0 = os.clock()
+	while player and player.Parent and PlayerData.get(player) == nil and os.clock() - t0 < 30 do
+		task.wait(0.5)
+	end
+	-- No player or no durable profile: Roblox retries later (including next join).
 	if not player or not PlayerData.durable(player) then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
@@ -86,6 +93,7 @@ MarketplaceService.ProcessReceipt = function(info)
 	if not okc or not ok then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
+	Meta.event(player, "Purchase", 1, { kind, tostring(info.PurchaseId) }) -- traces "paid and got nothing" reports
 	if kind == "troll" then
 		task.spawn(Troll.afterReceipt, player) -- the charge is saved; a failed fire keeps it
 	end
