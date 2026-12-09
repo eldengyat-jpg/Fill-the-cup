@@ -107,8 +107,8 @@ end
 local bg = frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1) })
 gradient(bg, Color3.fromHex("C87A3C"), Color3.fromHex("8A4A1E"))
 local panel = frame(bg, {
-	Position = UDim2.fromOffset(20, 76), -- starts below the banner (4..68) so the column headers never sit under it
-	Size = UDim2.new(1, -40, 1, -92),
+	Position = UDim2.fromOffset(20, 20),
+	Size = UDim2.new(1, -40, 1, -40),
 	BackgroundColor3 = Color3.new(1, 1, 1),
 }, UDim.new(0, 18), 5, Color3.fromHex("3A1A08"))
 gradient(panel, Color3.fromHex("5E2BA8"), Color3.fromHex("38156E"))
@@ -118,30 +118,7 @@ frame(panel, { -- divider
 	BackgroundColor3 = Color3.fromHex("2A0E52"),
 }, UDim.new(0, 2))
 
--- Orange splash banner across the top edge, flanked by juice glasses.
-local banner = frame(bg, {
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 4),
-	Size = UDim2.fromOffset(420, 64),
-	BackgroundColor3 = Color3.new(1, 1, 1),
-}, PILL, 5, Color3.fromHex("5A2600"))
-gradient(banner, Color3.fromHex("FFB43A"), Color3.fromHex("FF7400"))
-frame(banner, { -- gloss
-	Position = UDim2.new(0, 22, 0, 7),
-	Size = UDim2.new(1, -44, 0.32, 0),
-	BackgroundColor3 = Color3.new(1, 1, 1),
-	BackgroundTransparency = 0.72,
-}, PILL)
-label(banner, {
-	Text = "TOP PLAYERS",
-	FontFace = CARTOON,
-	TextColor3 = CREAM,
-	Position = UDim2.new(0, 26, 0, 10),
-	Size = UDim2.new(1, -52, 1, -16),
-}, 4.5)
-local juice = Catalog.byId.tangerine and Catalog.byId.tangerine.icon or ""
-icon(bg, juice, { Position = UDim2.fromOffset(84, 2), Size = UDim2.fromOffset(72, 72), Rotation = -12 })
-icon(bg, juice, { Position = UDim2.new(1, -156, 0, 2), Size = UDim2.fromOffset(72, 72), Rotation = 12 })
+-- No banner of its own: the TOP POURERS sign WorldBuilder puts above the frame names the board.
 
 local HEADERS = {
 	{ "MOST WINS", Catalog.ICONS.trophy },
@@ -152,7 +129,7 @@ local columns = {}
 for i, h in HEADERS do
 	local col = Instance.new("Frame")
 	col.BackgroundTransparency = 1
-	col.Position = UDim2.fromOffset(i == 1 and 14 or 350, 10)
+	col.Position = UDim2.fromOffset(i == 1 and 14 or 350, 30) -- centred in the taller panel (no banner)
 	col.Size = UDim2.fromOffset(COL_W, 420)
 	col.Parent = panel
 	local head = frame(col, { Size = UDim2.fromOffset(COL_W, 48), BackgroundColor3 = Color3.new(1, 1, 1) }, UDim.new(0, 14), 3)
