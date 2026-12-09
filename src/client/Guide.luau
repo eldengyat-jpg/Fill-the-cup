@@ -366,21 +366,54 @@ local function buildPopup(gui)
 		pips[i] = d
 	end
 
-	-- Bubble over the button to press: "TAP", "HOLD", "X"... with a tip pointing down at it.
-	bubble = Style.panel(gui, {
-		Name = "TutorialBubble",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Size = UDim2.fromOffset(0, 40),
+	-- Bubble over the button to press: "TAP", "HOLD", "X"... a speech bubble pointing down at it.
+	-- Layers are siblings in one holder (children always draw over their parent): shadow 43, pointer 44
+	-- behind the pill 45, then a stroke-less gold diamond 46 over the seam so pill and pointer read as one.
+	bubble = Instance.new("Frame")
+	bubble.Name = "TutorialBubble"
+	bubble.AnchorPoint = Vector2.new(0.5, 1)
+	bubble.BackgroundTransparency = 1
+	bubble.Size = UDim2.fromOffset(0, 40)
+	bubble.AutomaticSize = Enum.AutomaticSize.X
+	bubble.Visible = false
+	bubble.ZIndex = 45
+	bubble.Parent = gui
+	local shade = Instance.new("Frame")
+	shade.Name = "Shadow"
+	shade.Position = UDim2.fromOffset(0, 3)
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.BackgroundColor3 = Style.INK
+	shade.BackgroundTransparency = 0.6
+	shade.BorderSizePixel = 0
+	shade.ZIndex = 43
+	Style.corner(shade, 12)
+	shade.Parent = bubble
+	local function diamond(z)
+		local d = Instance.new("Frame")
+		d.AnchorPoint = Vector2.new(0.5, 0.5)
+		d.Position = UDim2.new(0.5, 0, 1, 0) -- centred on the pill's bottom edge: only the lower half shows
+		d.Size = UDim2.fromOffset(12, 12)
+		d.Rotation = 45
+		d.BackgroundColor3 = Style.GOLD
+		d.BorderSizePixel = 0
+		d.ZIndex = z
+		d.Parent = bubble
+		return d
+	end
+	Style.stroke(diamond(44), 3)
+	local pill = Style.panel(bubble, {
+		Name = "Pill",
+		Size = UDim2.fromScale(0, 1),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = Style.GOLD,
 		BackgroundTransparency = 0,
-		Visible = false,
 		ZIndex = 45,
 	}, 12)
+	diamond(46).Name = "Seam"
 	local bpad = Instance.new("UIPadding")
 	bpad.PaddingLeft, bpad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
-	bpad.Parent = bubble
-	bubbleText = Style.label(bubble, {
+	bpad.Parent = pill
+	bubbleText = Style.label(pill, {
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
 		TextScaled = false,
@@ -388,16 +421,6 @@ local function buildPopup(gui)
 		TextColor3 = Style.INK,
 		ZIndex = 47,
 	}, { stroke = 0 })
-	local tip = Instance.new("Frame")
-	tip.AnchorPoint = Vector2.new(0.5, 0.5)
-	tip.Position = UDim2.new(0.5, 0, 1, 0)
-	tip.Size = UDim2.fromOffset(16, 16)
-	tip.Rotation = 45
-	tip.BackgroundColor3 = Style.GOLD
-	tip.BorderSizePixel = 0
-	tip.ZIndex = 46
-	Style.stroke(tip, 3)
-	tip.Parent = bubble
 end
 
 -- Phones draw the pop-up smaller (20 px line -> 12 px drawn at the 0.6 floor).
@@ -488,7 +511,7 @@ local function reaim()
 	bubble.Position = UDim2.fromOffset(x, y)
 	bubble.Visible = true
 	if not Style.reduced() then
-		bubbleTw = TweenService:Create(bubble, loop(0.6), { Position = UDim2.fromOffset(x, y - 6) })
+		bubbleTw = TweenService:Create(bubble, loop(0.8), { Position = UDim2.fromOffset(x, y - 4) })
 		bubbleTw:Play()
 	end
 end
