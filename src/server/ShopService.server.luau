@@ -1,9 +1,12 @@
 -- Coin shop (drinks), group gift, leaderstats, and the private profile feed to each client.
 -- Every grant happens here on the server; clients only ask.
 
+local Debris = game:GetService("Debris")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -12,6 +15,7 @@ local PlayerData = require(ServerScriptService.Server.PlayerData)
 local Meta = require(ServerScriptService.Server.Meta)
 local Codes = require(ServerScriptService.Server.Codes)
 local Settings = require(ServerScriptService.Server.Settings)
+local Troll = require(ServerScriptService.Server.Troll)
 
 local net = ReplicatedStorage:WaitForChild("PourNet")
 local function remote(name)
@@ -54,6 +58,8 @@ local function push(player, p)
 		bestStreak = p.bestStreak,
 		ready = PlayerData.ready(player),
 		groupId = Config.GROUP_ID,
+		trollCharges = p.charges.troll,
+		blockTrolls = p.blockTrolls,
 	})
 end
 
@@ -74,6 +80,94 @@ PlayerData.changed.Event:Connect(function(player, p)
 	seedSettings(player, p)
 	push(player, p)
 end)
+
+-- TROLL effects. Trolls are anonymous: the target never learns who sent one (so friends keep
+-- guessing), but always learns how to block them. The flash is one flash on the target's screen
+-- (TrollClient), never repeated. The giant head is server-side so everyone sees it, and undoes itself.
+local TROLL = Config.TROLL
+local goofy: { [Model]: boolean } = {}
+local function headPop(head, pitch)
+	if TROLL.popSound == 0 then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = "rbxassetid://" .. TROLL.popSound
+	s.PlaybackSpeed = pitch
+	s.Volume = 0.8
+	s.RollOffMaxDistance = 80
+	s.Parent = head
+	s:Play()
+	Debris:AddItem(s, 4)
+end
+local function goofyHead(target)
+	local char = target.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local head = char and char:FindFirstChild("Head")
+	if not hum or not head or goofy[char] then
+		return
+	end
+	local hs = hum:FindFirstChild("HeadScale") -- R15
+	local mesh = not hs and head:FindFirstChildOfClass("SpecialMesh") -- R6
+	if not hs and not mesh then
+		return
+	end
+	goofy[char] = true
+	local obj, prop = hs or mesh, hs and "Value" or "Scale"
+	local old = obj[prop]
+	TweenService:Create(obj, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { [prop] = old * TROLL.headScale }):Play()
+	headPop(head, 0.6)
+	local done = false
+	local seatConn
+	local function undo()
+		if done then
+			return
+		end
+		done = true
+		goofy[char] = nil
+		if seatConn then
+			seatConn:Disconnect()
+		end
+		if obj.Parent then
+			TweenService:Create(obj, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { [prop] = old }):Play()
+			headPop(head, 1.5)
+		end
+	end
+	seatConn = hum.Seated:Connect(function(active)
+		if active then
+			undo() -- sat down at a table: the match starts with a normal head
+		end
+	end)
+	task.delay(TROLL.goofyTime, undo)
+end
+
+Troll.bind({
+	now = os.clock,
+	find = function(userId)
+		return Players:GetPlayerByUserId(userId)
+	end,
+	blocked = function(target)
+		local p = PlayerData.get(target)
+		return p == nil or p.blockTrolls == true -- profile not loaded yet: treat as opted out
+	end,
+	seated = function(target)
+		local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+		return hum ~= nil and hum.SeatPart ~= nil
+	end,
+	scareOn = Config.FEATURES.trollScare,
+	data = PlayerData,
+	fire = function(buyer, target, kind)
+		if kind == "goofy" then
+			goofyHead(target)
+		end
+		ShopNet:FireClient(target, "trolled", kind)
+		ShopNet:FireClient(target, "toast", "You got trolled! Block trolls in the TROLL menu") -- never says who
+		ShopNet:FireClient(buyer, "toast", "Trolled " .. target.DisplayName .. "!")
+		Meta.event(buyer, "Troll", 1, { kind })
+	end,
+	toast = function(player, msg)
+		ShopNet:FireClient(player, "toast", msg)
+	end,
+})
 
 local lastAction: { [Player]: number } = {}
 local CODE_TRIES, CODE_LOCK = 5, 60 -- 5 wrong codes lock redeeming for 60 s
@@ -211,6 +305,41 @@ ShopNet.OnServerEvent:Connect(function(player, op, id)
 			end
 		end
 		ShopNet:FireClient(player, "toast", msg)
+	elseif op == "trollBlock" then
+		if typeof(id) ~= "boolean" then
+			return
+		end
+		PlayerData.update(player, function(p)
+			p.blockTrolls = id
+		end)
+	elseif op == "troll" then
+		-- id = { target = userId, kind = "flash" | "goofy" }. Off while the product id is 0: no prompt.
+		if Config.PRODUCTS.troll == 0 then
+			ShopNet:FireClient(player, "toast", "Trolls are coming soon!")
+			return
+		end
+		local target = typeof(id) == "table" and id.target
+		local kind = typeof(id) == "table" and id.kind
+		if typeof(target) ~= "number" or target ~= math.floor(target) or math.abs(target) > 2 ^ 53 or typeof(kind) ~= "string" then
+			return
+		end
+		local ok, why = Troll.validate(player, target, kind)
+		if not ok then
+			ShopNet:FireClient(player, "toast", Troll.MSG[why])
+			return
+		end
+		Troll.intents[player.UserId] = { target = target, kind = kind, t = os.clock() }
+		local p = PlayerData.get(player)
+		if p.charges.troll > 0 then
+			local fired, why2 = Troll.tryFire(player)
+			if not fired then
+				ShopNet:FireClient(player, "toast", Troll.MSG[why2])
+			end
+		elseif PlayerData.durable(player) then
+			MarketplaceService:PromptProductPurchase(player, Config.PRODUCTS.troll)
+		else
+			ShopNet:FireClient(player, "toast", "Saving is unavailable right now. Try again soon.")
+		end
 	elseif op == "claimGroup" then
 		if Config.GROUP_ID == 0 then
 			return
@@ -245,4 +374,5 @@ end)
 Players.PlayerRemoving:Connect(function(player)
 	lastAction[player] = nil
 	seeded[player] = nil
+	Troll.forget(player.UserId, os.clock())
 end)

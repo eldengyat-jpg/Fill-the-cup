@@ -244,6 +244,112 @@ do
 	check("settings defaults off", Settings.DEFAULTS.ReducedFlashes == false and Settings.DEFAULTS.ReducedMotion == false)
 end
 
+-- TROLL: server checks, cooldowns, and stored charges (a purchase is never lost).
+do
+	local Troll = require("../src/server/Troll")
+	local function s(over)
+		local t = { buyer = 1, target = 2, kind = "flash", now = 1000, present = true, blocked = false, seated = false, scareOn = false }
+		for k, v in over or {} do
+			t[k] = v
+		end
+		return t
+	end
+	local function why(over)
+		return select(2, Troll.check(s(over)))
+	end
+	check("troll valid", Troll.check(s()) == true)
+	check("troll head ends before the target can be trolled again", Config.TROLL.goofyTime < Troll.TARGET_CD)
+	check("troll scare stays off by default", Config.FEATURES.trollScare == false)
+	check("troll goofy valid", Troll.check(s({ kind = "goofy" })) == true)
+	check("troll self", why({ target = 1 }) == "self")
+	check("troll gone", why({ present = false }) == "gone")
+	check("troll blocked", why({ blocked = true }) == "blocked")
+	check("troll seated", why({ seated = true }) == "seated")
+	check("troll unknown kind", why({ kind = "nuke" }) == "kind")
+	check("troll non-string kind", why({ kind = 5 }) == "kind")
+	check("troll scare off", why({ kind = "scare" }) == "kind")
+	check("troll scare on", Troll.check(s({ kind = "scare", scareOn = true })) == true)
+	Troll.buyerAt[1] = 1000 - Troll.BUYER_CD + 1
+	check("troll buyer cooldown", why() == "buyerCooldown")
+	Troll.buyerAt[1] = 1000 - Troll.BUYER_CD
+	check("troll buyer cooldown over", Troll.check(s()) == true)
+	Troll.targetAt[2] = 1000 - 1
+	check("troll target cooldown", why() == "targetCooldown")
+	check("troll other buyer same target", why({ buyer = 3 }) == "targetCooldown")
+	Troll.buyerAt[1], Troll.targetAt[2] = nil, nil
+
+	-- Fake world: buyer 1, target 2 in the server.
+	local now = 5000
+	local buyer, target = { UserId = 1 }, { UserId = 2 }
+	local profiles = { [buyer] = { charges = { troll = 1 } }, [target] = { blockTrolls = false } }
+	local present = { [2] = target }
+	local fired, toasts = {}, {}
+	Troll.bind({
+		now = function()
+			return now
+		end,
+		find = function(id)
+			return present[id]
+		end,
+		blocked = function(pl)
+			return profiles[pl].blockTrolls
+		end,
+		seated = function()
+			return false
+		end,
+		scareOn = false,
+		data = {
+			get = function(pl)
+				return profiles[pl]
+			end,
+			update = function(pl, fn)
+				fn(profiles[pl])
+			end,
+		},
+		fire = function(b, t, kind)
+			table.insert(fired, { b, t, kind })
+		end,
+		toast = function(_, msg)
+			table.insert(toasts, msg)
+		end,
+	})
+	local p = profiles[buyer]
+
+	Troll.afterReceipt(buyer) -- paid with no intent (prompt opened some other way)
+	check("troll no intent keeps charge", p.charges.troll == 1 and #fired == 0 and #toasts == 1)
+
+	Troll.intents[1] = { target = 2, kind = "flash", t = now - Troll.INTENT_TTL - 1 }
+	check("troll expired intent", select(2, Troll.tryFire(buyer)) == "noIntent" and Troll.intents[1] == nil)
+
+	present[2] = nil -- target left before the receipt landed
+	Troll.intents[1] = { target = 2, kind = "flash", t = now }
+	Troll.afterReceipt(buyer)
+	check("troll target gone keeps charge", p.charges.troll == 1 and #fired == 0)
+	check("troll target gone tells buyer", toasts[#toasts] == "That player left. Your troll is saved")
+
+	present[2] = target
+	profiles[target].blockTrolls = true
+	check("troll blocked keeps charge", select(2, Troll.tryFire(buyer)) == "blocked" and p.charges.troll == 1)
+	profiles[target].blockTrolls = false
+
+	check("troll fires", Troll.tryFire(buyer) == true and p.charges.troll == 0 and #fired == 1 and fired[1][3] == "flash")
+	check("troll intent spent", Troll.intents[1] == nil)
+	check("troll cooldowns stamped", Troll.buyerAt[1] == now and Troll.targetAt[2] == now)
+	Troll.intents[1] = { target = 2, kind = "goofy", t = now }
+	check("troll no charge left", select(2, Troll.tryFire(buyer)) == "noCharge" and #fired == 1)
+
+	Troll.buyerAt[9], Troll.targetAt[9] = now - Troll.TARGET_CD, now - Troll.TARGET_CD
+	Troll.forget(1, now)
+	check("troll forget drops intent", Troll.intents[1] == nil)
+	check("troll forget keeps live cooldowns", Troll.buyerAt[1] == now and Troll.targetAt[2] == now)
+	check("troll forget drops old cooldowns", Troll.buyerAt[9] == nil and Troll.targetAt[9] == nil)
+	check("troll cooldown blocks rejoin", select(2, Troll.validate(buyer, 2, "flash")) == "buyerCooldown")
+	now += Troll.TARGET_CD
+	p.charges.troll = 1
+	Troll.intents[1] = { target = 2, kind = "goofy", t = now }
+	check("troll fires again after cooldowns", Troll.tryFire(buyer) == true and fired[2][3] == "goofy")
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	error("tests failed")

@@ -59,11 +59,23 @@ return {
 	FEATURES = {
 		perfectPour = true, -- false = nobody can arm it; owned charges are kept
 		juiceSteal = true,
+		trollScare = false, -- TROLL jumpscare: stays off unless the owner turns it on
+	},
+	-- TROLL look and sound. Sounds are free licensed Creator Store audio only (no user re-uploads).
+	TROLL = {
+		goofyTime = 18, -- seconds the giant head lasts (undone early on sitting at a table)
+		headScale = 3.5, -- head size while goofy (normal is 1)
+		flashSound = 9113024908, -- 35mm Camera Flash 1 (ProSoundEffects)
+		popSound = 106984966606682, -- Cartoon Pop (DailySoundsFX): low when the head grows, high when it shrinks
+		scareSound = 0, -- 0 = silent; pick a licensed sound before turning FEATURES.trollScare on
+		scareImage = "", -- "rbxassetid://..." of the BOO picture; "" = a big "BOO!" text
+		icons = { flash = "", goofy = "", scare = "" }, -- "rbxassetid://..." troll pictures; "" = TROLL tile icon
 	},
 	-- Developer Product ids. 0 = not created yet: the buy prompt stays hidden.
 	PRODUCTS = {
 		perfectPour = 0, -- 39 Robux, one charge
 		juiceSteal = 0, -- 49 Robux, one Cup Steal charge (takes the rival's whole cup)
 		streakSaver = 0, -- 29 Robux, restores the win streak you just lost
+		troll = 0, -- 19 Robux, one TROLL on another lobby player (0 = TROLL is off, PAY reads SOON)
 	},
 }
