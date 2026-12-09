@@ -73,8 +73,8 @@ return {
 		-- icons2/troll_flash.png, troll_giant_head.png, troll_boo_icon.png ("" = TROLL tile icon)
 		icons = { flash = "rbxassetid://128698070358277", goofy = "rbxassetid://79451354880341", scare = "rbxassetid://101512905765431" },
 	},
-	-- Owner-only admin panel (AdminService): Roblox UserIds, never usernames. Empty = Studio play-tests only.
-	ADMIN_IDS = {},
+	-- Owner-only admin panel (AdminService): Roblox UserIds, never usernames. Studio play-tests are always admin too.
+	ADMIN_IDS = { 9186033518 }, -- Squidgammer22 (owner, confirmed 2026-12-08 via Command Central)
 	-- Developer Product ids. 0 = not created yet: the buy prompt stays hidden.
 	PRODUCTS = {
 		perfectPour = 3741858710, -- 39 Robux, one charge
