@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -41,8 +42,8 @@ local PITCH = CARD_W + GAP
 -- Spin timing (s). Lands at SPIN + TEASE + 0.6 * SETTLE = 2.69 s, fully settled at 2.83 s: the result shows ~1.3 s of the 4.0 s panel.
 local SPIN, TEASE, SETTLE = 2.3, 0.18, 0.35
 -- Near miss: the reel overshoots toward the next (better) card and creeps on, then settles back.
--- Both stay under the next tick boundary (card edge, 69 px past centre), so the next card never "counts".
-local OVERSHOOT, CREEP = 0.42 * PITCH, 0.47 * PITCH
+-- Both keep the marker on the prize card's edge (59 px past its centre), so the next card never "counts".
+local OVERSHOOT, CREEP = 0.36 * PITCH, 0.44 * PITCH
 local TICK_CARDS = 6 -- only the last few cards tick, so the fast part is not a buzz
 
 local function card(parent, i, order)
@@ -101,12 +102,14 @@ local function weightedTier(rng)
 end
 
 -- Plays the roll on `gui`, landing on `tier`. Returns at once; the panel removes itself after `secs`.
-function PrizeRoll.play(gui, tier, secs)
+-- instant: joined mid-Ready, so skip the reel and show the result. Reduced motion or flashes do the same.
+function PrizeRoll.play(gui, tier, secs, instant)
 	local old = gui:FindFirstChild("PrizeRoll")
 	if old then
 		old:Destroy()
 	end
-	local spin = Style.reduced() and 0 or math.min(SPIN, secs - 1.7)
+	local calm = instant or Style.reduced() or Style.reducedFlashes()
+	local spin = calm and 0 or math.min(SPIN, secs - 1.7)
 	local panel = Style.panel(gui, {
 		Name = "PrizeRoll",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -195,7 +198,9 @@ function PrizeRoll.play(gui, tier, secs)
 		end
 		local prize, glow = Config.PRIZES[tier], RARITY[tier]
 		local c = cards[STOP]
-		Sfx.play(tier >= 4 and "PrizeRare" or "PrizeLand")
+		if not instant then
+			Sfx.play(tier >= 4 and "PrizeRare" or "PrizeLand")
+		end
 		header.Text = prize.rarity .. " · " .. string.upper(prize.name)
 		header.TextColor3 = glow
 		result.Text = "WINNER TAKES " .. Style.cash(prize.coins)
@@ -205,7 +210,7 @@ function PrizeRoll.play(gui, tier, secs)
 		marker.BackgroundColor3 = glow
 		panel:FindFirstChildOfClass("UIStroke").Color = glow
 		local rim = Style.stroke(window, 4, glow)
-		if not Style.reduced() then
+		if not calm then
 			c.UIScale.Scale = 1.18
 			TweenService:Create(c.UIScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.08 }):Play()
 			local pop = Instance.new("UIScale")
@@ -223,7 +228,7 @@ function PrizeRoll.play(gui, tier, secs)
 		end
 	end
 	if spin > 0 then
-		local tw = TweenService:Create(reel, TweenInfo.new(spin, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+		local tw = TweenService:Create(reel, TweenInfo.new(spin, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
 			Position = UDim2.fromOffset(xFor(STOP, OVERSHOOT), 8),
 		})
 		-- One tick each time one of the last few cards reaches the window centre; pitch climbs toward the stop.
@@ -234,7 +239,7 @@ function PrizeRoll.play(gui, tier, secs)
 				ticker:Disconnect()
 				return
 			end
-			local card = math.floor((windowW / 2 - reel.Position.X.Offset) / PITCH) + 1
+			local card = math.floor((windowW / 2 - reel.Position.X.Offset - CARD_W / 2) / PITCH) + 1 -- last card centre passed
 			local left = STOP - card
 			if lastCard and card ~= lastCard and left < TICK_CARDS then
 				Sfx.play("PrizeTick", 1 + 0.05 * (TICK_CARDS - left))
@@ -261,6 +266,16 @@ function PrizeRoll.play(gui, tier, secs)
 	else
 		reel.Position = UDim2.fromOffset(xFor(STOP, 0), 8)
 		land()
+		-- Short fade straight to the result: a panel-coloured cover over everything fades out.
+		local cover = Instance.new("Frame")
+		cover.Size = UDim2.fromScale(1, 1)
+		cover.BackgroundColor3 = panel.BackgroundColor3
+		cover.BorderSizePixel = 0
+		cover.ZIndex = 60
+		Style.corner(cover, 16)
+		cover.Parent = panel
+		TweenService:Create(cover, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+		Debris:AddItem(cover, 0.35)
 	end
 	task.delay(secs, function()
 		if panel.Parent then
