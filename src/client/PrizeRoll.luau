@@ -118,10 +118,10 @@ function PrizeRoll.play(gui, tier, secs)
 	local fit = Instance.new("UIScale") -- shrink on small screens so the reel always fits
 	fit.Scale = math.clamp(math.min(gui.AbsoluteSize.X / 640, gui.AbsoluteSize.Y / 360), 0.55, 1)
 	fit.Parent = panel
-	Style.label(panel, {
+	local header = Style.label(panel, {
 		Position = UDim2.new(0, 0, 0, 10),
 		Size = UDim2.new(1, 0, 0, 36),
-		Text = "OPPONENT FOUND! · WINNER TAKES",
+		Text = "OPPONENT FOUND!",
 		TextColor3 = GOLD,
 		ZIndex = 51,
 	}, { stroke = 3 })
@@ -193,16 +193,32 @@ function PrizeRoll.play(gui, tier, secs)
 		if not panel.Parent then
 			return
 		end
-		reel.Position = UDim2.fromOffset(xFor(STOP, 0), 8)
+		local prize, glow = Config.PRIZES[tier], RARITY[tier]
 		local c = cards[STOP]
-		c.Rim.Thickness = 5
 		Sfx.play(tier >= 4 and "PrizeRare" or "PrizeLand")
-		result.Text = Config.PRIZES[tier].rarity .. " · " .. string.upper(Config.PRIZES[tier].name) .. " · " .. Style.cash(Config.PRIZES[tier].coins)
+		header.Text = prize.rarity .. " · " .. string.upper(prize.name)
+		header.TextColor3 = glow
+		result.Text = "WINNER TAKES " .. Style.cash(prize.coins)
+		-- Glow in the tier colour: card, marker, reel window rim and panel outline.
+		c.Rim.Thickness = 5
+		c.BackgroundColor3 = Style.DUSK_HI:Lerp(glow, 0.35)
+		marker.BackgroundColor3 = glow
+		panel:FindFirstChildOfClass("UIStroke").Color = glow
+		local rim = Style.stroke(window, 4, glow)
 		if not Style.reduced() then
 			c.UIScale.Scale = 1.18
 			TweenService:Create(c.UIScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.08 }):Play()
+			local pop = Instance.new("UIScale")
+			pop.Scale = 1.35
+			pop.Parent = result
+			TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			rim.Thickness = 9
+			TweenService:Create(rim, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Thickness = 4 }):Play()
 			if tier >= 4 then
-				Style.confetti(gui, tier == 5 and 60 or 30)
+				Style.confetti(gui, tier == 5 and 90 or 30)
+			end
+			if tier == #Config.PRIZES then
+				Style.flash(gui, GOLD, 0.45)
 			end
 		end
 	end
@@ -243,6 +259,7 @@ function PrizeRoll.play(gui, tier, secs)
 		end)
 		tw:Play()
 	else
+		reel.Position = UDim2.fromOffset(xFor(STOP, 0), 8)
 		land()
 	end
 	task.delay(secs, function()
