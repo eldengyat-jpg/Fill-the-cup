@@ -226,6 +226,7 @@ do
 	check("tut later rounds hide", at({ seated = true, phase = "Choosing", round = 3 }) == nil)
 	check("tut left mid-match = sit down", at({ seated = false, phase = "Choosing", round = 1 }) == 1)
 	check("tut results hide", at({ seated = true, phase = "Results", round = 4 }) == nil)
+	check("tutorial preview flag is off for release", Config.FORCE_TUTORIAL == false)
 end
 
 print(("%d passed, %d failed"):format(passed, failed))

@@ -4,6 +4,7 @@ return {
 	POUR_RATE = 20, -- units per second while Pour is held
 	POUR_BACK_RATE = 10, -- units per second back into the bottle while Pour Back is held (owner: half speed)
 	WIN_TARGET = 5, -- first to this many round wins
+	FORCE_TUTORIAL = false, -- Studio preview only: show the new-player tutorial to everyone. Keep false to ship.
 	CHOOSE_TIME = 9, -- seconds to pour and lock (owner 2026-12-07: 9 s, room to pour back)
 	LAST_CALL_TIME = 3, -- choose time when the other bottle is empty
 	LOCK_GRACE = 0.35, -- seconds a lock may arrive after the deadline (ping)

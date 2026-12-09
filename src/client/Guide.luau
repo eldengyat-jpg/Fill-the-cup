@@ -334,8 +334,9 @@ local function buildCard(gui)
 end
 
 local function fitCard()
-	-- Phones draw the card smaller; text stays >= 15 px drawn (20 px sub line at 0.75).
-	cardScale.Scale = math.clamp(refs.gui.AbsoluteSize.Y / 560, 0.75, 1)
+	-- Phones draw the card smaller; at a table it goes to 0.65 so it clears the top match HUD on a
+	-- 390 px-tall phone (sub line 20 px -> 13 px drawn).
+	cardScale.Scale = math.clamp(refs.gui.AbsoluteSize.Y / 560, st.seated and 0.65 or 0.75, 1)
 end
 
 -- Bottom offset of the card: above QUICK PLAY (and its bubble) in the lobby, above the pour controls
@@ -397,6 +398,10 @@ local function render()
 	st.on = Guide.on
 	local key = TutorialSteps.stepFor(st)
 	if key == "done" and doneShown then
+		key = nil
+	end
+	-- Human matches spin the prize roll over the middle of the screen during Ready.
+	if st.phase == "Ready" and refs.gui:FindFirstChild("PrizeRoll") then
 		key = nil
 	end
 	place()
@@ -561,8 +566,12 @@ end
 -- Live draft while choosing (whole units).
 function Guide.draft(n)
 	if Guide.on and st.phase == "Choosing" and st.round == 1 and n > st.poured then
+		local was = st.poured
 		st.poured = n
-		render()
+		-- Called every frame while pouring: re-render only when the step can change (POUR -> LOCK IN).
+		if was < TutorialSteps.POUR_GOAL and n >= TutorialSteps.POUR_GOAL then
+			render()
+		end
 	end
 end
 
