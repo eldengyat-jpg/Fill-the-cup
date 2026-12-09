@@ -2,6 +2,7 @@
 -- Every grant happens here on the server; clients only ask.
 
 local Debris = game:GetService("Debris")
+local SoundService = game:GetService("SoundService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -85,6 +86,13 @@ end)
 -- (TrollClient), never repeated. The giant head is server-side so everyone sees it, and undoes itself.
 local TROLL = Config.TROLL
 local goofy: { [Model]: boolean } = {}
+-- The pop plays in the Sfx group, which each client mutes with its SOUND EFFECTS setting (client Sfx module).
+local sfxGroup = SoundService:FindFirstChild("Sfx")
+if not (sfxGroup and sfxGroup:IsA("SoundGroup")) then
+	sfxGroup = Instance.new("SoundGroup")
+	sfxGroup.Name = "Sfx"
+	sfxGroup.Parent = SoundService
+end
 local function headPop(head, pitch)
 	if TROLL.popSound == 0 then
 		return
@@ -94,6 +102,7 @@ local function headPop(head, pitch)
 	s.PlaybackSpeed = pitch
 	s.Volume = 0.8
 	s.RollOffMaxDistance = 80
+	s.SoundGroup = sfxGroup
 	s.Parent = head
 	s:Play()
 	Debris:AddItem(s, 4)

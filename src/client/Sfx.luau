@@ -77,10 +77,16 @@ local function group(name, attr)
 		g.Parent = SoundService
 	end
 	local lp = Players.LocalPlayer
+	-- Every group of this name: the server makes its own "Sfx" group too (TROLL head pop), which may arrive later.
 	local function sync()
-		g.Volume = lp:GetAttribute(attr) == false and 0 or 1
+		for _, c in SoundService:GetChildren() do
+			if c.Name == name and c:IsA("SoundGroup") then
+				c.Volume = lp:GetAttribute(attr) == false and 0 or 1
+			end
+		end
 	end
 	lp:GetAttributeChangedSignal(attr):Connect(sync)
+	SoundService.ChildAdded:Connect(sync)
 	sync()
 	return g
 end

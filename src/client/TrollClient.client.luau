@@ -445,6 +445,7 @@ local function sound(id, volume, speed)
 	s.SoundId = "rbxassetid://" .. id
 	s.Volume = volume
 	s.PlaybackSpeed = speed or 1
+	s.SoundGroup = SoundService:FindFirstChild("Sfx") -- follows the SOUND EFFECTS setting
 	s.Parent = SoundService
 	s:Play()
 	Debris:AddItem(s, 6)
