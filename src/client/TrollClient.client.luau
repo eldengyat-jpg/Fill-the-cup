@@ -237,7 +237,7 @@ hint.TextYAlignment = Enum.TextYAlignment.Top
 local right = column(0.4, 0.6, "2. PICK A TROLL")
 local KINDS = {
 	{ id = "flash", name = "FLASH", does = "White flash" },
-	{ id = "goofy", name = "BIG HEAD", does = "Huge head" -- short: 3 cards fit a 667 px phone },
+	{ id = "goofy", name = "BIG HEAD", does = "Huge head" }, -- short: 3 cards fit a 667 px phone
 }
 if Config.FEATURES.trollScare then
 	table.insert(KINDS, { id = "scare", name = "BOO!", does = "Jump scare" })
