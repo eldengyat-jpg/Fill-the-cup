@@ -11,6 +11,7 @@ local Catalog = require(Shared:WaitForChild("Catalog"))
 local PlayerData = require(ServerScriptService.Server.PlayerData)
 local Meta = require(ServerScriptService.Server.Meta)
 local Codes = require(ServerScriptService.Server.Codes)
+local Settings = require(ServerScriptService.Server.Settings)
 
 local net = ReplicatedStorage:WaitForChild("PourNet")
 local function remote(name)
@@ -56,7 +57,23 @@ local function push(player, p)
 	})
 end
 
-PlayerData.changed.Event:Connect(push)
+-- Settings reach the client as Player attributes, set once when the profile first arrives.
+-- After that the client owns them (it sets them locally on tap), so later pushes never undo a tap.
+local seeded: { [Player]: boolean } = {}
+local function seedSettings(player, p)
+	if seeded[player] or not player.Parent then
+		return
+	end
+	seeded[player] = true
+	for k, v in p.settings do
+		player:SetAttribute(k, v)
+	end
+end
+
+PlayerData.changed.Event:Connect(function(player, p)
+	seedSettings(player, p)
+	push(player, p)
+end)
 
 local lastAction: { [Player]: number } = {}
 local CODE_TRIES, CODE_LOCK = 5, 60 -- 5 wrong codes lock redeeming for 60 s
@@ -76,7 +93,20 @@ ShopNet.OnServerEvent:Connect(function(player, op, id)
 	if op == "hello" then
 		local p = PlayerData.get(player)
 		if p then
+			seedSettings(player, p)
 			push(player, p)
+		end
+		return
+	end
+	if op == "settings" then
+		-- Before the ready gate: a temporary profile still applies settings for this session.
+		local s = Settings.sanitize(id)
+		if s then
+			PlayerData.update(player, function(p)
+				for k, v in s do
+					p.settings[k] = v
+				end
+			end)
 		end
 		return
 	end
@@ -214,4 +244,5 @@ end)
 
 Players.PlayerRemoving:Connect(function(player)
 	lastAction[player] = nil
+	seeded[player] = nil
 end)

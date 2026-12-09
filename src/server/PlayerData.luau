@@ -5,6 +5,7 @@
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Settings = require(script.Parent.Settings)
 
 -- Studio uses its own store so test data never mixes with live players.
 local STORE_NAME = "PourOrLose_v1" .. (RunService:IsStudio() and "_studio" or "")
@@ -55,6 +56,7 @@ local function defaults()
 		lastDay = "", -- UTC day of the last visit (return analytics)
 		days = 0, -- distinct UTC days played
 		onboard = 0, -- highest analytics onboarding-funnel step logged
+		settings = Settings.defaults(), -- Music / Sfx / ReducedFlashes / ReducedMotion
 	}
 end
 
@@ -70,7 +72,7 @@ local function reconcile(data)
 			data[k] = v
 		end
 	end
-	for _, k in { "drinks", "chairs", "equipped", "charges" } do
+	for _, k in { "drinks", "chairs", "equipped", "charges", "settings" } do
 		for kk, v in d[k] do
 			if data[k][kk] == nil then
 				data[k][kk] = v -- nested fields added after the record was written
