@@ -1505,9 +1505,13 @@ local function onTable(s)
 		return
 	end
 
-	-- World displays (every client, every table).
+	-- World displays (every client, every table). An empty seat draws no name and an idle table no
+	-- bottle count (fewer billboards); my own table stays muted (see quiet).
+	local mine = mySeat ~= nil and mySeat.id == id
 	for i = 1, 2 do
 		w.lanes[i].name.Text = s.names[i] or ""
+		w.lanes[i].name.Parent.Enabled = not mine and (s.names[i] or "") ~= ""
+		w.lanes[i].left.Parent.Enabled = not mine and s.phase ~= "Idle"
 		-- Each player's equipped drink tints their own lane.
 		local c = Catalog.color(s.drinks and s.drinks[i] or "water")
 		w.lanes[i].cupFill.Color = c

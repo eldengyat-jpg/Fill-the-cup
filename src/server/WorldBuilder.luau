@@ -43,21 +43,24 @@ local function part(props): Part
 	return p
 end
 
-local function label(parent, name, offset, size, text)
+-- textSize: fixed pixel text in a pixel-sized billboard (no per-frame TextScaled refit while the camera moves).
+local function label(parent, name, offset, size, text, textSize)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = name
 	bb.Size = size
 	bb.StudsOffsetWorldSpace = offset
 	-- Only the cup and bottle numbers must show through the glass; names and table signs draw normally (no overdraw).
 	bb.AlwaysOnTop = name == "Amount" or name == "Left"
-	bb.MaxDistance = 55 -- 8 tables x 7 labels: only nearby tables draw theirs
+	bb.MaxDistance = 45 -- 8 tables x 4 labels: only nearby tables draw theirs
 	bb.Parent = parent
 	local t = Instance.new("TextLabel")
 	t.Name = "Text"
 	t.BackgroundTransparency = 1
 	t.Size = UDim2.fromScale(1, 1)
 	t.Font = Enum.Font.FredokaOne
-	t.TextScaled = true
+	t.TextScaled = textSize == nil
+	t.TextSize = textSize or 14
+	t.TextTruncate = Enum.TextTruncate.AtEnd
 	t.TextColor3 = Color3.new(1, 1, 1)
 	t.TextStrokeTransparency = 1
 	t.Text = text or ""
@@ -131,7 +134,7 @@ local function buildLane(model, origin, idx, accent)
 	local bottle = placeBy("Bottle", "Bottle", top * CFrame.new(x + 1.5 * side, 0, 0.8), lane)
 	bottle.Liquid:SetAttribute("MaxH", bottle.Liquid.Size.Y)
 	unpack(bottle, lane, { Liquid = "BottleFill", Label = "BottleLabel" })
-	label(lane.Bottle, "Left", Vector3.new(0, lane.Bottle.Size.Y / 2 + 1.2, 0), UDim2.fromScale(3.4, 1), "100")
+	label(lane.Bottle, "Left", Vector3.new(0, lane.Bottle.Size.Y / 2 + 1.2, 0), UDim2.fromOffset(110, 40), "100", 32)
 
 	part({
 		Name = "LaneStrip",
@@ -167,7 +170,7 @@ local function buildLane(model, origin, idx, accent)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = seat
 
-	label(seat, "Name", Vector3.new(0, 5.5, 0), UDim2.fromScale(5, 0.9), "")
+	label(seat, "Name", Vector3.new(0, 5.5, 0), UDim2.fromOffset(260, 40), "", 28)
 end
 
 local function buildTable(parent, id, cf)
@@ -194,7 +197,7 @@ local function buildTable(parent, id, cf)
 
 	-- Overhead seat indicator, hidden when both seats are full.
 	local ind = part({ Name = "Indicator", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CanCollide = false, CFrame = cf * CFrame.new(0, 8.5, 0), Parent = model })
-	label(ind, "Gui", Vector3.zero, UDim2.fromScale(7, 1.8), "OPEN · SIT")
+	label(ind, "Gui", Vector3.zero, UDim2.fromOffset(260, 60), "OPEN · SIT", 44)
 
 	-- Fixed table camera: front side, looking at both players and cups.
 	part({
@@ -545,14 +548,8 @@ return function()
 	hpad.PaddingRight = UDim.new(0.05, 0)
 	hpad.Parent = hbox
 	fancyText(hbox, "CHAIR SKINS", Color3.fromHex("FFF4B0"), Color3.fromHex("FFB52E"), Color3.fromHex("5A2E0E"), 7)
-	-- Warm light in the two hanging lanterns.
+	-- Planters under the two hanging lanterns (the lanterns glow with Neon only: no PointLights, for phones).
 	for _, s in { -1, 1 } do
-		local lp = part({ Name = "LanternLight", Size = Vector3.new(0.2, 0.2, 0.2), CFrame = CFrame.new(arc(17, s * 65.2, 7.4)), Transparency = 1, CanCollide = false, CanQuery = false, Parent = show })
-		local pl = Instance.new("PointLight")
-		pl.Range = 12
-		pl.Brightness = 1
-		pl.Color = Color3.fromRGB(255, 214, 150)
-		pl.Parent = lp
 		deco(prop("Planter", CFrame.new(arc(13.5, s * 72, 0)))).Parent = show
 	end
 	local chairs = {
