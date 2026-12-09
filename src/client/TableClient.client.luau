@@ -474,7 +474,8 @@ local function pourInto(p, k, color)
 	TweenService:Create(cup.img, POUR.grow, { Position = UDim2.fromOffset(cx, cy) }):Play()
 
 	-- The glass flies in from the icon and parks up-left of the cup; tipped 70 degrees its lip sits
-	-- over the cup's centre (lip offset worked out for the 96 px glass art).
+	-- over the cup's centre. Lip = the v2 glass's right rim corner, (378, 110) in its 512 frame:
+	-- at 96 px that is (+23, -27) from the centre, which turns to (+33, +12) at 70 degrees.
 	local glass = img(holder, p.icon.Image, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = home,
@@ -484,7 +485,7 @@ local function pourInto(p, k, color)
 	})
 	p.icon.ImageTransparency = 1
 	local top = cy - CUP * POUR_SCALE / 2 -- rim of the grown cup
-	TweenService:Create(glass, POUR.fly, { Position = UDim2.fromOffset(cx - 44, top - 14), Size = UDim2.fromOffset(96, 96) }):Play()
+	TweenService:Create(glass, POUR.fly, { Position = UDim2.fromOffset(cx - 33, top - 18), Size = UDim2.fromOffset(96, 96) }):Play()
 
 	local stream = Instance.new("Frame")
 	stream.AnchorPoint = Vector2.new(0.5, 0)
