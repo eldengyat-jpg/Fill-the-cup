@@ -859,12 +859,8 @@ for _, model in tablesFolder:GetChildren() do
 			name = lane.Chair:WaitForChild("Seat"):WaitForChild("Name"):WaitForChild("Text"),
 		}
 		setFill(lanes[i].cupFill, 0)
-		-- The cup amount is empty most of the time: an empty billboard still costs a draw, so switch it off.
-		local amount = lanes[i].amount
-		amount.Parent.Enabled = amount.Text ~= ""
-		amount:GetPropertyChangedSignal("Text"):Connect(function()
-			amount.Parent.Enabled = amount.Text ~= ""
-		end)
+		lanes[i].amount.Parent.Enabled = false -- see numbers()
+		lanes[i].left.Parent.Enabled = false
 	end
 	W[id] = {
 		model = model,
@@ -915,6 +911,24 @@ end
 ----------------------------------------------------------------- state
 local snaps = {}
 local mySeat: { id: number, idx: number }? = nil
+
+-- Cup and bottle numbers draw only at the table I sit at: they are AlwaysOnTop, so another table's
+-- numbers would show through walls (owner 2026-12-09). An empty cup amount stays off (no empty draw).
+local function numbers(id)
+	local w, s = W[id], snaps[id]
+	local on = mySeat ~= nil and mySeat.id == id
+	for i = 1, 2 do
+		w.lanes[i].amount.Parent.Enabled = on and w.lanes[i].amount.Text ~= ""
+		w.lanes[i].left.Parent.Enabled = on and s ~= nil and s.phase ~= "Idle"
+	end
+end
+for id, w in W do
+	for i = 1, 2 do
+		w.lanes[i].amount:GetPropertyChangedSignal("Text"):Connect(function()
+			numbers(id)
+		end)
+	end
+end
 local locked = false
 local draft = 0 -- float units this round
 local pouring = false
@@ -1392,14 +1406,17 @@ local function runReveal(id, s, late)
 end
 
 ----------------------------------------------------------------- HUD per my table
--- While seated the HUD already shows names and bottles: mute this table's own billboards and all sit prompts.
+-- While seated the HUD already shows names: mute this table's name billboards and all sit prompts. Sitting
+-- or leaving also moves the cup and bottle numbers to (or off) my table.
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local GuiService = game:GetService("GuiService")
 local resultsEnd = nil -- local clock when the rematch window closes (server Config.RESULTS_TIME)
 local function quiet(w, on)
 	for i = 1, 2 do
 		w.lanes[i].name.Parent.Enabled = not on
-		w.lanes[i].left.Parent.Enabled = not on
+	end
+	for id in W do
+		numbers(id)
 	end
 	if on then
 		w.indicator.Enabled = false
@@ -1506,13 +1523,12 @@ local function onTable(s)
 		return
 	end
 
-	-- World displays (every client, every table). An empty seat draws no name and an idle table no
-	-- bottle count (fewer billboards); my own table stays muted (see quiet).
+	-- World displays. An empty seat draws no name; my own table's names stay muted (see quiet). Cup and
+	-- bottle numbers only ever draw at my own table (see numbers).
 	local mine = mySeat ~= nil and mySeat.id == id
 	for i = 1, 2 do
 		w.lanes[i].name.Text = s.names[i] or ""
 		w.lanes[i].name.Parent.Enabled = not mine and (s.names[i] or "") ~= ""
-		w.lanes[i].left.Parent.Enabled = not mine and s.phase ~= "Idle"
 		-- Each player's equipped drink tints their own lane.
 		local c = Catalog.color(s.drinks and s.drinks[i] or "water")
 		w.lanes[i].cupFill.Color = c
@@ -1521,6 +1537,7 @@ local function onTable(s)
 			w.lanes[i].strip.Color = c
 		end
 	end
+	numbers(id)
 	if s.phase == "Idle" then
 		w.indicator.Text.Text = "OPEN · SIT"
 		w.indicator.Enabled = true
