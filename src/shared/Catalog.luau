@@ -3,14 +3,14 @@
 local Catalog = {}
 
 Catalog.drinks = {
-	{ id = "water", name = "Water", price = 0, color = Color3.fromHex("2FA8FF"), icon = "rbxassetid://78279218988698" },
-	{ id = "tangerine", name = "Tangerine Pop", price = 150, color = Color3.fromHex("FF8A1E"), icon = "rbxassetid://131091356430892" },
-	{ id = "grape", name = "Grape Fizz", price = 275, color = Color3.fromHex("8E44E0"), icon = "rbxassetid://125951077409282" },
-	{ id = "blueraz", name = "Blue Raspberry", price = 350, color = Color3.fromHex("1F5BFF"), icon = "rbxassetid://139661971306476" },
-	{ id = "cherrycola", name = "Cherry Cola", price = 450, color = Color3.fromHex("8B1428"), icon = "rbxassetid://106812463211268" },
-	{ id = "sourapple", name = "Sour Apple", price = 550, color = Color3.fromHex("7CE03A"), icon = "rbxassetid://131468173612015" },
-	{ id = "peach", name = "Peach Cream", price = 650, color = Color3.fromHex("FFB38A"), icon = "rbxassetid://80223169938999" },
-	{ id = "strawlem", name = "Strawberry Lemonade", price = 800, color = Color3.fromHex("FF6F9C"), icon = "rbxassetid://99349121307077" },
+	{ id = "water", name = "Water", price = 0, color = Color3.fromHex("2FA8FF"), icon = "rbxassetid://105866743832314" },
+	{ id = "tangerine", name = "Tangerine Pop", price = 150, color = Color3.fromHex("FF8A1E"), icon = "rbxassetid://108442001716005" },
+	{ id = "grape", name = "Grape Fizz", price = 275, color = Color3.fromHex("8E44E0"), icon = "rbxassetid://128358919230520" },
+	{ id = "blueraz", name = "Blue Raspberry", price = 350, color = Color3.fromHex("1F5BFF"), icon = "rbxassetid://116139392083234" },
+	{ id = "cherrycola", name = "Cherry Cola", price = 450, color = Color3.fromHex("8B1428"), icon = "rbxassetid://120764679490096" },
+	{ id = "sourapple", name = "Sour Apple", price = 550, color = Color3.fromHex("7CE03A"), icon = "rbxassetid://119454483185965" },
+	{ id = "peach", name = "Peach Cream", price = 650, color = Color3.fromHex("FFB38A"), icon = "rbxassetid://122216427468043" },
+	{ id = "strawlem", name = "Strawberry Lemonade", price = 800, color = Color3.fromHex("FF6F9C"), icon = "rbxassetid://74727111145649" },
 }
 
 -- HUD art (assets/ui/icons2/hud_*.png, from sheets/sheet2_hud.webp). Spares are for upcoming menus.
@@ -27,12 +27,12 @@ Catalog.ICONS = {
 	power = "rbxassetid://119198545762557",
 	stop = "rbxassetid://116276564601993",
 	star = "rbxassetid://139093241895298",
-	perfect = "rbxassetid://129965750346752", -- sheet3_abilities_prizes.webp
-	steal = "rbxassetid://124722873866718",
+	perfect = "rbxassetid://135265876440085", -- icons2/ab_perfect.png (v2, 2026-12-08)
+	steal = "rbxassetid://123157851648492",
 	gem = "rbxassetid://96555121865272",
-	-- Top match HUD (sheet6b_hud_parts.webp)
-	cupEmpty = "rbxassetid://125064369449261",
-	cupLiquid = "rbxassetid://129137167357683", -- white mask, tinted to the drink
+	-- Top match HUD (icons2/hud_cup_empty.png, hud_cup_liquid.png v2: liquid mask spans y 126..436)
+	cupEmpty = "rbxassetid://78636904476881",
+	cupLiquid = "rbxassetid://98830725854435", -- white mask, tinted to the drink
 	medallion = "rbxassetid://122968644081895",
 	check = "rbxassetid://72107865350973",
 	ribbon = "rbxassetid://112260873275286",
