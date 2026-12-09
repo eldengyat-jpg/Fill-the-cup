@@ -116,7 +116,7 @@ Layout:
 
 **Client:**
 - The tile and window always show. While the ID is 0, the PAY slab is dimmed and reads "SOON".
-- The window has a player list, a troll picker, PAY, and a saved "Block trolls on me" toggle.
+- The window has a player list, a troll picker, and PAY. Trolls are anonymous; there is no block toggle (owner, 2026-12-08).
 - The trolls are:
   1. one white flash, 0.25 s at most, through `Style.flash`, with no strobing;
   2. a goofy-avatar effect for a few seconds.
@@ -126,7 +126,6 @@ Layout:
 2. Check the intent:
    - the target is not the buyer;
    - the target is still in the server;
-   - the target has not opted out;
    - the target is in the lobby, not seated. A flash during a pour would be paid griefing of a match.
 3. Apply a cooldown per target and per buyer.
 4. Check everything again in `PurchaseService.ProcessReceipt`.
