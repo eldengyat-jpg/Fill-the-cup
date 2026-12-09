@@ -89,6 +89,7 @@ local function build(p, head)
 	art.Parent = flame
 	local fs = Instance.new("UIScale")
 	fs.Parent = flame
+	Style.flameLife(flame, 3) -- embers drift up off the flame (the loop below does the flicker)
 	local ps = Instance.new("UIScale")
 	ps.Parent = bb:FindFirstChildOfClass("Frame")
 	return {
