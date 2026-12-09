@@ -800,8 +800,9 @@ return function()
 		sp({ Name = "StageSpotLens", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 1.5, 1.5), CFrame = head * CFrame.new(0, 0, -1.2) * CFrame.Angles(0, math.pi / 2, 0), Color = bulbColors[s > 0 and 3 or 1], Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CanTouch = false })
 	end
 	-- (the cup's face and the fan sit left and right of the HOW TO PLAY sign, above the border, so the sign hides neither)
-	sp({ Name = "MascotStand", Size = Vector3.new(6, 19, 5), CFrame = CFrame.new(-16, ST + 9.5, bz - 5.5), Color = CREAM_EDGE })
-	kit("StageCup", CFrame.new(-16, ST + 19, bz - 5.5) * FACE_SPAWN, 1.6).Parent = stage
+	-- The cup's base sits just above the pillar caps (top ST + 24.4), so neither the border nor a pillar hides it.
+	sp({ Name = "MascotStand", Size = Vector3.new(6, 25, 5), CFrame = CFrame.new(-16, ST + 12.5, bz - 5.5), Color = CREAM_EDGE })
+	kit("StageCup", CFrame.new(-16, ST + 25, bz - 5.5) * FACE_SPAWN, 1.3).Parent = stage
 	sp({ Name = "OrangeStand", Size = Vector3.new(8, 18, 1.6), CFrame = CFrame.new(15, ST + 9, bz - 2.6), Color = CREAM_EDGE })
 	kit("StageOrange", CFrame.new(15, ST + 18, bz - 2.6) * FACE_SPAWN, 1.5).Parent = stage
 	for _, s in { -1, 1 } do
