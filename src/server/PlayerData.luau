@@ -53,6 +53,7 @@ local function defaults()
 		botEarned = 0,
 		tutorialDone = false, -- first-match guide finished
 		winDay = "", -- UTC day of the last daily first-win bonus
+		wheelDay = "", -- UTC day of the last free daily wheel spin
 		lastDay = "", -- UTC day of the last visit (return analytics)
 		days = 0, -- distinct UTC days played
 		onboard = 0, -- highest analytics onboarding-funnel step logged

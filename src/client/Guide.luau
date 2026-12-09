@@ -404,7 +404,7 @@ local function fitPop()
 	popScale.Scale = math.clamp(refs.gui.AbsoluteSize.Y / 700, 0.6, 1)
 end
 
--- Where the pop-up rests: in the lobby just right of the SHOP/SKINS/CODES/TROLL rail, top-aligned with
+-- Where the pop-up rests: in the lobby just right of the SHOP/SKINS/CODES/TROLL/SPIN rail, top-aligned with
 -- it; at a table on the left, mid-height, kept above the pour controls and the bubble over them.
 local function restPos()
 	local g = refs.gui

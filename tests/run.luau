@@ -368,6 +368,50 @@ do
 	check("all four products listed", n == 4)
 end
 
+-- Daily wheel: shown odds are real (sum 100), and the pointer always stops on the slice the server paid.
+-- Same slice-size and landing math as src/client/DailyWheel.client.luau (keep in step).
+do
+	local W = Config.WHEEL
+	local total = 0
+	for _, s in W do
+		total += s.weight
+		check("wheel slice is coins or a chair with dupeCoins", (s.coins or 0) > 0 or (type(s.chair) == "string" and (s.dupeCoins or 0) > 0))
+	end
+	check("wheel weights add up to 100", math.abs(total - 100) < 1e-6)
+	local starts, sizes, sum = {}, {}, 0
+	for i, s in W do
+		sizes[i] = math.max(math.sqrt(s.weight), 2.4)
+		sum += sizes[i]
+	end
+	local acc = 0
+	for i in W do
+		sizes[i] = sizes[i] / sum * 360
+		starts[i] = acc
+		acc += sizes[i]
+	end
+	local function sliceAt(rot)
+		local theta = (-rot) % 360
+		for i = #W, 1, -1 do
+			if theta >= starts[i] then
+				return i
+			end
+		end
+		return 1
+	end
+	local ok = true
+	for slice in W do
+		for _, start in { 0, 37.5, -123.4, 359.9, 7200.25 } do
+			for _, f in { 0.2, 0.5, 0.8 } do
+				local theta = starts[slice] + sizes[slice] * f
+				local goal = start + 6 * 360
+				goal += (-theta - goal) % 360
+				ok = ok and sliceAt(goal) == slice and sliceAt(goal % 360) == slice and goal > start
+			end
+		end
+	end
+	check("wheel lands on the granted slice", ok)
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	error("tests failed")
