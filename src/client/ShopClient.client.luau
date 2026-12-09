@@ -169,6 +169,16 @@ local function layoutLobby()
 	end
 	local rows = math.ceil(#tiles / cols)
 	rail.Size = UDim2.fromOffset(cols * TILE + (cols - 1) * GAP + 8, rows * TILE + (rows - 1) * GAP + 8)
+	if not mobile then
+		-- Short PC windows: five tiles reached down into the cash bar. Shrink the column (0.6 floor) and
+		-- keep it 10 px above the cash, centred at 45 % when there is room.
+		local cashTopPc = h - 14 - cashWrap.Size.Y.Offset * sc
+		local rs = math.clamp((cashTopPc - 10 - 8) / rail.Size.Y.Offset, 0.6, sc)
+		local railH = rail.Size.Y.Offset * rs
+		railScale.Scale = rs
+		rail.AnchorPoint = Vector2.new(0, 0)
+		rail.Position = UDim2.fromOffset(16, math.max(8, math.min(h * 0.45 - railH / 2, cashTopPc - 10 - railH)))
+	end
 	-- Phones: cash goes top-left, clear of QUICK PLAY and the thumbstick at the bottom.
 	cashWrap.AnchorPoint = mobile and Vector2.new(0, 0) or Vector2.new(0, 1)
 	cashWrap.Position = mobile and UDim2.fromOffset(16, cashTop) or UDim2.new(0, 18, 1, -14)
