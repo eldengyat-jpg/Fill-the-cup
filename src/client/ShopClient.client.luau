@@ -74,8 +74,11 @@ local cashBox = Instance.new("Frame")
 cashBox.BackgroundTransparency = 1
 cashBox.Size = UDim2.fromOffset(300, 64)
 cashBox.Parent = cashWrap
-image(cashBox, Catalog.ICON_CASH, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(68, 68) })
+-- Dark pill behind the number so it reads on the bright grass; the cash icon overlaps its left end.
+Style.panel(cashBox, { Position = UDim2.fromOffset(30, 6), Size = UDim2.fromOffset(262, 52), ZIndex = 1 }, 26)
+image(cashBox, Catalog.ICON_CASH, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(68, 68), ZIndex = 2 })
 local coinsLabel = label(cashBox, {
+	ZIndex = 2,
 	Position = UDim2.fromOffset(74, 4),
 	Size = UDim2.new(1, -74, 1, -8),
 	Text = "$0",
