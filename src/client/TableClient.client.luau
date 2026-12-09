@@ -20,6 +20,7 @@ local Style = require(ReplicatedStorage.Shared:WaitForChild("Style"))
 local Rules = require(ReplicatedStorage.Shared:WaitForChild("Rules"))
 local VM = require(script.Parent:WaitForChild("ViewModel"))
 local PrizeRoll = require(script.Parent:WaitForChild("PrizeRoll"))
+local StreakPopup = require(script.Parent:WaitForChild("StreakSaverPopup"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local Guide = require(script.Parent:WaitForChild("Guide"))
 local Device = require(script.Parent:WaitForChild("Device"))
@@ -701,19 +702,35 @@ local resTitle = text(results, { Position = UDim2.new(0, 0, 0, 10), Size = UDim2
 local resPrize = text(results, { Position = UDim2.new(0, 0, 0, 56), Size = UDim2.new(1, 0, 0, 30) }, { stroke = 3 })
 -- Streak row: "WIN STREAK 3" after a win; after a loss that ended a streak, the Streak Saver offer.
 local resStreak = text(results, { Position = UDim2.new(0, 0, 0, 92), Size = UDim2.new(1, 0, 0, 34), TextColor3 = Color3.fromHex("FF9A3C") }, { stroke = 3 })
-local saveBtn = button(results, "SAVE STREAK", "premium", { Position = UDim2.new(0.12, 0, 0, 86), Size = UDim2.new(0.76, 0, 0, 40), Visible = false })
+local saveBtn = button(results, "SAVE STREAK", "premium", { Position = UDim2.new(0.25, 0, 0, 86), Size = UDim2.new(0.5, 0, 0, 40), Visible = false })
 local rematchBtn = button(results, "REMATCH", "go", { Position = UDim2.new(0.04, 0, 0, 142), Size = UDim2.new(0.44, 0, 0, 76) })
 local resLeave = button(results, "LEAVE", "danger", { Position = UDim2.new(0.52, 0, 0, 142), Size = UDim2.new(0.44, 0, 0, 76) })
 local myStreak = nil -- latest private streak info from the server
+local poppedLost = nil -- lost streak the big offer popup already showed for (once per lost streak)
 local STREAK_PRICE = 29 -- shortcut: hardcoded like the ability prices; read GetProductInfo once the product exists
 local function renderStreak()
 	local st = myStreak
 	local studioFree = RunService:IsStudio() and Config.PRODUCTS.streakSaver == 0
 	local canSave = st and st.canSave and (Config.PRODUCTS.streakSaver ~= 0 or studioFree)
-	saveBtn.Visible = canSave == true
+	saveBtn.Visible = canSave == true -- the fallback after the popup is closed, until the offer ends
+	if st and st.streak > 0 then
+		poppedLost = nil
+	end
+	if not canSave then
+		StreakPopup.hide()
+	end
 	if canSave then
-		saveBtn.Text = ("SAVE MY %d WIN STREAK · %s"):format(st.lost, studioFree and "FREE (STUDIO)" or ("R$" .. STREAK_PRICE))
+		local price = studioFree and "FREE (STUDIO)" or ("R$" .. STREAK_PRICE)
+		saveBtn.Text = "SAVE STREAK · " .. price -- small: the popup carries the full offer
 		resStreak.Text = ""
+		-- Pop the big offer once per lost streak. Info re-sent during Results, or a later loss at streak 0
+		-- (lostStreak survives it), must not pop it again after X / No thanks.
+		if hud.Visible and results.Visible and st.lost ~= poppedLost then
+			poppedLost = st.lost
+			StreakPopup.show(st.lost, studioFree and "FREE (STUDIO)" or STREAK_PRICE, function()
+				ToServer:FireServer("savestreak") -- the server checks the offer, then prompts
+			end)
+		end
 	elseif st and st.streak > 0 then
 		resStreak.Text = ("WIN STREAK · %d"):format(st.streak)
 	elseif st and st.lost > 0 then
@@ -721,6 +738,14 @@ local function renderStreak()
 	else
 		resStreak.Text = ""
 	end
+end
+-- Leaving the Results screen (rematch, stand up, unseat) closes the popup; the offer stays on the server.
+for _, g in { hud, results } do
+	g:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not (hud.Visible and results.Visible) then
+			StreakPopup.hide()
+		end
+	end)
 end
 
 ----------------------------------------------------------------- device layouts
@@ -804,7 +829,7 @@ function applyLayout()
 	results.Size = UDim2.new(mobile and 0.94 / ps or 0.6, 0, 0, 240)
 	soloLimit.MaxSize = Vector2.new(mobile and 4000 or 620, 210)
 	resLimit.MaxSize = Vector2.new(mobile and 4000 or 620, 250)
-	saveBtn.Size = UDim2.new(0.76, 0, 0, mobile and math.clamp(math.ceil(44 / ps), 40, 54) or 40)
+	saveBtn.Size = UDim2.new(0.5, 0, 0, mobile and math.clamp(math.ceil(44 / ps), 40, 54) or 40)
 	Guide.offsets(L.bottom + ctrlH + 10, 16 + math.ceil(250 * ps) + 10, math.max(L.edge + L.leave.Y, hudTop + math.ceil((PLATE_Y + PLATE_H) * s)))
 end
 hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout)

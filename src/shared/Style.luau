@@ -463,6 +463,44 @@ function Style.pulse(gui)
 	end
 end
 
+-- Streak flame life: little embers drift up off a flame (any GuiObject) and fade. Engine tweens on loop, so
+-- no per-frame Lua. flicker = true also breathes and sways the flame (needs nothing else running it).
+-- Reduced motion (read when built): none of it.
+local EMBERS = { hex("FFE94A"), hex("FFB13B"), hex("FF7A00") }
+function Style.flameLife(flame, count, flicker)
+	if Style.reduced() then
+		return
+	end
+	local rng = Random.new()
+	for _ = 1, count or 4 do
+		local e = Instance.new("Frame")
+		e.Active = false
+		e.BorderSizePixel = 0
+		e.BackgroundColor3 = EMBERS[rng:NextInteger(1, #EMBERS)]
+		e.AnchorPoint = Vector2.new(0.5, 0.5)
+		local x = rng:NextNumber(0.32, 0.68)
+		local size = rng:NextNumber(0.06, 0.1)
+		e.Size = UDim2.fromScale(size, size)
+		e.Position = UDim2.fromScale(x, 0.35) -- the upper flame, so they show against the background
+		e.ZIndex = flame.ZIndex + 1
+		Style.corner(e).CornerRadius = UDim.new(0.5, 0)
+		e.Parent = flame
+		local info = TweenInfo.new(rng:NextNumber(0.9, 1.5), Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1, false, rng:NextNumber(0.1, 0.9))
+		TweenService:Create(e, info, {
+			Position = UDim2.fromScale(x + rng:NextNumber(-0.18, 0.18), -0.2),
+			Size = UDim2.fromScale(size * 0.3, size * 0.3),
+			BackgroundTransparency = 1,
+		}):Play()
+	end
+	if flicker then
+		local sc = flame:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+		sc.Parent = flame
+		TweenService:Create(sc, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.06 }):Play()
+		flame.Rotation = -4
+		TweenService:Create(flame, TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = 4 }):Play()
+	end
+end
+
 ----------------------------------------------------------------- screen moments
 local announceToken = 0
 -- kind: "win" (gold), "lose" (red), "perfect" (rainbow), "info" (white)
