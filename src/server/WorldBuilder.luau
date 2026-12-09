@@ -556,7 +556,7 @@ return function()
 		{ "Chair_Throne", "THRONE", "FFC93C", 4, 1 },
 		{ "Chair_Gamer", "GAMER", "3FA9F5", 4.5, 1.5 },
 		{ "Chair_Candy", "CANDY", "FF7EB6", 5, 2 },
-		{ "Chair_Lava", "LAVA", "FF9A1F", 4.5, 1.5 },
+		{ "Chair_Lava", "LAVA", "FF4A1C", 4.5, 1.5 }, -- red-hot, so the chair's yellow cracks stand out
 		{ "Chair_Cloud", "CLOUD", "8FD3FF", 4, 1 },
 	}
 	for i, c in chairs do
