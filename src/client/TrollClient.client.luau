@@ -223,13 +223,13 @@ badgeArt.Size = UDim2.fromScale(0.78, 0.78)
 badgeArt.ZIndex = Z + 2
 badgeArt.Parent = badge
 local bob = TweenService:Create(badge, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0.5, 0, 0.5, -14) })
-local waiting = text(empty, { Position = UDim2.new(0, 10, 0.5, 6), Size = UDim2.new(1, -20, 0, 28), Text = "Waiting for players…", TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 1 }, 2.5)
+local waiting = text(empty, { Position = UDim2.new(0, 10, 0.5, 6), Size = UDim2.new(1, -20, 0, 28), Text = "Nobody to troll yet", TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 1 }, 2.5)
 waiting.TextScaled = true
 local waitCap = Instance.new("UITextSizeConstraint")
 waitCap.MinTextSize = 20
 waitCap.MaxTextSize = 22
 waitCap.Parent = waiting
-local hint = text(empty, { Position = UDim2.new(0, 10, 0.5, 40), Size = UDim2.new(1, -20, 0, 50), Text = "New players show up here", TextColor3 = Style.MID, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 1 }, 2, Enum.Font.GothamBold)
+local hint = text(empty, { Position = UDim2.new(0, 10, 0.5, 40), Size = UDim2.new(1, -20, 0, 50), Text = "Invite a friend: they show up here", TextColor3 = Style.MID, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 1 }, 2, Enum.Font.GothamBold)
 hint.TextWrapped = true
 hint.TextYAlignment = Enum.TextYAlignment.Top
 
@@ -323,7 +323,11 @@ local function render()
 	end
 	local charges = profile and profile.trollCharges or 0
 	local on = Config.PRODUCTS.troll ~= 0
-	payBtn.Label.Text = not on and "SOON" or charges > 0 and ("USE TROLL (" .. charges .. ")") or ("PAY R$" .. PRICE)
+	-- No target yet: say what to do instead of a dimmed PAY that seems broken (owner, 2026-12-09).
+	payBtn.Label.Text = not on and "SOON"
+		or pickedPlayer == nil and "PICK A PLAYER"
+		or charges > 0 and ("USE TROLL (" .. charges .. ")")
+		or ("PAY R$" .. PRICE)
 	Style.setDim(payBtn, not on or pickedPlayer == nil)
 	saved.Visible = charges > 0
 	saved.Text = charges .. " SAVED"
