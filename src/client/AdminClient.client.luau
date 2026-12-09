@@ -42,37 +42,49 @@ local function build()
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "AdminHud"
-	gui.DisplayOrder = 8 -- above the TROLL window (7), so the toggle always works
+	gui.DisplayOrder = 8 -- the panel: above the TROLL window (7); the toggle has its own gui below
 	gui.ResetOnSpawn = false
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Toggle: in the top bar strip just left of the settings gear (SettingsClient places the gear at the
-	-- strip's right end). Top-left covered the lobby cash bar and the tutorial pop-up on phones.
+	-- Toggle: a gear-sized square directly under the settings gear (same column, so inside the safe
+	-- area). Top-left covered the lobby cash bar and the tutorial pop-up on phones.
 	local bar = Instance.new("ScreenGui")
 	bar.Name = "AdminBar"
-	bar.DisplayOrder = 10 -- with the gear: over every window, so the toggle always works
+	bar.DisplayOrder = 4 -- under every window (shop 5, TROLL / wheel / streak 7, settings 9)
 	bar.ResetOnSpawn = false
-	bar.ScreenInsets = Enum.ScreenInsets.None
+	bar.ScreenInsets = Enum.ScreenInsets.None -- placed from TopbarInset, like the gear
 	bar.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	bar.Parent = gui.Parent
 	local toggle = Style.slab(bar, "ADMIN", "danger", {
 		AnchorPoint = Vector2.new(1, 0),
-		Size = UDim2.fromOffset(96, 44), -- 44 tall: a full tap target on phones too
+		Size = UDim2.fromOffset(44, 44), -- the gear's size on the 58 px top bar; never under 44 (phones)
 		ZIndex = 3,
 	})
 	local function placeToggle()
 		local inset = GuiService.TopbarInset
-		if inset.Width >= 60 + 104 then
-			local gearSize = math.clamp(inset.Height - 14, 32, 44) -- same as SettingsClient's gear
-			toggle.Position = UDim2.fromOffset(inset.Max.X - 8 - gearSize - 8, inset.Min.Y + math.max(0, (inset.Height - 44) / 2))
-		else -- no free top bar space: under it, left of the gear's fallback spot
-			toggle.Position = UDim2.new(1, -64, 0, 64)
+		if inset.Width >= 60 then -- same test and maths as SettingsClient's placeGear
+			local gearSize = math.clamp(inset.Height - 14, 32, 44)
+			local gearBottom = inset.Min.Y + (inset.Height - gearSize) / 2 + gearSize
+			toggle.Position = UDim2.fromOffset(inset.Max.X - 8, gearBottom + 8)
+		else -- gear fallback is (1, -12, 0, 64), 44 tall
+			toggle.Position = UDim2.new(1, -12, 0, 64 + 44 + 8)
 		end
 	end
 	placeToggle()
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placeToggle)
+	-- Hidden exactly when the lobby rail is: seated at a table, the shop open, or any OpenWindow (wheel,
+	-- TROLL, settings, Streak Saver), so it never shows in match footage or over a modal. An open admin
+	-- panel stays usable; its own X closes it.
+	task.spawn(function()
+		local rail = gui.Parent:WaitForChild("ShopHud"):WaitForChild("Lobby"):WaitForChild("Rail")
+		local function sync()
+			toggle.Visible = rail.Visible
+		end
+		rail:GetPropertyChangedSignal("Visible"):Connect(sync)
+		sync()
+	end)
 
 	local panel, body, close = Style.window(gui, "ADMIN", "danger", {
 		AnchorPoint = Vector2.new(1, 0.5),
