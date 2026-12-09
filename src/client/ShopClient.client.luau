@@ -356,6 +356,28 @@ local toast = label(toastPill, {
 	Text = "",
 	ZIndex = 11,
 }, { stroke = 3 })
+-- The save failed to load (server sent ready = false): a temporary profile that never saves. Say so,
+-- or the player sees $0 and thinks their save was wiped.
+local unsavedPill = Style.panel(gui, {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 8),
+	Size = UDim2.fromOffset(0, 40),
+	AutomaticSize = Enum.AutomaticSize.X,
+	Visible = false,
+	ZIndex = 10,
+}, 20)
+unsavedPill.Name = "UnsavedBanner"
+toastPad:Clone().Parent = unsavedPill
+label(unsavedPill, {
+	Size = UDim2.fromOffset(0, 40),
+	AutomaticSize = Enum.AutomaticSize.X,
+	TextScaled = false,
+	TextSize = 18,
+	TextColor3 = Style.RED,
+	Text = "Couldn't load your save. Progress won't be saved. Please rejoin.",
+	ZIndex = 11,
+}, { stroke = 3 })
+
 local toastN = 0
 local function showToast(msg)
 	toastN += 1
@@ -683,6 +705,7 @@ ShopNet.OnClientEvent:Connect(function(kind, data)
 			Sfx.play("Purchase") -- spent coins: a purchase went through
 		end
 		profile = data
+		unsavedPill.Visible = data.ready == false
 		render()
 	elseif kind == "toast" then
 		showToast(data)
