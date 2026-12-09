@@ -323,6 +323,23 @@ return function()
 		end
 		return m
 	end
+	-- Garden / stage kit (build_garden_v1.py): templates pivot at bottom centre, front -Z. Decoration unless solid.
+	local function kit(name, cf, scale, solid)
+		local m = Models[name]:Clone()
+		if scale and scale ~= 1 then
+			m:ScaleTo(scale)
+		end
+		m:PivotTo(cf)
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanCollide = solid == true
+				p.CanQuery = false
+				p.CanTouch = false
+			end
+		end
+		m.Parent = props
+		return m
+	end
 	local function polar(deg, r, y)
 		local a = math.rad(deg)
 		return Vector3.new(r * math.cos(a), y or 0, r * math.sin(a))
@@ -386,40 +403,25 @@ return function()
 	for _, c in palms do
 		deco(prop("PalmTree", CFrame.new(c[1], c[2], c[3]) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0)))
 	end
-	-- Rocks: clusters of two or three low boulders, half buried and warm-tinted (single upright slabs read as gravestones).
-	local function rocks(x, z)
-		local base = rnd:NextNumber(0, math.pi * 2)
-		for k, r in { { "Rock_A", 0.95, 0 }, { "Rock_B", 0.6, 2.7 }, { "Rock_A", 0.5, 2.4 } } do
-			local a = base + k * 2.1
-			local m = Models[r[1]]:Clone()
-			m:ScaleTo(r[2])
-			local h = m:GetExtentsSize().Y
-			m:PivotTo(CFrame.new(x + math.cos(a) * r[3], TURF - h * 0.4, z + math.sin(a) * r[3]) * CFrame.Angles(rnd:NextNumber(-0.15, 0.15), rnd:NextNumber(0, math.pi * 2), rnd:NextNumber(-0.15, 0.15)))
-			for _, p in m:GetDescendants() do
-				if p:IsA("BasePart") then
-					p.Color = C.rockTint
-				end
-			end
-			m.Parent = props
-		end
+	-- Rocks: one modelled cluster (GardenRockM or L, own warm colours) plus a small one beside it, slightly sunk.
+	local function rocks(x, z, kind)
+		local yaw = rnd:NextNumber(0, math.pi * 2)
+		kit(kind or (rnd:NextNumber() < 0.5 and "GardenRockM" or "GardenRockL"), CFrame.new(x, TURF - 0.12, z) * CFrame.Angles(0, yaw, 0), rnd:NextNumber(0.95, 1.2), true)
+		kit("GardenRockS", CFrame.new(x, TURF - 0.08, z) * CFrame.Angles(0, yaw, 0) * CFrame.new(3.6, 0, 1.2) * CFrame.Angles(0, rnd:NextNumber(0, 6), 0), rnd:NextNumber(0.8, 1.1))
 	end
 	for _, c in { { 86, 4 }, { -86, -12 }, { 86, 62 }, { -86, 60 }, { 86, -58 }, { -86, -72 } } do
 		rocks(c[1], c[2])
 	end
-	-- Round bushes with flower dots (they replace the 1-stud kit hedge strips, which read as plastic curbs).
+	-- Bushes: modelled faceted leaf clumps (GardenBushS small, W wide, F flowering) instead of plain balls.
 	local function bush(x, z, r)
 		r = r or 3.6
-		local c = Vector3.new(x, TURF + r * 0.28, z)
-		part({ Name = "Bush", Shape = Enum.PartType.Ball, Size = Vector3.one * r, CFrame = CFrame.new(c), Color = C.bush, CanCollide = false, CanQuery = false, CanTouch = false, Parent = props })
-		for _ = 1, 3 do
-			local a, e = rnd:NextNumber(0, math.pi * 2), rnd:NextNumber(0.5, 1.1)
-			local off = Vector3.new(math.cos(e) * math.cos(a), math.sin(e), math.cos(e) * math.sin(a)) * (r / 2 - 0.05)
-			part({ Name = "Flower", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.55, CFrame = CFrame.new(c + off), Color = flowerColors[rnd:NextInteger(1, #flowerColors)], CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = props })
-		end
+		local small = r < 3
+		kit(small and "GardenBushS" or "GardenBushW", CFrame.new(x, TURF - 0.05, z) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0), small and r / 2.6 or r / 3.6)
 	end
+	local runs = 0
 	local function bushRun(x, z)
-		bush(x, z, 3.6)
-		bush(x + 2.4, z + 0.4, 2.6)
+		runs += 1
+		kit(runs % 3 == 0 and "GardenBushF" or "GardenBushW", CFrame.new(x + 1.2, TURF - 0.05, z) * CFrame.Angles(0, rnd:NextNumber(-0.35, 0.35) + (runs % 2) * math.pi, 0), rnd:NextNumber(0.95, 1.1))
 	end
 	local sky = Instance.new("Folder")
 	sky.Name = "SkyIslands"
@@ -624,67 +626,75 @@ return function()
 		sub.Parent = pill
 	end
 
-	-- Info stage at the north end of the path (z -74, pushed out to the fence): raised stone (top 1 stud), a step, pink carpet, banners and planters.
-	-- Centre block holds the how-to board; the east wing is kept free for the runtime leaderboard board.
-	local ST = 3 -- raised 3 studs (polish plan) so it reads as a stage, not a carpet on the grass
-	part({ Name = "Stage", Size = Vector3.new(40, ST, 20), CFrame = CFrame.new(0, ST / 2, -74), Color = C.stoneDark, Parent = world })
-	for _, s in { -1, 1 } do
-		part({ Name = "StageWing", Size = Vector3.new(30, ST, 14), CFrame = CFrame.new(s * 35, ST / 2, -71), Color = C.stoneDark, Parent = world })
+	-- Info stage at the north end of the path (owner concept w11_info_stage, 2026-12-08): a cream stone apron with a
+	-- wide step, a raised stage (top 3) with centre steps, the HOW TO PLAY board in a gold and purple frame between
+	-- two pillars with the mascot cup and an orange fan behind it, a juice kiosk on the west wing, the leaderboard
+	-- with a trophy and a 1-2-3 podium on the east wing, candy poles with bunting, potted palms, planters, bushes, rocks.
+	local ST = 3
+	local CREAM, CREAM_EDGE = Color3.fromHex("FFF0CF"), Color3.fromHex("E2CC9C")
+	local PURPLE, PURPLE_D, GOLD2 = Color3.fromHex("8E44D9"), Color3.fromHex("5E2BA8"), Color3.fromHex("FFC93C")
+	local stage = Instance.new("Folder")
+	stage.Name = "InfoStage"
+	stage.Parent = world
+	local function sp(props)
+		props.Parent = props.Parent or stage
+		return part(props)
 	end
-	part({ Name = "StageTrim", Size = Vector3.new(100.4, 0.2, 0.6), CFrame = CFrame.new(0, ST - 0.08, -63.9), Color = C.stoneEdge, CanCollide = false, CanQuery = false, Parent = world })
-	-- Two 1-stud steps up the front, and a row of party bulbs under the lip.
-	part({ Name = "StageStep", Size = Vector3.new(12, 2, 2), CFrame = CFrame.new(0, 1, -63), Color = C.stoneEdge, Parent = world })
-	part({ Name = "StageStep", Size = Vector3.new(12, 1, 2), CFrame = CFrame.new(0, 0.5, -61), Color = C.stoneEdge, Parent = world })
+	local FACE_SPAWN = CFrame.Angles(0, math.pi, 0) -- kit fronts look down -Z; the stage props face the spawn (+Z)
+	sp({ Name = "StageApron", Size = Vector3.new(100, 1, 6), CFrame = CFrame.new(0, 0.5, -63), Color = CREAM })
+	sp({ Name = "StageStep", Size = Vector3.new(22, 0.5, 2), CFrame = CFrame.new(0, 0.25, -59), Color = CREAM_EDGE })
+	sp({ Name = "Stage", Size = Vector3.new(44, ST, 18), CFrame = CFrame.new(0, ST / 2, -75), Color = CREAM })
+	for _, s in { -1, 1 } do
+		sp({ Name = "StageWing", Size = Vector3.new(28, ST, 16), CFrame = CFrame.new(s * 36, ST / 2, -74), Color = CREAM })
+	end
+	sp({ Name = "StageStep", Size = Vector3.new(22, 2, 2), CFrame = CFrame.new(0, 1, -65), Color = CREAM_EDGE })
+	sp({ Name = "StageTrim", Size = Vector3.new(100.4, 0.24, 0.5), CFrame = CFrame.new(0, 0.9, -60.1), Color = CREAM_EDGE, CanCollide = false, CanQuery = false })
+	sp({ Name = "StageTrim", Size = Vector3.new(100.4, 0.24, 0.5), CFrame = CFrame.new(0, ST - 0.1, -65.9), Color = CREAM_EDGE, CanCollide = false, CanQuery = false })
 	local bulbColors = { Color3.fromHex("FF5EA8"), Color3.fromHex("FFD23A"), Color3.fromHex("4FD8FF"), Color3.fromHex("A56BFF") }
 	local nb = 0
 	for x = -49, 49, 2.5 do
-		if math.abs(x) > 6.5 then -- not on the steps
+		if math.abs(x) > 11.5 then -- not over the steps
 			nb += 1
-			part({ Name = "StageBulb", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, CFrame = CFrame.new(x, ST - 0.7, -63.85), Color = bulbColors[nb % #bulbColors + 1], Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = world })
+			sp({ Name = "StageBulb", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, CFrame = CFrame.new(x, ST - 0.6, -65.8), Color = bulbColors[nb % #bulbColors + 1], Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
 		end
 	end
-	-- Back truss arch over the how-to board, with three coloured spot heads hanging from the beam.
+	-- Candy poles at the back corners of the wings, with bunting strung between them above the kiosk and the leaderboard.
+	local function bunting(a: Vector3, b: Vector3)
+		local m = kit("StageBunting", CFrame.new(), 1)
+		local p = m:FindFirstChildWhichIsA("BasePart")
+		local len = (b - a).Magnitude
+		p.Size = Vector3.new(p.Size.X * len / 12.07, p.Size.Y, p.Size.Z)
+		local dir = (b - a).Unit
+		m:PivotTo(CFrame.fromMatrix((a + b) / 2, dir, Vector3.yAxis)) -- pivot = the string ends
+		return m
+	end
 	for _, s in { -1, 1 } do
-		local t = Instance.new("TrussPart")
-		t.Name = "StageTruss"
-		t.Anchored = true
-		t.Size = Vector3.new(2, 36, 2)
-		t.CFrame = CFrame.new(s * 19, ST + 18, -82)
-		t.Color = C.dusk
-		t.Parent = world
+		for _, x in { 21, 49 } do
+			kit("StagePole", CFrame.new(s * x, ST, -80.5), 1.6)
+		end
+		bunting(Vector3.new(s * 21, ST + 19.6, -80.5), Vector3.new(s * 49, ST + 19.6, -80.5))
+		-- potted palms at the outer front corners of the wings, planters flanking the board
+		sp({ Name = "PalmPot", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 3.6, 3.6), CFrame = CFrame.new(s * 47, ST + 1.2, -69) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("D9773A") })
+		sp({ Name = "PalmPotRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, 4.1, 4.1), CFrame = CFrame.new(s * 47, ST + 2.35, -69) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromHex("B85E2A") })
+		local palm = deco(prop("PalmTree", CFrame.new(s * 47, ST + 2.4, -69) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0)))
+		palm:ScaleTo(0.55)
+		palm.Parent = stage
+		deco(prop("Planter", CFrame.new(s * 11.5, ST, -68.5))).Parent = stage
+		-- planter boxes on the apron in front of the wings, each with a flowering bush
+		for _, x in { 30, 44 } do
+			sp({ Name = "ApronPlanter", Size = Vector3.new(9, 1.4, 3.2), CFrame = CFrame.new(s * x, 1.7, -63), Color = CREAM_EDGE })
+			sp({ Name = "ApronSoil", Size = Vector3.new(8.4, 0.1, 2.6), CFrame = CFrame.new(s * x, 2.42, -63), Color = C.soil, CanCollide = false, CanQuery = false })
+			kit("GardenBushF", CFrame.new(s * x, 2.4, -63) * CFrame.Angles(0, s > 0 and 0 or math.pi, 0), 0.7)
+		end
+		-- the grass around the stage base: a rock cluster and bushes at each outer corner, and bushes framing the path
+		rocks(s * 56, -61, "GardenRockL")
+		kit("GardenBushW", CFrame.new(s * 59, TURF, -55) * CFrame.Angles(0, rnd:NextNumber(-0.4, 0.4), 0), 1.1)
+		kit("GardenBushW", CFrame.new(s * 9.5, TURF, -55.5) * CFrame.Angles(0, rnd:NextNumber(-0.3, 0.3), 0), 0.9)
+		rocks(s * 16, -56, "GardenRockM")
 	end
-	local beam = Instance.new("TrussPart")
-	beam.Name = "StageTruss"
-	beam.Anchored = true
-	beam.Size = Vector3.new(40, 2, 2)
-	beam.CFrame = CFrame.new(0, ST + 37, -82)
-	beam.Color = C.dusk
-	beam.Parent = world
-	for i, x in { -12, 0, 12 } do
-		part({ Name = "StageSpot", Size = Vector3.new(1.6, 1.6, 2.2), CFrame = CFrame.lookAt(Vector3.new(x, ST + 35.2, -81.2), Vector3.new(x * 0.5, ST + 18, -60)), Color = C.ink, CanCollide = false, CanQuery = false, Parent = world })
-		part({ Name = "StageSpotLens", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 1.3, 1.3), CFrame = CFrame.lookAt(Vector3.new(x, ST + 35.2, -81.2), Vector3.new(x * 0.5, ST + 18, -60)) * CFrame.new(0, 0, -1.1) * CFrame.Angles(0, math.pi / 2, 0), Color = bulbColors[i], Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CanTouch = false, Parent = world })
-	end
-	part({ Name = "StageCarpet", Size = Vector3.new(9, 0.06, 8), CFrame = CFrame.new(0, ST + 0.03, -68), Color = C.pink, CanQuery = false, Parent = world })
-	for _, s in { -1, 1 } do
-		deco(prop("Banner", CFrame.new(s * 17, ST, -74)))
-		deco(prop("Planter", CFrame.new(s * 17, ST, -66.5)))
-	end
-	-- West wing: planters and a banner, mirroring the leaderboard's weight on the east.
-	for _, x in { -27, -43 } do
-		deco(prop("Planter", CFrame.new(x, ST, -68)))
-	end
-	deco(prop("Planter", CFrame.new(44, ST, -68))) -- east wing end, past the leaderboard
-	deco(prop("Banner", CFrame.new(-35, ST, -74)))
-	-- Free spot for the leaderboard board (LeaderboardService builds an 18 x 13 board centred on this part's CFrame,
-	-- front face = LookVector, toward the spawn side). Two wooden posts behind it carry it; its bottom edge clears the stage by 1.5.
-	local LB = CFrame.lookAt(Vector3.new(30, ST + 8, -71), Vector3.new(30, ST + 8, 40))
-	part({ Name = "LeaderboardSpot", Size = Vector3.new(18, 13, 0.6), CFrame = LB, Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = world })
-	for _, s in { -1, 1 } do
-		part({ Name = "LeaderboardPost", Size = Vector3.new(0.9, 14.5, 0.9), CFrame = CFrame.new(30 + s * 8.4, ST + 7.25, -71.8), Color = C.oakDark, Parent = world })
-	end
-
-	-- How-to board on the stage, straight ahead of the spawn.
-	local board = prop("Leaderboard", CFrame.lookAt(Vector3.new(0, ST, -72), Vector3.new(0, ST, 40)))
+	-- How-to board, centre stage, straight ahead of the spawn.
+	local board = prop("Leaderboard", CFrame.lookAt(Vector3.new(0, ST, -74), Vector3.new(0, ST, 40)))
+	board.Parent = stage
 	board:ScaleTo(2.2) -- read from the spawn, 112 studs away
 	-- Screen: the owner-approved How to Play graphic (assets/ui/how-to-play.png, 1344x756) as two halves,
 	-- because Roblox caps one image at 1024 px; side by side they keep full sharpness.
@@ -761,6 +771,110 @@ return function()
 	tbox.Size = UDim2.fromScale(0.86, 0.72)
 	tbox.Parent = plate
 	fancyText(tbox, "HOW TO PLAY", Color3.fromHex("FFFBEA"), Color3.fromHex("FFE066"), Color3.fromHex("5A2600"), 4)
+	-- Frame (concept w11): the kit's wood frame is hidden. The screen sits in a gold rim on a purple border, on a cream
+	-- plinth between two cream pillars with gold balls; the mascot cup and an orange fan rise behind it on hidden stands,
+	-- and two purple truss towers with spotlights stand at its sides.
+	fr.Transparency = 1
+	fr.CanCollide = false
+	local scr = board.Screen
+	local W, H = scr.Size.X, scr.Size.Y
+	local function behind(d)
+		return scr.CFrame * CFrame.new(0, 0, scr.Size.Z / 2 + d)
+	end
+	sp({ Name = "HowToRim", Size = Vector3.new(W + 1.6, H + 1.6, 0.5), CFrame = behind(0.13), Color = GOLD2 })
+	sp({ Name = "HowToBorder", Size = Vector3.new(W + 3.4, H + 3.4, 0.6), CFrame = behind(0.45), Color = PURPLE })
+	local bz = behind(0.45).Position.Z
+	local bottom, top = scr.Position.Y - H / 2 - 1.7, scr.Position.Y + H / 2 + 1.7
+	sp({ Name = "HowToPlinth", Size = Vector3.new(W + 3.4, bottom - ST, 2.4), CFrame = CFrame.new(0, (bottom + ST) / 2, bz), Color = CREAM })
+	sp({ Name = "HowToPlinthTrim", Size = Vector3.new(W + 3.6, 0.4, 2.6), CFrame = CFrame.new(0, bottom - 0.2, bz), Color = PURPLE_D })
+	for _, s in { -1, 1 } do
+		local x = s * (W / 2 + 3.3)
+		sp({ Name = "HowToPillar", Size = Vector3.new(3.2, top - ST, 3.2), CFrame = CFrame.new(x, (top + ST) / 2, bz), Color = CREAM }) -- no higher than the border: the cup shows above it
+		sp({ Name = "HowToPillarCap", Size = Vector3.new(3.8, 0.8, 3.8), CFrame = CFrame.new(x, top + 0.4, bz), Color = GOLD2 })
+		local tr = Instance.new("TrussPart")
+		tr.Name = "StageTruss"
+		tr.Anchored = true
+		tr.Size = Vector3.new(2, 30, 2)
+		tr.CFrame = CFrame.new(s * 20.5, ST + 15, bz - 2)
+		tr.Color = PURPLE_D
+		tr.Parent = stage
+		local head = CFrame.lookAt(Vector3.new(s * 20.5, ST + 30.8, bz - 1), Vector3.new(s * 6, ST + 12, bz + 12))
+		sp({ Name = "StageSpot", Size = Vector3.new(1.8, 1.8, 2.4), CFrame = head, Color = C.ink, CanCollide = false, CanQuery = false })
+		sp({ Name = "StageSpotLens", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 1.5, 1.5), CFrame = head * CFrame.new(0, 0, -1.2) * CFrame.Angles(0, math.pi / 2, 0), Color = bulbColors[s > 0 and 3 or 1], Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, CanTouch = false })
+	end
+	-- (the cup's face and the fan sit left and right of the HOW TO PLAY sign, above the border, so the sign hides neither)
+	sp({ Name = "MascotStand", Size = Vector3.new(6, 19, 5), CFrame = CFrame.new(-16, ST + 9.5, bz - 5.5), Color = CREAM_EDGE })
+	kit("StageCup", CFrame.new(-16, ST + 19, bz - 5.5) * FACE_SPAWN, 1.6).Parent = stage
+	sp({ Name = "OrangeStand", Size = Vector3.new(8, 18, 1.6), CFrame = CFrame.new(15, ST + 9, bz - 2.6), Color = CREAM_EDGE })
+	kit("StageOrange", CFrame.new(15, ST + 18, bz - 2.6) * FACE_SPAWN, 1.5).Parent = stage
+	for _, s in { -1, 1 } do
+		deco(prop("Banner", CFrame.new(s * 20.5, ST, bz + 2.5))).Parent = stage
+	end
+
+	-- West wing: juice kiosk with a giant bottle on its roof.
+	kit("StageKiosk", CFrame.new(-36, ST, -75) * FACE_SPAWN, 1.35, true).Parent = stage
+
+	-- East wing: the leaderboard. LeaderboardService builds its 18 x 13 board on LeaderboardSpot at run time; the purple
+	-- frame, the TOP POURERS sign, the trophy and the podium are static, so the spot reads as a leaderboard in Edit too.
+	local LB = CFrame.lookAt(Vector3.new(36, ST + 10.5, -75), Vector3.new(36, ST + 10.5, 40))
+	sp({ Name = "LeaderboardSpot", Size = Vector3.new(18, 13, 0.6), CFrame = LB, Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = world })
+	sp({ Name = "LeaderboardScreen", Size = Vector3.new(18, 13, 0.1), CFrame = LB * CFrame.new(0, 0, 0.1), Color = Color3.fromHex("38156E") }) -- dark until the live board (front at -0.3) covers it
+	sp({ Name = "LeaderboardRim", Size = Vector3.new(19.4, 14.4, 0.6), CFrame = LB * CFrame.new(0, 0, 0.45), Color = GOLD2 })
+	sp({ Name = "LeaderboardBorder", Size = Vector3.new(21, 16, 0.8), CFrame = LB * CFrame.new(0, 0, 0.8), Color = PURPLE })
+	sp({ Name = "LeaderboardBase", Size = Vector3.new(21, 2.5, 2), CFrame = CFrame.new(36, ST + 1.25, -74.2), Color = PURPLE_D })
+	local sign = sp({ Name = "LeaderboardSign", Size = Vector3.new(16, 4.4, 1), CFrame = LB * CFrame.new(0, 10.1, 0.3), Color = PURPLE_D })
+	local lg = Instance.new("SurfaceGui")
+	lg.Face = Enum.NormalId.Front
+	lg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	lg.PixelsPerStud = 24
+	lg.LightInfluence = 0
+	lg.Parent = sign
+	local lp = Instance.new("Frame")
+	lp.Size = UDim2.fromScale(1, 1)
+	lp.BackgroundColor3 = Color3.new(1, 1, 1)
+	lp.BorderSizePixel = 0
+	lp.Parent = lg
+	local lpc = Instance.new("UICorner")
+	lpc.CornerRadius = UDim.new(0.3, 0)
+	lpc.Parent = lp
+	local lps = Instance.new("UIStroke")
+	lps.Thickness = 6
+	lps.Color = GOLD2
+	lps.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	lps.Parent = lp
+	local lpg = Instance.new("UIGradient")
+	lpg.Rotation = 90
+	lpg.Color = ColorSequence.new(Color3.fromHex("A55BF0"), Color3.fromHex("6A2BC0"))
+	lpg.Parent = lp
+	local lbox = Instance.new("Frame")
+	lbox.BackgroundTransparency = 1
+	lbox.Position = UDim2.fromScale(0.06, 0.14)
+	lbox.Size = UDim2.fromScale(0.88, 0.72)
+	lbox.Parent = lp
+	fancyText(lbox, "TOP POURERS", Color3.fromHex("FFFBEA"), Color3.fromHex("FFE066"), Color3.fromHex("2A0E52"), 4)
+	kit("StageTrophy", CFrame.new(36, ST + 10.5 + 12.3, -74.7) * FACE_SPAWN, 1.3).Parent = stage
+	for i, pod in { { 0, 2.2, GOLD2, "1" }, { -4.4, 1.5, Color3.fromHex("D9DDEA"), "2" }, { 4.4, 1.0, Color3.fromHex("F29A52"), "3" } } do
+		local p = sp({ Name = "Podium" .. i, Size = Vector3.new(4.2, pod[2], 3), CFrame = CFrame.new(36 + pod[1], ST + pod[2] / 2, -70), Color = pod[3] })
+		local g2 = Instance.new("SurfaceGui")
+		g2.Face = Enum.NormalId.Back -- +Z, toward the spawn
+		g2.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g2.PixelsPerStud = 30
+		g2.LightInfluence = 0
+		g2.Parent = p
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 0.9)
+		t.Position = UDim2.fromScale(0, 0.05)
+		t.Font = Enum.Font.FredokaOne
+		t.TextScaled = true
+		t.Text = pod[4]
+		t.TextColor3 = Color3.new(1, 1, 1)
+		t.Parent = g2
+		local ts = Instance.new("UIStroke")
+		ts.Thickness = 4
+		ts.Color = C.ink
+		ts.Parent = t
+	end
 	-- Clean flat paths with a darker border. The cross path sits 0.02 higher so the overlap never z-fights.
 	local function walk(name, size, pos, lift)
 		part({ Name = name .. "Edge", Size = size + Vector3.new(1, -0.04, 1), CFrame = CFrame.new(pos + Vector3.new(0, lift - 0.02, 0)), Color = Color3.fromHex("D9C49A"), CanQuery = false, Parent = world })
@@ -841,20 +955,10 @@ return function()
 		patch(x, z, r + 2, C.turfDark)
 		flat("BedRim", x, z, r + 0.6, 0.6, TURF + 0.45, C.stoneEdge, true)
 		flat("BedSoil", x, z, r, 0.6, TURF + 0.55, C.soil)
-		bush(x - r * 0.4, z, 3)
-		bush(x + r * 0.45, z + r * 0.2, 2.4)
-		for _ = 1, 10 do
-			local a, d = rnd:NextNumber(0, math.pi * 2), rnd:NextNumber(0.2, 0.85) * r
-			dec({ Name = "Flower", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, CFrame = CFrame.new(x + math.cos(a) * d, TURF + 0.75, z + math.sin(a) * d), Color = flowerColors[rnd:NextInteger(1, #flowerColors)], CanCollide = false, CastShadow = false })
-		end
+		kit("GardenBushF", CFrame.new(x, TURF + 0.5, z) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0), r / 3.6 * 0.9)
 	end
-	local function bench(x, z, yaw, y) -- the sitter faces yaw (0 = -Z)
-		local cf = CFrame.new(x, y or TURF, z) * CFrame.Angles(0, yaw, 0)
-		dec({ Name = "BenchSeat", Size = Vector3.new(5, 0.4, 1.5), CFrame = cf * CFrame.new(0, 1.4, 0), Color = C.oak, CanCollide = true })
-		dec({ Name = "BenchBack", Size = Vector3.new(5, 1.2, 0.3), CFrame = cf * CFrame.new(0, 2.3, 0.65) * CFrame.Angles(math.rad(-10), 0, 0), Color = C.oak, CanCollide = false })
-		for _, s in { -1, 1 } do
-			dec({ Name = "BenchLeg", Size = Vector3.new(0.4, 1.2, 1.3), CFrame = cf * CFrame.new(s * 2, 0.6, 0), Color = C.oakDark, CanCollide = false })
-		end
+	local function bench(x, z, yaw, y) -- the sitter faces yaw (0 = -Z); iron slat bench on the paths, log bench in the corners
+		kit(y and "GardenBenchLog" or "GardenBenchIron", CFrame.new(x, y or TURF, z) * CFrame.Angles(0, yaw, 0), 1, true)
 	end
 	local parasolColors = { Color3.fromHex("FF6FA8"), Color3.fromHex("FFB43A"), Color3.fromHex("4FC0FF"), Color3.fromHex("A56BFF") }
 	for i, s in { -1, 1 } do
