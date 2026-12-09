@@ -28,6 +28,20 @@ return {
 		{ coins = 500, weight = 8, name = "Gold Bars", rarity = "EPIC" },
 		{ coins = 1000, weight = 3, name = "Golden Crown", rarity = "LEGENDARY" },
 	},
+	-- Daily wheel: one free spin per UTC day (2026-12-08). Slices in clockwise order from the top.
+	-- weight = the real % chance, shown on the wheel; must add up to exactly 100 (ShopService checks).
+	-- Free only, never sold or boosted with Robux, so it stays outside paid-random-item rules.
+	-- chair: grants that skin; if already owned it pays dupeCoins instead.
+	WHEEL = {
+		{ chair = "cloud", weight = 0.5, dupeCoins = 1500 },
+		{ coins = 25, weight = 30 },
+		{ coins = 150, weight = 8 },
+		{ coins = 50, weight = 25 },
+		{ coins = 500, weight = 2 },
+		{ coins = 75, weight = 18 },
+		{ coins = 250, weight = 4.5 },
+		{ coins = 100, weight = 12 },
+	},
 	PRIZE_ROLL_TIME = 4.2, -- Ready phase of a human match: the prize roll plays here
 	QUIT_MIN_ROUNDS = 3, -- settled rounds before a quitter pays the stayer (stops 2-account farming)
 	STREAK_SAVER_MIN = 2, -- lost streaks this long or longer get the save offer

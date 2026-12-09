@@ -69,7 +69,8 @@ local shopBtn = railTile("SHOP", "premium", Catalog.ICON_SHOP)
 local skinsBtn = railTile("SKINS", "info", Catalog.ICONS.chair)
 local codesBtn = railTile("CODES", "pink", Catalog.ICONS.gift)
 local trollBtn = railTile("TROLL", "purple", Catalog.ICONS.troll)
-local tiles = { shopBtn, skinsBtn, codesBtn, trollBtn }
+local wheelBtn = railTile("SPIN", "pour", Catalog.ICONS.wheel)
+local tiles = { shopBtn, skinsBtn, codesBtn, trollBtn, wheelBtn }
 
 -- Bottom-left cash readout. The wrap carries the device scale; cashBox keeps its own pop scale.
 local cashWrap = Instance.new("Frame")
@@ -155,17 +156,19 @@ local function layoutLobby()
 	local sc = mobile and math.clamp(h / 520, 0.62, 0.9) or math.clamp(h / 900, 0.8, 1.15)
 	railScale.Scale = mobile and math.clamp(h / 540, 0.6, 0.8) or sc -- 0.6 floor: 20 px captions draw at 12 px
 	wrapScale.Scale = sc
-	-- Phones: cash and goal pill on top, the 2x2 rail 10 px under them (they overlapped and hid SHOP's badge).
+	-- Phones: cash and goal pill on top, the rail 10 px under them (they overlapped and hid SHOP's badge).
 	-- 16 px from the safe-area edge keeps the tiles off a camera cutout.
 	local cashTop = 12
 	rail.AnchorPoint = mobile and Vector2.new(0, 0) or Vector2.new(0, 0.5)
 	rail.Position = mobile and UDim2.fromOffset(16, cashTop + math.ceil(cashWrap.Size.Y.Offset * sc) + 10) or UDim2.new(0, 16, 0.45, 0)
-	-- PC: one column of four. Phones: a 2x2 grid (a column of four would hit the top bar).
-	local cols = mobile and 2 or 1
+	-- PC: one column. Phones: rows of three (five tiles as 2x2 + 1 would push the last row down into
+	-- the touch thumbstick).
+	local cols = mobile and 3 or 1
 	for i, b in tiles do
 		b.Position = UDim2.fromOffset(((i - 1) % cols) * (TILE + GAP), math.floor((i - 1) / cols) * (TILE + GAP))
 	end
-	rail.Size = UDim2.fromOffset(cols * TILE + (cols - 1) * GAP + 8, (4 / cols) * TILE + (4 / cols - 1) * GAP + 8)
+	local rows = math.ceil(#tiles / cols)
+	rail.Size = UDim2.fromOffset(cols * TILE + (cols - 1) * GAP + 8, rows * TILE + (rows - 1) * GAP + 8)
 	-- Phones: cash goes top-left, clear of QUICK PLAY and the thumbstick at the bottom.
 	cashWrap.AnchorPoint = mobile and Vector2.new(0, 0) or Vector2.new(0, 1)
 	cashWrap.Position = mobile and UDim2.fromOffset(16, cashTop) or UDim2.new(0, 18, 1, -14)
@@ -415,7 +418,8 @@ modal.Size = UDim2.fromOffset(0, 0)
 modal.Parent = panel
 
 -- Rail and cash hide while seated (match HUD), while the window is open (it shows its own cash) and
--- while the settings or TROLL window is open (they sat on top of them on phones).
+-- while the settings, TROLL or daily wheel window is open (they sat on top of them on phones; the wheel
+-- also keeps the cash jump from spoiling the prize before the pointer stops).
 local seated = false
 local function syncHud()
 	local show = not seated and not panel.Visible and player:GetAttribute("OpenWindow") == nil
@@ -730,6 +734,7 @@ local function render()
 	end
 	Style.setBadge(shopBtn, drinkNew and "!" or nil)
 	Style.setBadge(skinsBtn, chairNew and "!" or nil)
+	Style.setBadge(wheelBtn, profile.wheelReady and "!" or nil)
 	groupBtn.Visible = mode == "shop" and profile.groupId ~= 0 and not profile.groupClaimed
 	list.Size = UDim2.new(1, 0, 1, groupBtn.Visible and -90 or -32)
 end
@@ -776,6 +781,14 @@ trollBtn.Activated:Connect(function()
 		open:Fire()
 	else
 		showToast("Trolls are coming soon!")
+	end
+end)
+-- The daily wheel lives in DailyWheel.client.luau; this tile only opens it.
+wheelBtn.Activated:Connect(function()
+	setOpen(false)
+	local open = script.Parent:FindFirstChild("OpenWheel")
+	if open then
+		open:Fire()
 	end
 end)
 goal.Activated:Connect(function()

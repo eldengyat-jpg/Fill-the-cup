@@ -60,7 +60,28 @@ local function push(player, p)
 		ready = PlayerData.ready(player),
 		groupId = Config.GROUP_ID,
 		trollCharges = p.charges.troll,
+		wheelReady = p.wheelDay ~= PlayerData.utcDay(),
 	})
+end
+
+-- Daily wheel odds: the shown % must be the real %, so the weights must add up to exactly 100.
+local wheelTotal = 0
+for _, s in Config.WHEEL do
+	assert((s.coins or 0) > 0 or (Catalog.chairById[s.chair] and s.dupeCoins), "Config.WHEEL: bad slice")
+	wheelTotal += s.weight
+end
+assert(math.abs(wheelTotal - 100) < 1e-6, "Config.WHEEL weights add up to " .. wheelTotal .. ", not 100")
+-- lihfolk-ignore: paid-random-no-policy (the wheel is free; Marketplace here only sells TROLL)
+local wheelRng = Random.new()
+local function rollWheel()
+	local r = wheelRng:NextNumber() * 100
+	for i, s in Config.WHEEL do
+		r -= s.weight
+		if r < 0 then
+			return i
+		end
+	end
+	return #Config.WHEEL
 end
 
 -- Settings reach the client as Player attributes, set once when the profile first arrives.
@@ -337,6 +358,33 @@ ShopNet.OnServerEvent:Connect(function(player, op, id)
 			MarketplaceService:PromptProductPurchase(player, Config.PRODUCTS.troll)
 		else
 			ShopNet:FireClient(player, "toast", "Saving is unavailable right now. Try again soon.")
+		end
+	elseif op == "spinWheel" then
+		-- Check, mark and grant in one update: a double tap can never spin twice. Granted now, not
+		-- after the client animation, so leaving mid-spin never loses (or rerolls) the prize.
+		local slice, dupe
+		PlayerData.update(player, function(p)
+			local today = PlayerData.utcDay()
+			if p.wheelDay == today then
+				return
+			end
+			p.wheelDay = today
+			slice = rollWheel()
+			local s = Config.WHEEL[slice]
+			if s.chair and not p.chairs[s.chair] then
+				p.chairs[s.chair] = true
+				p.equipped.chair = s.chair
+			else
+				dupe = s.chair ~= nil
+				p.coins += s.coins or s.dupeCoins
+			end
+		end)
+		if slice then
+			local s = Config.WHEEL[slice]
+			ShopNet:FireClient(player, "wheel", { slice = slice, dupe = dupe == true })
+			Meta.event(player, "DailyWheel", s.coins or (dupe and s.dupeCoins) or 0, { s.chair or tostring(s.coins) })
+		else
+			ShopNet:FireClient(player, "toast", "Already spun today. Come back tomorrow!")
 		end
 	elseif op == "claimGroup" then
 		if Config.GROUP_ID == 0 then
