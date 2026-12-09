@@ -36,6 +36,14 @@ function PrizeRoll.icon(holder, i)
 end
 
 local CARD_W, CARD_H, GAP = 118, 150, 10
+local PITCH = CARD_W + GAP
+
+-- Spin timing (s). Lands at SPIN + TEASE + 0.6 * SETTLE = 2.69 s, fully settled at 2.83 s: the result shows ~1.3 s of the 4.0 s panel.
+local SPIN, TEASE, SETTLE = 2.3, 0.18, 0.35
+-- Near miss: the reel overshoots toward the next (better) card and creeps on, then settles back.
+-- Both stay under the next tick boundary (card edge, 69 px past centre), so the next card never "counts".
+local OVERSHOOT, CREEP = 0.42 * PITCH, 0.47 * PITCH
+local TICK_CARDS = 6 -- only the last few cards tick, so the fast part is not a buzz
 
 local function card(parent, i, order)
 	local c = Instance.new("Frame")
@@ -98,7 +106,7 @@ function PrizeRoll.play(gui, tier, secs)
 	if old then
 		old:Destroy()
 	end
-	local spin = Style.reduced() and 0 or math.min(2.8, secs - 1.1)
+	local spin = Style.reduced() and 0 or math.min(SPIN, secs - 1.7)
 	local panel = Style.panel(gui, {
 		Name = "PrizeRoll",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -144,7 +152,9 @@ function PrizeRoll.play(gui, tier, secs)
 	local N, STOP = 40, 34
 	local cards = {}
 	for k = 1, N do
-		cards[k] = card(reel, k == STOP and tier or weightedTier(rng), k)
+		-- The card just past the stop is one tier better, for the near-miss creep (cosmetic only).
+		local shown = k == STOP and tier or (k == STOP + 1 and tier < #Config.PRIZES and tier + 1) or weightedTier(rng)
+		cards[k] = card(reel, shown, k)
 	end
 	local marker = Instance.new("Frame")
 	marker.AnchorPoint = Vector2.new(0.5, 0)
@@ -173,12 +183,11 @@ function PrizeRoll.play(gui, tier, secs)
 		ZIndex = 51,
 	}, { stroke = 2 })
 
-	-- Centre of card k inside the window, as a reel X offset (plus a small random lean so it feels live).
+	-- Centre of card k inside the window, as a reel X offset; a positive lean pushes on toward card k + 1.
 	local windowW = 600 - 24
 	local function xFor(k, lean)
-		return windowW / 2 - ((k - 1) * (CARD_W + GAP) + CARD_W / 2) - lean
+		return windowW / 2 - ((k - 1) * PITCH + CARD_W / 2) - lean
 	end
-	local lean = rng:NextNumber(-CARD_W * 0.3, CARD_W * 0.3)
 	reel.Position = UDim2.fromOffset(xFor(3, 0), 8)
 	local function land()
 		if not panel.Parent then
@@ -199,9 +208,9 @@ function PrizeRoll.play(gui, tier, secs)
 	end
 	if spin > 0 then
 		local tw = TweenService:Create(reel, TweenInfo.new(spin, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-			Position = UDim2.fromOffset(xFor(STOP, lean), 8),
+			Position = UDim2.fromOffset(xFor(STOP, OVERSHOOT), 8),
 		})
-		-- One tick each time a card centre passes the window centre; slows down with the reel.
+		-- One tick each time one of the last few cards reaches the window centre; pitch climbs toward the stop.
 		local lastCard = nil
 		local ticker
 		ticker = RunService.RenderStepped:Connect(function()
@@ -209,19 +218,28 @@ function PrizeRoll.play(gui, tier, secs)
 				ticker:Disconnect()
 				return
 			end
-			local card = math.floor((windowW / 2 - reel.Position.X.Offset) / (CARD_W + GAP))
-			if lastCard and card ~= lastCard then
-				Sfx.play("PrizeTick")
+			local card = math.floor((windowW / 2 - reel.Position.X.Offset) / PITCH) + 1
+			local left = STOP - card
+			if lastCard and card ~= lastCard and left < TICK_CARDS then
+				Sfx.play("PrizeTick", 1 + 0.05 * (TICK_CARDS - left))
 			end
 			lastCard = card
 		end)
 		tw.Completed:Connect(function()
-			ticker:Disconnect()
-			if panel.Parent then
-				-- Settle the lean back onto the card centre.
-				TweenService:Create(reel, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Position = UDim2.fromOffset(xFor(STOP, 0), 8) }):Play()
-				task.delay(0.2, land)
+			if not panel.Parent then
+				ticker:Disconnect()
+				return
 			end
+			-- Near miss: creep on toward the next card, then fall back onto the prize.
+			local creep = TweenService:Create(reel, TweenInfo.new(TEASE, Enum.EasingStyle.Sine), { Position = UDim2.fromOffset(xFor(STOP, CREEP), 8) })
+			creep.Completed:Connect(function()
+				ticker:Disconnect()
+				if panel.Parent then
+					TweenService:Create(reel, TweenInfo.new(SETTLE, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(xFor(STOP, 0), 8) }):Play()
+					task.delay(SETTLE * 0.6, land)
+				end
+			end)
+			creep:Play()
 		end)
 		tw:Play()
 	else
