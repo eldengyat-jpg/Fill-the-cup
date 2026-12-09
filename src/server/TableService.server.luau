@@ -170,6 +170,7 @@ local function snapshot(t, extra)
 		lastCall = t.lastCall,
 		rematch = { t.rematch[1], t.rematch[2] },
 		prizeTier = t.prizeTier or false, -- credited human matches: rolled at start, paid to the winner
+		readyAt = t.phase == "Ready" and t.readyAt or false,
 		forFun = m ~= nil and not t.practice and not t.credited, -- same pair too often this hour: no prize
 		drinks = { drinkOf(t.occ[1]), drinkOf(t.occ[2]) },
 	}
@@ -453,6 +454,7 @@ local function startMatch(t, practice)
 		return rng:NextNumber()
 	end) or nil
 	t.phase = "Ready"
+	t.readyAt = now() -- clients skip the prize reel only if they see Ready long after it began
 	setPrompts(t)
 	for i = 1, 2 do
 		local o = t.occ[i]

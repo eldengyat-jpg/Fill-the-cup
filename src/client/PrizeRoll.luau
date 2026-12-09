@@ -145,13 +145,14 @@ local function weightedTier(rng)
 end
 
 -- Plays the roll on `gui`, landing on `tier`. Returns at once; the panel removes itself after `secs`.
--- instant: joined mid-Ready, so skip the reel and show the result. Reduced motion or flashes do the same.
+-- instant: joined mid-Ready, so skip the reel and show the result. Reduced motion does the same; Reduced
+-- flashes keeps the reel and only drops the screen flash and shake.
 function PrizeRoll.play(gui, tier, secs, instant)
 	local old = gui:FindFirstChild("PrizeRoll")
 	if old then
 		old:Destroy()
 	end
-	local calm = instant or Style.reduced() or Style.reducedFlashes()
+	local calm = instant or Style.reduced()
 	local spin = calm and 0 or math.min(SPIN, secs - 1.7)
 	local panel = Style.panel(gui, {
 		Name = "PrizeRoll",
@@ -354,10 +355,10 @@ function PrizeRoll.play(gui, tier, secs, instant)
 		if fx.confetti > 0 then
 			Style.confetti(gui, fx.confetti)
 		end
-		if fx.flash then
+		if fx.flash and not Style.reducedFlashes() then
 			Style.flash(gui, tier == #Config.PRIZES and GOLD or glow, fx.flash)
 		end
-		if fx.shake > 0 then
+		if fx.shake > 0 and not Style.reducedFlashes() then
 			shake(fx.shake)
 		end
 		if tier == #Config.PRIZES then

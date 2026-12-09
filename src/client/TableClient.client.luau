@@ -1654,7 +1654,11 @@ local function onTable(s)
 		if s.phase == "Ready" and newPhase then
 			myStreak = nil
 			if not s.practice and s.prizeTier then
-				PrizeRoll.play(gui, s.prizeTier, Config.PRIZE_ROLL_TIME - 0.2, prev == nil) -- first snapshot: joined mid-Ready
+				-- Show the result without the reel only to a genuine late joiner: Ready began over 0.5 s ago.
+				-- (prev == nil alone also hit players whose first snapshot of the table was the Ready one.)
+				local late = if s.readyAt then now() - s.readyAt > 0.5 else prev == nil
+				local secs = Config.PRIZE_ROLL_TIME - 0.2 - (s.readyAt and math.max(0, now() - s.readyAt) or 0)
+				PrizeRoll.play(gui, s.prizeTier, math.max(secs, 1), late)
 			elseif s.forFun then
 				Style.announce(gui, "FOR FUN · no prize", "info", 0.8)
 			else
