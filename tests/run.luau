@@ -358,6 +358,16 @@ do
 	check("troll fires again after cooldowns", Troll.tryFire(buyer) == true and fired[2][3] == "goofy")
 end
 
+-- Dev products: a 0 id turns the product off in game (TROLL reads SOON), so a release build must have all four.
+do
+	local n = 0
+	for key, id in Config.PRODUCTS do
+		n += 1
+		check("product id set: " .. key, type(id) == "number" and id > 0)
+	end
+	check("all four products listed", n == 4)
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	error("tests failed")
