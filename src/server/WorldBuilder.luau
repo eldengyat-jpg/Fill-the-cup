@@ -200,7 +200,8 @@ local function buildTable(parent, id, cf)
 
 	-- Overhead seat indicator, hidden when both seats are full.
 	local ind = part({ Name = "Indicator", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CanCollide = false, CFrame = cf * CFrame.new(0, 8.5, 0), Parent = model })
-	label(ind, "Gui", Vector3.zero, UDim2.fromOffset(260, 60), "OPEN · SIT", 44)
+	-- Sized in studs, not pixels: a fixed 260 px sign filled a third of a phone screen up close.
+	label(ind, "Gui", Vector3.zero, UDim2.fromScale(7, 1.6), "OPEN · SIT")
 
 	-- Fixed table camera: front side, looking at both players and cups.
 	part({

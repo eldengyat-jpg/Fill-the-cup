@@ -42,6 +42,14 @@ local function image(parent, id, props)
 	return im
 end
 
+-- Rail and cash live in one full-size frame; layoutLobby reads its size, so a test can shrink it to a
+-- phone's safe area and see the real phone layout.
+local lobby = Instance.new("Frame")
+lobby.Name = "Lobby"
+lobby.BackgroundTransparency = 1
+lobby.Size = UDim2.fromScale(1, 1)
+lobby.Parent = gui
+
 -- Left rail: big square icon tiles. Placed by offsets in layoutLobby (no UIListLayout: each slab's
 -- shadow is a sibling Frame in the rail and a layout would treat it as a cell).
 local rail = Instance.new("Frame")
@@ -50,7 +58,7 @@ rail.BackgroundTransparency = 1
 rail.AnchorPoint = Vector2.new(0, 0.5)
 rail.Position = UDim2.new(0, 16, 0.45, 0)
 rail.Size = UDim2.fromOffset(112, 452)
-rail.Parent = gui
+rail.Parent = lobby
 local TILE, GAP = 104, 12
 local function railTile(caption, role, icon)
 	local b = Style.tile(rail, "", caption, role, { Size = UDim2.fromOffset(TILE, TILE) })
@@ -69,7 +77,7 @@ cashWrap.BackgroundTransparency = 1
 cashWrap.AnchorPoint = Vector2.new(0, 1)
 cashWrap.Position = UDim2.new(0, 18, 1, -14)
 cashWrap.Size = UDim2.fromOffset(300, 96)
-cashWrap.Parent = gui
+cashWrap.Parent = lobby
 local cashBox = Instance.new("Frame")
 cashBox.BackgroundTransparency = 1
 cashBox.Size = UDim2.fromOffset(300, 64)
@@ -142,12 +150,16 @@ railScale.Parent = rail
 local wrapScale = Instance.new("UIScale")
 wrapScale.Parent = cashWrap
 local function layoutLobby()
-	local h = gui.AbsoluteSize.Y
+	local h = lobby.AbsoluteSize.Y
 	local mobile = Device.kind() == "mobile"
 	local sc = mobile and math.clamp(h / 520, 0.62, 0.9) or math.clamp(h / 900, 0.8, 1.15)
-	railScale.Scale = sc
+	railScale.Scale = mobile and math.clamp(h / 540, 0.6, 0.8) or sc -- 0.6 floor: 20 px captions draw at 12 px
 	wrapScale.Scale = sc
-	rail.Position = UDim2.new(0, mobile and 8 or 16, mobile and 0.4 or 0.45, 0)
+	-- Phones: cash and goal pill on top, the 2x2 rail 10 px under them (they overlapped and hid SHOP's badge).
+	-- 16 px from the safe-area edge keeps the tiles off a camera cutout.
+	local cashTop = 12
+	rail.AnchorPoint = mobile and Vector2.new(0, 0) or Vector2.new(0, 0.5)
+	rail.Position = mobile and UDim2.fromOffset(16, cashTop + math.ceil(cashWrap.Size.Y.Offset * sc) + 10) or UDim2.new(0, 16, 0.45, 0)
 	-- PC: one column of four. Phones: a 2x2 grid (a column of four would hit the top bar).
 	local cols = mobile and 2 or 1
 	for i, b in tiles do
@@ -156,10 +168,10 @@ local function layoutLobby()
 	rail.Size = UDim2.fromOffset(cols * TILE + (cols - 1) * GAP + 8, (4 / cols) * TILE + (4 / cols - 1) * GAP + 8)
 	-- Phones: cash goes top-left, clear of QUICK PLAY and the thumbstick at the bottom.
 	cashWrap.AnchorPoint = mobile and Vector2.new(0, 0) or Vector2.new(0, 1)
-	cashWrap.Position = mobile and UDim2.fromOffset(8, 6) or UDim2.new(0, 18, 1, -14)
+	cashWrap.Position = mobile and UDim2.fromOffset(16, cashTop) or UDim2.new(0, 18, 1, -14)
 end
 layoutLobby()
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutLobby)
+lobby:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutLobby)
 player:GetAttributeChangedSignal("ForceDevice"):Connect(layoutLobby)
 
 -- Shop window.
@@ -402,12 +414,15 @@ modal.Text = ""
 modal.Size = UDim2.fromOffset(0, 0)
 modal.Parent = panel
 
--- Rail and cash hide while seated (match HUD) or while the window is open (it shows its own cash).
+-- Rail and cash hide while seated (match HUD), while the window is open (it shows its own cash) and
+-- while the settings or TROLL window is open (they sat on top of them on phones).
 local seated = false
 local function syncHud()
-	rail.Visible = not seated and not panel.Visible
-	cashWrap.Visible = not seated and not panel.Visible -- cash and the next-goal bar
+	local show = not seated and not panel.Visible and player:GetAttribute("OpenWindow") == nil
+	rail.Visible = show
+	cashWrap.Visible = show -- cash and the next-goal bar
 end
+player:GetAttributeChangedSignal("OpenWindow"):Connect(syncHud)
 
 local function setOpen(open)
 	if open == panel.Visible then

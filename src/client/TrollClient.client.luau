@@ -401,6 +401,9 @@ local function setOpen(open)
 	panel.Visible = open
 	scrim.Enabled = open
 	Style.blur(open)
+	if not open and player:GetAttribute("OpenWindow") == "troll" then
+		player:SetAttribute("OpenWindow", nil) -- the lobby rail and cash show again
+	end
 	if open then
 		player:SetAttribute("OpenWindow", "troll") -- closes the settings window (one window at a time)
 		ShopNet:FireServer("hello") -- fresh charges

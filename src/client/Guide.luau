@@ -413,7 +413,7 @@ local function restPos()
 	local x, y
 	if not st.seated then
 		local shop = g.Parent and g.Parent:FindFirstChild("ShopHud")
-		local rail = shop and shop:FindFirstChild("Rail")
+		local rail = shop and shop:FindFirstChild("Rail", true)
 		if rail and rail.Visible then
 			x = rail.AbsolutePosition.X + rail.AbsoluteSize.X + 12 - g.AbsolutePosition.X
 			y = rail.AbsolutePosition.Y - g.AbsolutePosition.Y

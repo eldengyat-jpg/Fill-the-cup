@@ -148,15 +148,18 @@ for i, row in ROWS do
 	f.ZIndex = body.ZIndex
 	Style.corner(f, 12)
 	f.Parent = body
-	Style.label(f, {
+	local name = Style.label(f, {
 		Position = UDim2.fromOffset(16, 0),
 		Size = UDim2.new(1, -152, 1, 0),
 		Text = row.name,
-		TextScaled = false,
-		TextSize = 24,
+		TextScaled = true, -- shrinks instead of cutting "REDUCED FLASHES" to "REDUCED" on phones
+		TextWrapped = false,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = f.ZIndex + 1,
 	}, { stroke = 2.5 })
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = 24
+	cap.Parent = name
 	local btn = Style.slab(f, "", "go", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -8, 0.5, -2),
@@ -184,6 +187,9 @@ local function setOpen(open)
 	panel.Visible = open
 	scrim.Enabled = open
 	Style.blur(open)
+	if not open and player:GetAttribute("OpenWindow") == "settings" then
+		player:SetAttribute("OpenWindow", nil) -- the lobby rail and cash show again
+	end
 	if open then
 		player:SetAttribute("OpenWindow", "settings") -- closes the TROLL window (one window at a time)
 		ContextActionService:BindActionAtPriority("SettingsNoZoom", function()
