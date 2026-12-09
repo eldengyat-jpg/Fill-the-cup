@@ -434,7 +434,7 @@ return function()
 		prop(kind, CFrame.new(c[1], c[2], c[3]) * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0)).Parent = sky
 	end
 	-- Lobby zones from the owner's blueprint (sheet w1, 2026-12-07). North (-Z) = info stage, centre = duel
-	-- tables, south (+Z) = spawn plaza with the juice statue, then the chair showcase at the south edge.
+	-- tables, south (+Z) = spawn plaza, then the chair showcase at the south edge.
 	-- Spawn plaza: round stone floor with a paving ring and a low wall, open to the north (path) and south (showcase).
 	local PLAZA, PR = Vector3.new(0, 0, 40), 18
 	local function disc(name, r, h, y, color)
@@ -457,11 +457,7 @@ return function()
 	for _, deg in { -62, -118, 62, 118 } do
 		prop("LanternPost", CFrame.new(PLAZA + polar(deg, PR - 1.3, 0.3)))
 	end
-	-- Juice statue: the landmark, east of the spawn. The meshes are decoration; one cylinder collider for the plinth.
-	local STATUE = Vector3.new(11, 0.3, 42)
-	deco(prop("JuiceStatue", CFrame.new(STATUE) * CFrame.Angles(0, math.rad(-30), 0)))
-	part({ Name = "StatueCollider", Shape = Enum.PartType.Cylinder, Size = Vector3.new(14, 9, 9), CFrame = CFrame.new(STATUE + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, math.pi / 2), Transparency = 1, CanQuery = false, Parent = props })
-	part({ Name = "StatuePlinthCollider", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.8, 12.4, 12.4), CFrame = CFrame.new(STATUE + Vector3.new(0, 0.9, 0)) * CFrame.Angles(0, 0, math.pi / 2), Transparency = 1, CanQuery = false, Parent = props })
+	-- The juice statue east of the spawn was removed 2026-12-09 (owner): it read as an unexplained prop.
 	-- South flanks (x 40..86, z 40..86) were bare grass: a hedge run, a palm and rock clusters on each side.
 	for _, s in { -1, 1 } do
 		for x = 46, 70, 8 do
