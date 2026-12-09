@@ -369,7 +369,7 @@ local function sound(id, volume)
 end
 
 -- ONE big flash: the screen goes white, holds, then fades over 1.5 s. Never repeated or pulsed.
--- Reduced motion gets a softer white.
+-- Reduced motion gets a softer white; the Reduced flashes setting gets only a faint tint.
 local lastFlash = -math.huge
 local function bigFlash()
 	if os.clock() - lastFlash < FLASH_GAP then
@@ -379,7 +379,7 @@ local function bigFlash()
 	sound(TROLL.flashSound, 0.9)
 	local f = Instance.new("Frame")
 	f.BackgroundColor3 = Style.WHITE
-	f.BackgroundTransparency = Style.reduced() and 0.4 or 0
+	f.BackgroundTransparency = Style.reducedFlashes() and 0.88 or (Style.reduced() and 0.4 or 0)
 	f.BorderSizePixel = 0
 	f.Size = UDim2.fromScale(1, 1)
 	f.Active = false

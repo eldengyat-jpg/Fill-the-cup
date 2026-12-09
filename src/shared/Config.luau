@@ -36,7 +36,7 @@ return {
 	DAILY_WIN_BONUS = 50, -- first win of each UTC day (bot or human) pays this on top
 	QUIT_COINS = 40, -- to the player left at the table, if leading
 	GROUP_ID = 0, -- set to the Roblox group id to turn on the group gift
-	GROUP_COINS = 100,
+	GROUP_COINS = 250, -- owner 2026-12-08: coins only (no Bottlecap chair), same as the POUR250 code
 
 	SOLO_NUDGE = 8, -- seconds alone at a table before PLAY BOT / INVITE is pointed out
 	FIRST_BOT_AFTER = 15, -- first-time player alone this long: the practice bot starts by itself

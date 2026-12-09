@@ -323,7 +323,7 @@ local function setMode(m)
 end
 setMode("shop")
 
-local groupBtn = Style.slab(body, "GROUP GIFT · +$100", "info", {
+local groupBtn = Style.slab(body, "GROUP GIFT · +$250", "info", {
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -8),
 	Size = UDim2.new(0.5, 0, 0, 48),

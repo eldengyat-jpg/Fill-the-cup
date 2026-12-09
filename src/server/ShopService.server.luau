@@ -363,8 +363,6 @@ ShopNet.OnServerEvent:Connect(function(player, op, id)
 			if not q.groupClaimed then
 				q.groupClaimed = true
 				q.coins += Config.GROUP_COINS
-				q.chairs = q.chairs or {}
-				q.chairs.bottlecap = true -- Club Bottlecap chair, shown once chairs ship
 			end
 		end)
 		ShopNet:FireClient(player, "toast", "Group gift claimed: +$" .. Config.GROUP_COINS .. "!")
