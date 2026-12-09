@@ -15,13 +15,13 @@ local function build()
 	-- Sections of { op, label }. Labels stay <= 12 characters so 20 px text fits a half-width button.
 	local SECTIONS = {
 		{ "COINS", "premium", { { "coins", "+$1,000" }, { "coinsZero", "COINS TO 0" } } },
-		{ "ABILITY CHARGES", "info", {
+		{ "CHARGES (VS PLAYERS)", "info", { -- bot matches only get the free demo Steal
 			{ "perfect", "+3 PERFECT" },
 			{ "steal", "+3 STEAL" },
 			{ "troll", "+3 TROLL" },
 			{ "chargesZero", "ALL TO 0" },
 		} },
-		{ "SKINS (DRINKS + CHAIRS)", "pink", { { "unlockSkins", "UNLOCK ALL" }, { "resetSkins", "RESET SKINS" } } },
+		{ "DRINK + CHAIR SKINS", "pink", { { "unlockSkins", "UNLOCK ALL" }, { "resetSkins", "RESET SKINS" } } },
 		{ "BOT MATCH", "go", { { "botMatch", "PLAY BOT" }, { "winBot", "WIN MATCH" }, { "loseBot", "LOSE MATCH" } } },
 		{ "TROLL ME", "purple", { { "flash", "FLASH" }, { "goofy", "BIG HEAD" }, { "scare", "BOO!" } } },
 		{ "RESET", "danger", {
@@ -56,7 +56,7 @@ local function build()
 	local panel, body, close = Style.window(gui, "ADMIN", "danger", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -16, 0.5, 0),
-		Size = UDim2.fromScale(0.42, 0.82),
+		Size = UDim2.new(0, 520, 0.82, 0),
 		Visible = false,
 		ZIndex = 5,
 	})
@@ -66,13 +66,18 @@ local function build()
 	local fit = Instance.new("UIScale")
 	fit.Parent = panel
 	-- Short screens draw the window smaller; the logical size grows to match so the layout still fits.
+	-- Fixed logical width (520, less on narrow screens) so 20 px button labels fit; under 440 the
+	-- button grids drop to one column.
+	local grids = {}
 	local function refit()
 		local s = math.clamp(gui.AbsoluteSize.Y / 600, 0.7, 1) -- 0.7 floor keeps 20 px text >= 14 px drawn
 		fit.Scale = s
-		panel.Size = UDim2.fromScale(math.min(0.42 / s, 0.95), 0.82 / s)
+		local w = math.min(520, math.floor((gui.AbsoluteSize.X - 32) / s))
+		panel.Size = UDim2.new(0, w, 0.82 / s, 0)
+		for _, g in grids do
+			g.CellSize = w >= 440 and UDim2.new(0.5, -8, 0, 52) or UDim2.new(1, -4, 0, 52)
+		end
 	end
-	refit()
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
 
 	-- Free cursor while open (works in first person too).
 	local modal = Instance.new("TextButton")
@@ -95,12 +100,14 @@ local function build()
 		return l
 	end
 
-	local summary = text(body, { Size = UDim2.new(1, 0, 0, 28), Text = "..." }, 20, Style.GOLD)
-	local status = text(body, { Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 28), Text = "Every button acts on you only." }, 20, Style.MID)
+	local summary = text(body, { Size = UDim2.new(1, 0, 0, 26), Text = "...", TextTruncate = Enum.TextTruncate.AtEnd }, 20, Style.GOLD)
+	summary.TextWrapped = false
+	-- Two lines tall: the RESET DATA warning and server messages can wrap.
+	local status = text(body, { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 50), Text = "Every button acts on you only." }, 20, Style.MID)
 
 	local list = Instance.new("ScrollingFrame")
-	list.Position = UDim2.fromOffset(0, 64)
-	list.Size = UDim2.new(1, 0, 1, -64)
+	list.Position = UDim2.fromOffset(0, 84)
+	list.Size = UDim2.new(1, 0, 1, -84)
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.ScrollBarThickness = 6
@@ -131,7 +138,7 @@ local function build()
 					b.Text = labelOf[op]
 				end
 			end)
-			status.Text = "Tap RESET DATA again to wipe your profile (purchase receipts are kept)."
+			status.Text = "Tap again to wipe your profile (receipts are kept)."
 			return
 		end
 		confirmAt[op] = nil
@@ -150,7 +157,7 @@ local function build()
 		grid.ZIndex = Z
 		grid.Parent = list
 		local g = Instance.new("UIGridLayout")
-		g.CellSize = UDim2.new(0.5, -8, 0, 52)
+		table.insert(grids, g)
 		g.CellPadding = UDim2.fromOffset(10, 12)
 		g.SortOrder = Enum.SortOrder.LayoutOrder
 		g.Parent = grid
@@ -174,6 +181,9 @@ local function build()
 			end)
 		end
 	end
+
+	refit()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
 
 	AdminNet.OnClientEvent:Connect(function(kind, op, msg, line)
 		if kind ~= "result" then

@@ -69,12 +69,13 @@ local function summary(player)
 	if not p then
 		return "Profile loading..."
 	end
-	return ("$%d   Perfect %d   Steal %d   Troll %d   %s"):format(
+	-- Short enough for one 20 px line in the panel.
+	return ("$%d  P%d S%d T%d  %s"):format(
 		p.coins,
 		p.charges.perfect,
 		p.charges.steal,
 		p.charges.troll,
-		PlayerData.durable(player) and "SAVED PROFILE" or "TEST PROFILE (not saved)"
+		PlayerData.durable(player) and "SAVED" or "TEST (not saved)"
 	)
 end
 
