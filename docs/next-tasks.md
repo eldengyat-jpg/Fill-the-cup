@@ -8,7 +8,7 @@ Most urgent first. Work top to bottom; the details for each item are in the sect
 3. **Leaderboard header overlap** and the **HOW TO PLAY board** (crop, topper).
 4. **Square fence + bigger map** spread across the whole square island (match the concept art). DONE 2026-12-08 (square fence on the edge, invisible walls, lobby spread; see docs/improvement-plan-2026-12-08.md).
 5. **Cups, bottles, tables** look ugly: research and redo.
-6. **TROLL feature** (19 Robux, off until product IDs exist; single flash only, jumpscare stays off).
+6. **TROLL feature** (19 Robux, off until product IDs exist; single flash; BOO! jumpscare ON since 2026-12-08 (owner), softer with Reduced flashes/motion).
 7. **Core loop** (first-person pour): owner OK on `docs/core-loop-plan.md` v3 and the "POUR BACK" name first.
 
 How to work: `src/` on disk is the source of truth; the Studio place (Team Create) is not in the repo. Push scripts to Studio with `execute_luau` find/replace patches and verify by byte length plus a byte sum mod 1000003 (newlines as 

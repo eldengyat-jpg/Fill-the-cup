@@ -59,7 +59,7 @@ return {
 	FEATURES = {
 		perfectPour = true, -- false = nobody can arm it; owned charges are kept
 		juiceSteal = true,
-		trollScare = false, -- TROLL jumpscare: stays off unless the owner turns it on
+		trollScare = true, -- TROLL BOO! jumpscare (owner turned it on 2026-12-08); false hides the card
 	},
 	-- TROLL look and sound. Sounds are free licensed Creator Store audio only (no user re-uploads).
 	TROLL = {
@@ -67,7 +67,8 @@ return {
 		headScale = 3.5, -- head size while goofy (normal is 1)
 		flashSound = 9113024908, -- 35mm Camera Flash 1 (ProSoundEffects)
 		popSound = 106984966606682, -- Cartoon Pop (DailySoundsFX): low when the head grows, high when it shrinks
-		scareSound = 0, -- 0 = silent; pick a licensed sound before turning FEATURES.trollScare on
+		scareSound = 9116302323, -- short lion roar (ProSoundEffects); backup 9113438543 bike horn (0.8 s); 0 = silent
+		scareSpeed = 1.25, -- PlaybackSpeed of the scare sound (1.25: ~1.2 s, more cartoonish)
 		scareImage = "rbxassetid://74123846823408", -- icons2/troll_boo_fullscreen.png ("" = a big "BOO!" text)
 		-- icons2/troll_flash.png, troll_giant_head.png, troll_boo_icon.png ("" = TROLL tile icon)
 		icons = { flash = "rbxassetid://128698070358277", goofy = "rbxassetid://79451354880341", scare = "rbxassetid://101512905765431" },

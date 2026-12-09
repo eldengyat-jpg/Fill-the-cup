@@ -169,7 +169,7 @@ local saved = text(panel.Header, {
 saved.Visible = false
 
 -------------------------------------------------------------------- players (left)
-local left = column(0, 0.44, "1. PICK A PLAYER")
+local left = column(0, 0.4, "1. PICK A PLAYER")
 local list = Instance.new("ScrollingFrame")
 list.Position = UDim2.fromOffset(0, 34)
 list.Size = UDim2.new(1, 0, 1, -34)
@@ -191,35 +191,56 @@ listPad.PaddingLeft = UDim.new(0, 4)
 listPad.PaddingRight = UDim.new(0, 12)
 listPad.PaddingBottom = UDim.new(0, 4)
 listPad.Parent = list
--- Empty state: faded troll art and two short lines, centred in the column.
+-- Empty state: a soft rounded slot with the troll art in a gold-ringed badge (it bobs gently
+-- unless Reduced motion is on), "Waiting for players..." and a quiet hint.
 local empty = Instance.new("Frame")
-empty.BackgroundTransparency = 1
-empty.AnchorPoint = Vector2.new(0.5, 0.5)
-empty.Position = UDim2.new(0.5, 0, 0.5, 14)
-empty.Size = UDim2.new(1, 0, 0, 170)
+empty.BackgroundColor3 = Style.DUSK_HI
+empty.BackgroundTransparency = 0.55
+empty.BorderSizePixel = 0
+empty.Position = UDim2.fromOffset(4, 38)
+empty.Size = UDim2.new(1, -8, 1, -42)
 empty.ZIndex = Z
 empty.Parent = left
-local emptyArt = Instance.new("ImageLabel")
-emptyArt.BackgroundTransparency = 1
-emptyArt.Image = Catalog.ICONS.troll
-emptyArt.ImageTransparency = 0.45
-emptyArt.ScaleType = Enum.ScaleType.Fit
-emptyArt.AnchorPoint = Vector2.new(0.5, 0)
-emptyArt.Position = UDim2.fromScale(0.5, 0)
-emptyArt.Size = UDim2.fromOffset(84, 84)
-emptyArt.ZIndex = Z
-emptyArt.Parent = empty
-text(empty, { Position = UDim2.fromOffset(0, 92), Size = UDim2.new(1, 0, 0, 28), Text = "Nobody else is here yet", TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z }, 2.5)
-text(empty, { Position = UDim2.fromOffset(0, 124), Size = UDim2.new(1, 0, 0, 24), Text = "Trolls work on lobby players", TextColor3 = Style.MID, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z }, 2, Enum.Font.GothamBold)
+Style.corner(empty, 16)
+Style.stroke(empty, 2.5, Style.INK, Enum.ApplyStrokeMode.Border).Transparency = 0.3
+local badge = Instance.new("Frame")
+badge.AnchorPoint = Vector2.new(0.5, 1)
+badge.BackgroundColor3 = Style.ROLES.purple[3]
+badge.BorderSizePixel = 0
+badge.Position = UDim2.new(0.5, 0, 0.5, -6)
+badge.Size = UDim2.fromOffset(96, 96)
+badge.ZIndex = Z + 1
+badge.Parent = empty
+round(badge)
+Style.stroke(badge, 3, Style.GOLD, Enum.ApplyStrokeMode.Border)
+local badgeArt = Instance.new("ImageLabel")
+badgeArt.BackgroundTransparency = 1
+badgeArt.Image = Catalog.ICONS.troll
+badgeArt.ScaleType = Enum.ScaleType.Fit
+badgeArt.AnchorPoint = Vector2.new(0.5, 0.5)
+badgeArt.Position = UDim2.fromScale(0.5, 0.5)
+badgeArt.Size = UDim2.fromScale(0.78, 0.78)
+badgeArt.ZIndex = Z + 2
+badgeArt.Parent = badge
+local bob = TweenService:Create(badge, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0.5, 0, 0.5, -14) })
+local waiting = text(empty, { Position = UDim2.new(0, 10, 0.5, 6), Size = UDim2.new(1, -20, 0, 28), Text = "Waiting for players…", TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 1 }, 2.5)
+waiting.TextScaled = true
+local waitCap = Instance.new("UITextSizeConstraint")
+waitCap.MinTextSize = 20
+waitCap.MaxTextSize = 22
+waitCap.Parent = waiting
+local hint = text(empty, { Position = UDim2.new(0, 10, 0.5, 40), Size = UDim2.new(1, -20, 0, 50), Text = "New players show up here", TextColor3 = Style.MID, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 1 }, 2, Enum.Font.GothamBold)
+hint.TextWrapped = true
+hint.TextYAlignment = Enum.TextYAlignment.Top
 
 -------------------------------------------------------------------- trolls (right)
-local right = column(0.44, 0.56, "2. PICK A TROLL")
+local right = column(0.4, 0.6, "2. PICK A TROLL")
 local KINDS = {
-	{ id = "flash", name = "FLASH", does = "Screen flash" },
-	{ id = "goofy", name = "GIANT HEAD", does = "Big head " .. TROLL.goofyTime .. " s" },
+	{ id = "flash", name = "FLASH", does = "White flash" },
+	{ id = "goofy", name = "BIG HEAD", does = "Huge head" }, -- short: 3 cards fit a 667 px phone
 }
 if Config.FEATURES.trollScare then
-	table.insert(KINDS, { id = "scare", name = "BOO!", does = "Jump scare" }) -- off unless the owner turns it on
+	table.insert(KINDS, { id = "scare", name = "BOO!", does = "Jump scare" })
 end
 -- Big art cards side by side; they take whatever height PAY and the footer leave.
 local deck = Instance.new("Frame")
@@ -294,6 +315,12 @@ local function render()
 		set(id == pickedKind)
 	end
 	empty.Visible = next(rows) == nil
+	if empty.Visible and panel.Visible and not Style.reduced() then
+		bob:Play()
+	else
+		bob:Cancel()
+		badge.Position = UDim2.new(0.5, 0, 0.5, -6)
+	end
 	local charges = profile and profile.trollCharges or 0
 	local on = Config.PRODUCTS.troll ~= 0
 	payBtn.Label.Text = not on and "SOON" or charges > 0 and ("USE TROLL (" .. charges .. ")") or ("PAY R$" .. PRICE)
@@ -386,6 +413,7 @@ local function setOpen(open)
 			GuiService.SelectedObject = first
 		end
 	else
+		bob:Cancel()
 		ContextActionService:UnbindAction("TrollClose")
 		if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(panel) then
 			GuiService.SelectedObject = nil
@@ -403,13 +431,14 @@ openEvent.Event:Connect(function()
 end)
 
 -------------------------------------------------------------------- what the target sees
-local function sound(id, volume)
+local function sound(id, volume, speed)
 	if id == 0 then
 		return
 	end
 	local s = Instance.new("Sound")
 	s.SoundId = "rbxassetid://" .. id
 	s.Volume = volume
+	s.PlaybackSpeed = speed or 1
 	s.Parent = SoundService
 	s:Play()
 	Debris:AddItem(s, 6)
@@ -440,27 +469,49 @@ local function bigFlash()
 	end)
 end
 
--- BOO! (only when FEATURES.trollScare is on): the scare picture pops up full screen for about a
--- second, or a big "BOO!" text if no picture is set yet.
+-- BOO! (FEATURES.trollScare): the scare picture pops up full screen over a dark shade for about a
+-- second, then fades; a big "BOO!" text if no picture is set yet. At most once per FLASH_GAP.
+-- Reduced flashes or Reduced motion: no hard cut and no shade. The picture eases in smaller and
+-- half see-through, and the sound plays quieter. A 0 sound id stays silent.
+local lastScare = -math.huge
 local function scare()
-	sound(TROLL.scareSound, 1)
+	if os.clock() - lastScare < FLASH_GAP then
+		return
+	end
+	lastScare = os.clock()
+	local soft = Style.reducedFlashes() or Style.reduced()
+	sound(TROLL.scareSound, soft and 0.5 or 1, TROLL.scareSpeed)
 	if TROLL.scareImage == "" then
 		Style.announce(fxGui, "BOO!", "info", 0.8)
 		return
 	end
+	local dim = Instance.new("Frame")
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
+	dim.BackgroundTransparency = soft and 1 or 0.5
+	dim.BorderSizePixel = 0
+	dim.Size = UDim2.fromScale(1, 1)
+	dim.Parent = fxGui
 	local im = Instance.new("ImageLabel")
 	im.BackgroundTransparency = 1
 	im.Image = TROLL.scareImage
 	im.ScaleType = Enum.ScaleType.Fit
 	im.AnchorPoint = Vector2.new(0.5, 0.5)
 	im.Position = UDim2.fromScale(0.5, 0.5)
-	im.Size = UDim2.fromScale(0.6, 0.6)
+	im.Size = UDim2.fromScale(soft and 0.5 or 0.6, soft and 0.5 or 0.6)
+	im.ImageTransparency = soft and 1 or 0
 	im.Parent = fxGui
-	TweenService:Create(im, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1, 1) }):Play()
+	if soft then
+		TweenService:Create(im, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(0.7, 0.7), ImageTransparency = 0.25 }):Play()
+	else
+		TweenService:Create(im, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1, 1) }):Play()
+	end
 	task.delay(1.1, function()
-		local t = TweenService:Create(im, TweenInfo.new(0.4), { ImageTransparency = 1 })
+		local fade = TweenInfo.new(0.4)
+		TweenService:Create(dim, fade, { BackgroundTransparency = 1 }):Play()
+		local t = TweenService:Create(im, fade, { ImageTransparency = 1 })
 		t.Completed:Once(function()
 			im:Destroy()
+			dim:Destroy()
 		end)
 		t:Play()
 	end)
