@@ -431,13 +431,14 @@ openEvent.Event:Connect(function()
 end)
 
 -------------------------------------------------------------------- what the target sees
-local function sound(id, volume)
+local function sound(id, volume, speed)
 	if id == 0 then
 		return
 	end
 	local s = Instance.new("Sound")
 	s.SoundId = "rbxassetid://" .. id
 	s.Volume = volume
+	s.PlaybackSpeed = speed or 1
 	s.Parent = SoundService
 	s:Play()
 	Debris:AddItem(s, 6)
@@ -479,7 +480,7 @@ local function scare()
 	end
 	lastScare = os.clock()
 	local soft = Style.reducedFlashes() or Style.reduced()
-	sound(TROLL.scareSound, soft and 0.5 or 1)
+	sound(TROLL.scareSound, soft and 0.5 or 1, TROLL.scareSpeed)
 	if TROLL.scareImage == "" then
 		Style.announce(fxGui, "BOO!", "info", 0.8)
 		return

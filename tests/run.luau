@@ -259,7 +259,7 @@ do
 	end
 	check("troll valid", Troll.check(s()) == true)
 	check("troll head ends before the target can be trolled again", Config.TROLL.goofyTime < Troll.TARGET_CD)
-	check("troll scare on (owner 2026-12-08)", Config.FEATURES.trollScare == true and typeof(Config.TROLL.scareSound) == "number")
+	check("troll scare on (owner 2026-12-08)", Config.FEATURES.trollScare == true and typeof(Config.TROLL.scareSound) == "number" and Config.TROLL.scareSpeed > 0)
 	check("troll goofy valid", Troll.check(s({ kind = "goofy" })) == true)
 	check("troll self", why({ target = 1 }) == "self")
 	check("troll gone", why({ present = false }) == "gone")

@@ -67,7 +67,8 @@ return {
 		headScale = 3.5, -- head size while goofy (normal is 1)
 		flashSound = 9113024908, -- 35mm Camera Flash 1 (ProSoundEffects)
 		popSound = 106984966606682, -- Cartoon Pop (DailySoundsFX): low when the head grows, high when it shrinks
-		scareSound = 0, -- 0 = silent; the SFX chat picks a licensed Creator Store sound
+		scareSound = 9116302323, -- short lion roar (ProSoundEffects); backup 9113438543 bike horn (0.8 s); 0 = silent
+		scareSpeed = 1.25, -- PlaybackSpeed of the scare sound (1.25: ~1.2 s, more cartoonish)
 		scareImage = "", -- "rbxassetid://..." of the BOO picture; "" = a big "BOO!" text
 		icons = { flash = "", goofy = "", scare = "" }, -- "rbxassetid://..." troll pictures; "" = TROLL tile icon
 	},
