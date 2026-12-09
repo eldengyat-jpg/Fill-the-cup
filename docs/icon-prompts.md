@@ -186,7 +186,7 @@ with the cup. Steps:
 4. Fill with pure white `#FFFFFF`. Optional: a light grey (`#E6E6E6` to `#D0D0D0`) shadow strip down the right side. The game multiplies the mask by the drink colour, so white becomes the drink colour and grey becomes a darker shade. Use no colour and no outline: the cup's outline stays on the cup.
 5. **Cut a star-shaped hole:** select the star's pixels on the cup layer, grow the selection by 2 px and delete them from the mask. The mask draws on top of the cup, so without the hole a full cup hides the 100 % star. Do the same for the left shine stripe if it should show through the juice.
 6. Hide the cup layer and export only the mask as `hud_cup_liquid.png`: 512 x 512, transparent.
-7. Erase any half-transparent edge pixels below row 437. They would show as a thin sliver in an empty cup.
+7. Erase any pixels, even half-transparent edge pixels, on row 437 or below. They would show as a thin sliver in an empty cup.
 
 **Fallback prompt** (only if no editor is available; expect to fix it by hand anyway):
 
@@ -196,7 +196,7 @@ with the cup. Steps:
 >
 > Negative: Avoid: text, letters, numbers, logos, watermark, glass, cup, outline, colour, tint, gradient background, bubbles, ice, straw, reflections, drop shadow, anything outside the white shape, anything above 25 % or below 85 % of the canvas height.
 
-**Liquid band:** nonzero-alpha bounding box exactly y 126 to 437 (`getbbox()` gives `y0 = 126`, `y1 = 437`).
+**Liquid band:** nonzero-alpha bounding box exactly y 126 to 437 (`getbbox()` gives `y0 = 126`, `y1 = 437`; `y1` is exclusive, so the last mask row is 436). Row 437 itself must be empty: the empty-cup clip starts at y 437, so any pixel on that row shows in an empty cup.
 
 ## Fit step (after generating, before the checklist)
 
@@ -229,7 +229,7 @@ for f in sys.argv[1:]:
 |---|---|---|
 | Size | exactly `(512, 512)` | all 12 |
 | Transparency | mode `RGBA`, all four corners alpha 0, no magenta pixels, no fake checkerboard | all 12 |
-| Mask band | alpha bbox `y0 = 126`, `y1 = 437` exactly, no pixels with alpha > 0 below row 437 | `hud_cup_liquid.png` |
+| Mask band | alpha bbox `y0 = 126`, `y1 = 437` exactly (exclusive), no pixels with alpha > 0 on row 437 or below | `hud_cup_liquid.png` |
 | Mask colour | only white and light grey, no hue, no outline | `hud_cup_liquid.png` |
 | Mask fit | over `hud_cup_empty.png`, the white stays inside the inner walls at every row. The star (and the shine stripe, if cut) shows through a hole | `hud_cup_liquid.png` |
 | Liquid band | with guides at y 126 and 437, all liquid (drink, foam, cream, bottle contents, stream) is between them | drinks, `ab_perfect`, `ab_steal` |
@@ -239,6 +239,15 @@ for f in sys.argv[1:]:
 | v6 match | tapered tumbler taller than wide, white rolled rim ring, thick frosted base, gold star at the full line; bottle with red ribbed cap and yellow label with red bands | all except the mask |
 | Readability | at 36 px (cup) and 90 px (drinks) the glass shape, star and drink colour still read. Enlarge the star if it vanishes | cup, drinks |
 | Original | no recognisable existing game, brand or character | all 12 |
+
+## Delivered art (2026-12-09)
+
+The v2 sheets were cut and fitted by script (component cut, then fit to the 512 frame):
+- **`hud_cup_empty` and the mask:** taken from sheet 1's empty cup at scale 0.74, with the inner floor on row 436.
+- **Mask:** traced from the cup's outline, inset by the wall thickness, with a star hole.
+- **Drinks:** the delivered glasses are taller than the spec, and the garnishes rise above the rim. To fit the garnish in the frame with the liquid bottom at 436, all 8 drinks share a smaller glass (about 0.8 of the cup's size). They share one size and one base line. They are deliberately not pixel-matched to the cup: the drink icons never overlay the cup sockets.
+- **Ability icons:** scaled so their liquid sits in the band (Perfect Pour 128–434, Steal 309–434).
+- The sheet 4 check copy of the empty cup was not used.
 
 ## After delivery (follow-ups, not done here)
 
