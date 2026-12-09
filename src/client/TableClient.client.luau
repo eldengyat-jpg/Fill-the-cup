@@ -727,7 +727,7 @@ local function renderStreak()
 		-- (lostStreak survives it), must not pop it again after X / No thanks.
 		if hud.Visible and results.Visible and st.lost ~= poppedLost then
 			poppedLost = st.lost
-			StreakPopup.show(st.lost, price, function()
+			StreakPopup.show(st.lost, studioFree and "FREE (STUDIO)" or STREAK_PRICE, function()
 				ToServer:FireServer("savestreak") -- the server checks the offer, then prompts
 			end)
 		end
