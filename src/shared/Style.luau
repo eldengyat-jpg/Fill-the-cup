@@ -390,6 +390,14 @@ function Style.window(parent, title, role, props)
 		Size = UDim2.fromOffset(54, 54),
 		ZIndex = header.ZIndex + 2,
 	})
+	-- Phones draw windows at UIScale 0.6: grow the X so it stays at least 44 px on screen.
+	close:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local scale = close.AbsoluteSize.X / close.Size.X.Offset
+		local want = scale > 0 and math.max(54, math.ceil(44 / scale)) or 54
+		if want ~= close.Size.X.Offset then
+			close.Size = UDim2.fromOffset(want, want)
+		end
+	end)
 	local body = Instance.new("Frame")
 	body.Name = "Body"
 	body.BackgroundTransparency = 1
