@@ -59,16 +59,18 @@ local STEPS = {
 	},
 }
 
-local card, cardScale, artBox, artWash, titleLbl, subLbl, skipBtn
-local dots = {}
+-- The pop-up: a small game window on the left (studded header with the step title and the red X to
+-- skip, solid dusk body with the art, one line and four progress pips). Slides in from the left edge.
+local W, H, HEAD = 300, 156, 46
+local pop, popScale, panel, header, headWash, titleLbl, artBox, artWash, artScale, subLbl, skipBtn
+local pips = {}
 local arts = {} -- step key -> { frame, play() }
 local bubble, bubbleText
-local loops = {} -- running tweens (stopped on every step change)
+local loops = {} -- running art tweens (stopped on every step change)
 local showing = nil -- step key on screen
 local doneShown = false -- the YOU'RE READY card shows once
-local bubbleTw = nil -- the bubble's bob (separate from the art loops)
-local token = 0 -- bumps on every step change; delayed art beats check it
-local lobbyLift = 0 -- px from the bottom edge to the card in the lobby
+local bubbleTw, slideTw = nil, nil
+local token = 0 -- bumps on every step change; delayed beats check it
 local offsetControls, offsetAbove = 182, 272 -- px from the bottom edge (TableClient's applyLayout)
 local lastAbove = false
 
@@ -79,7 +81,7 @@ local function stopLoops()
 	table.clear(loops)
 end
 
--- Looping or one-shot tween that stops on the next step change. Skipped under reduced motion.
+-- Tween that stops on the next step change. Skipped under reduced motion.
 local function play(obj, info, goal)
 	if Style.reduced() then
 		return
@@ -88,7 +90,9 @@ local function play(obj, info, goal)
 	table.insert(loops, tw)
 	tw:Play()
 end
-local BOB = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local function loop(t)
+	return TweenInfo.new(t, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+end
 
 local function img(parent, id, props)
 	local im = Instance.new("ImageLabel")
@@ -131,6 +135,7 @@ local function cup(parent, w, h, color, props)
 	return f, clip
 end
 
+-- Art for each step: the game's own icons, moving gently.
 local function buildArt(z)
 	local function holder()
 		local f = Instance.new("Frame")
@@ -142,33 +147,33 @@ local function buildArt(z)
 		return f
 	end
 
-	-- 1 SIT DOWN: a chair hopping on the spot.
+	-- 1 SIT DOWN: the chair floats up and down.
 	do
 		local f = holder()
-		local chair = img(f, Catalog.ICONS.chair, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(76, 76), ZIndex = z })
+		local chair = img(f, Catalog.ICONS.chair, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(66, 66), ZIndex = z })
 		arts[1] = { frame = f, play = function()
-			chair.Position = UDim2.new(0.5, 0, 0.5, 4)
-			play(chair, BOB, { Position = UDim2.new(0.5, 0, 0.5, -6) })
+			chair.Position = UDim2.new(0.5, 0, 0.5, 3)
+			play(chair, loop(0.9), { Position = UDim2.new(0.5, 0, 0.5, -3) })
 		end }
 	end
 
-	-- 2 POUR: the cup fills up again and again.
+	-- 2 POUR: the cup fills smoothly, pauses full, starts again.
 	do
 		local f = holder()
-		local _, clip = cup(f, 64, 76, Style.ROLES.pour[2], { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = z })
+		local _, clip = cup(f, 52, 62, Style.ROLES.pour[2], { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = z })
 		arts[2] = { frame = f, play = function()
-			clip.Size = UDim2.fromScale(1, Style.reduced() and 0.6 or 0)
-			play(clip, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1, false, 0.5), { Size = UDim2.fromScale(1, 0.7) })
+			clip.Size = UDim2.fromScale(1, Style.reduced() and 0.6 or 0.05)
+			play(clip, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 0.6), { Size = UDim2.fromScale(1, 0.72) })
 		end }
 	end
 
-	-- 3 LOCK IN: a little green LOCK IN button that pulses.
+	-- 3 LOCK IN: a little LOCK IN slab breathing.
 	do
 		local f = holder()
 		local b = Instance.new("Frame")
 		b.AnchorPoint = Vector2.new(0.5, 0.5)
 		b.Position = UDim2.fromScale(0.5, 0.5)
-		b.Size = UDim2.fromOffset(80, 40)
+		b.Size = UDim2.fromOffset(70, 34)
 		b.BackgroundColor3 = Style.WHITE
 		b.ZIndex = z
 		Style.corner(b, 8)
@@ -177,26 +182,26 @@ local function buildArt(z)
 		g.Rotation = 90
 		g.Color = ColorSequence.new(Style.ROLES.go[1], Style.ROLES.go[2])
 		g.Parent = b
-		Style.label(b, { Size = UDim2.fromScale(1, 1), Text = "LOCK IN", ZIndex = z + 1 }, { stroke = 2 })
 		local pad = Instance.new("UIPadding")
-		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 7), UDim.new(0, 7)
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
 		pad.Parent = b
+		Style.label(b, { Size = UDim2.fromScale(1, 1), Text = "LOCK IN", ZIndex = z + 1 }, { stroke = 2 })
 		local sc = Instance.new("UIScale")
 		sc.Parent = b
 		b.Parent = f
 		arts[3] = { frame = f, play = function()
 			sc.Scale = 1
-			play(sc, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.14 })
+			play(sc, loop(0.7), { Scale = 1.08 })
 		end }
 	end
 
-	-- 4 BIGGER CUP WINS: two cups fill, the bigger one gets the crown.
+	-- 4 BIGGER CUP WINS: two cups fill, the crown lands on the bigger one.
 	do
 		local f = holder()
-		local _, left = cup(f, 38, 46, Style.ROLES.go[2], { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.3, 0, 1, -8), ZIndex = z })
-		local _, right = cup(f, 38, 46, Style.ROLES.purple[2], { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.72, 0, 1, -8), ZIndex = z })
-		local crown = img(f, Catalog.ICONS.crown, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.3, 0, 1, -54), Size = UDim2.fromOffset(34, 30), ZIndex = z + 2 })
+		local _, left = cup(f, 32, 40, Style.ROLES.go[2], { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.3, 0, 1, -8), ZIndex = z })
+		local _, right = cup(f, 32, 40, Style.ROLES.purple[2], { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.72, 0, 1, -8), ZIndex = z })
+		local crown = img(f, Catalog.ICONS.crown, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.3, 0, 1, -48), Size = UDim2.fromOffset(28, 24), ZIndex = z + 2 })
 		local crownScale = Instance.new("UIScale")
 		crownScale.Parent = crown
 		arts[4] = { frame = f, play = function()
@@ -205,91 +210,86 @@ local function buildArt(z)
 				return
 			end
 			left.Size, right.Size, crownScale.Scale = UDim2.fromScale(1, 0), UDim2.fromScale(1, 0), 0
-			local fill = TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			local fill = TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, false, 0.15)
 			play(left, fill, { Size = UDim2.fromScale(1, 0.8) })
 			play(right, fill, { Size = UDim2.fromScale(1, 0.45) })
-			play(crownScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.75), { Scale = 1 })
+			play(crownScale, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.95), { Scale = 1 })
 		end }
 	end
 
-	-- done: a big check mark pops in.
+	-- done: the check mark pops in.
 	do
 		local f = holder()
-		local check = img(f, Catalog.ICONS.check, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(70, 70), ZIndex = z })
+		local check = img(f, Catalog.ICONS.check, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(58, 58), ZIndex = z })
 		local sc = Instance.new("UIScale")
 		sc.Parent = check
 		arts.done = { frame = f, play = function()
-			sc.Scale = Style.reduced() and 1 or 0
-			play(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+			sc.Scale = Style.reduced() and 1 or 0.4
+			play(sc, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		end }
 	end
 end
 
--- The card: art box on the left, title, one short line, four progress dots, SKIP.
-local function buildCard(gui)
+local function buildPopup(gui)
 	local Z = 42
-	card = Style.panel(gui, {
-		Name = "TutorialCard",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -200),
-		Size = UDim2.fromOffset(500, 116),
-		BackgroundTransparency = 0.08,
-		Visible = false,
-		ZIndex = Z,
-	}, 18)
-	cardScale = Instance.new("UIScale")
-	cardScale.Parent = card
-	artBox = Instance.new("Frame")
-	artBox.Position = UDim2.fromOffset(10, 10)
-	artBox.Size = UDim2.fromOffset(96, 96)
-	artBox.BackgroundColor3 = Style.WHITE
-	artBox.ZIndex = Z + 1
-	Style.corner(artBox, 14)
-	Style.stroke(artBox, 3)
-	artWash = Instance.new("UIGradient")
-	artWash.Rotation = 90
-	artWash.Parent = artBox
-	artBox.Parent = card
-	buildArt(Z + 2)
+	pop = Instance.new("Frame")
+	pop.Name = "TutorialPop"
+	pop.BackgroundTransparency = 1
+	pop.Size = UDim2.fromOffset(W, H)
+	pop.Visible = false
+	pop.ZIndex = Z
+	pop.Parent = gui
+	popScale = Instance.new("UIScale")
+	popScale.Parent = pop
 
-	titleLbl = Style.label(card, {
-		Position = UDim2.fromOffset(118, 10),
-		Size = UDim2.new(1, -206, 0, 38),
+	-- Drop shadow, like the slabs.
+	local shadow = Instance.new("Frame")
+	shadow.BackgroundColor3 = Color3.new(0, 0, 0)
+	shadow.BackgroundTransparency = 0.55
+	shadow.BorderSizePixel = 0
+	shadow.Position = UDim2.fromOffset(0, 6)
+	shadow.Size = UDim2.fromScale(1, 1)
+	shadow.ZIndex = Z
+	Style.corner(shadow, 14)
+	shadow.Parent = pop
+
+	-- Body: the same solid dusk as the game's windows.
+	panel = Style.panel(pop, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Style.WHITE, ZIndex = Z + 1 }, 14)
+	panel:FindFirstChildOfClass("UIStroke").Thickness = 4
+	local body = Instance.new("UIGradient")
+	body.Rotation = 90
+	body.Color = ColorSequence.new(Style.DUSK_HI, Style.DUSK)
+	body.Parent = panel
+
+	-- Header: studded role colour, step title, red X (skip).
+	header = Instance.new("Frame")
+	header.Size = UDim2.new(1, 0, 0, HEAD)
+	header.BackgroundColor3 = Style.WHITE
+	header.BorderSizePixel = 0
+	header.ZIndex = Z + 2
+	Style.corner(header, 14)
+	Style.stroke(header, 3)
+	headWash = Instance.new("UIGradient")
+	headWash.Rotation = 90
+	headWash.Parent = header
+	header.Parent = panel
+	Style.studs(header, header.ZIndex)
+	titleLbl = Style.label(header, {
+		Position = UDim2.fromOffset(14, 7),
+		Size = UDim2.new(1, -66, 1, -14),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Style.GOLD,
-		ZIndex = Z + 1,
+		ZIndex = Z + 3,
 	}, { stroke = 3 })
 	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize = 34
+	cap.MaxTextSize = 30
 	cap.Parent = titleLbl
-	subLbl = Style.label(card, {
-		Position = UDim2.fromOffset(118, 56),
-		Size = UDim2.new(1, -130, 0, 26),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = Z + 1,
-	}, { stroke = 2.5 })
-	local subCap = Instance.new("UITextSizeConstraint")
-	subCap.MaxTextSize = 22
-	subCap.Parent = subLbl
-	for i = 1, TutorialSteps.COUNT do
-		local d = Instance.new("Frame")
-		d.AnchorPoint = Vector2.new(0.5, 0.5)
-		d.Position = UDim2.fromOffset(126 + (i - 1) * 26, 98)
-		d.Size = UDim2.fromOffset(16, 16)
-		d.ZIndex = Z + 1
-		Style.corner(d, 8)
-		Style.stroke(d, 2)
-		d.Parent = card
-		dots[i] = d
-	end
-
-	-- SKIP: never gamepad-selectable, so a stray A press mid-round can't end the tutorial.
-	skipBtn = Style.slab(card, "SKIP", "done", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 10),
-		Size = UDim2.fromOffset(78, 44),
+	-- The red X skips the tutorial. Never gamepad-selectable, so a stray A press can't end it.
+	skipBtn = Style.slab(header, "X", "danger", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -7, 0.5, -1),
+		Size = UDim2.fromOffset(36, 36),
 		Selectable = false,
-		ZIndex = Z + 2,
+		ZIndex = Z + 4,
 	})
 	skipBtn.Activated:Connect(function()
 		if refs.toServer then
@@ -299,6 +299,53 @@ local function buildCard(gui)
 		st.on = false
 		Guide.hide()
 	end)
+
+	-- Art tile on the left of the body.
+	artBox = Instance.new("Frame")
+	artBox.Position = UDim2.fromOffset(12, HEAD + 12)
+	artBox.Size = UDim2.fromOffset(86, 86)
+	artBox.BackgroundColor3 = Style.WHITE
+	artBox.ZIndex = Z + 2
+	Style.corner(artBox, 12)
+	Style.stroke(artBox, 3)
+	artWash = Instance.new("UIGradient")
+	artWash.Rotation = 90
+	artWash.Parent = artBox
+	local shine = Instance.new("Frame") -- soft light across the top, like the slabs' gloss
+	shine.BackgroundColor3 = Style.WHITE
+	shine.BackgroundTransparency = 0.8
+	shine.BorderSizePixel = 0
+	shine.Position = UDim2.fromOffset(5, 4)
+	shine.Size = UDim2.new(1, -10, 0.34, 0)
+	shine.ZIndex = Z + 2
+	Style.corner(shine, 8)
+	shine.Parent = artBox
+	artScale = Instance.new("UIScale")
+	artScale.Parent = artBox
+	artBox.Parent = panel
+	buildArt(Z + 3)
+
+	-- One line (wraps to two), then progress pips.
+	subLbl = Style.label(panel, {
+		Position = UDim2.fromOffset(110, HEAD + 10),
+		Size = UDim2.new(1, -122, 0, 62),
+		TextScaled = false,
+		TextSize = 20,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = Z + 2,
+	}, { stroke = 2.5 })
+	for i = 1, TutorialSteps.COUNT do
+		local d = Instance.new("Frame")
+		d.AnchorPoint = Vector2.new(0.5, 0.5)
+		d.Position = UDim2.fromOffset(118 + (i - 1) * 22, HEAD + 86)
+		d.Size = UDim2.fromOffset(12, 12)
+		d.ZIndex = Z + 2
+		Style.corner(d, 6)
+		Style.stroke(d, 2)
+		d.Parent = panel
+		pips[i] = d
+	end
 
 	-- Bubble over the button to press: "TAP", "HOLD", "X"... with a tip pointing down at it.
 	bubble = Style.panel(gui, {
@@ -334,26 +381,59 @@ local function buildCard(gui)
 	tip.Parent = bubble
 end
 
-local function fitCard()
-	-- Phones draw the card smaller; at a table it goes to 0.65 so it clears the top match HUD on a
-	-- 390 px-tall phone (sub line 20 px -> 13 px drawn).
-	cardScale.Scale = math.clamp(refs.gui.AbsoluteSize.Y / 560, st.seated and 0.65 or 0.75, 1)
+-- Phones draw the pop-up smaller (20 px line -> 12 px drawn at the 0.6 floor).
+local function fitPop()
+	popScale.Scale = math.clamp(refs.gui.AbsoluteSize.Y / 700, 0.6, 1)
 end
 
--- Bottom offset of the card: above QUICK PLAY (and its bubble) in the lobby, above the pour controls
--- or the results panel in a match.
-local function place()
-	if not card then
+-- Where the pop-up rests: in the lobby just right of the SHOP/SKINS/CODES/TROLL rail, top-aligned with
+-- it; at a table on the left, mid-height, kept above the pour controls and the bubble over them.
+local function restPos()
+	local g = refs.gui
+	local gs = g.AbsoluteSize
+	local h = H * popScale.Scale
+	local x, y
+	if not st.seated then
+		local shop = g.Parent and g.Parent:FindFirstChild("ShopHud")
+		local rail = shop and shop:FindFirstChild("Rail")
+		if rail and rail.Visible then
+			x = rail.AbsolutePosition.X + rail.AbsoluteSize.X + 12 - g.AbsolutePosition.X
+			y = rail.AbsolutePosition.Y - g.AbsolutePosition.Y
+		else
+			x, y = 16, gs.Y * 0.22
+		end
+		local qpTop = refs.quickPlay.AbsolutePosition.Y - g.AbsolutePosition.Y
+		y = math.min(y, qpTop - 70 - h)
+	else
+		x = 12
+		y = math.min(gs.Y * 0.45 - h / 2, gs.Y - offsetControls - 64 - h)
+	end
+	return UDim2.fromOffset(x, math.max(8, y))
+end
+
+local function slide(goal, t, dir, done)
+	if slideTw then
+		slideTw:Cancel()
+	end
+	if Style.reduced() then
+		pop.Position = goal
+		if done then
+			done()
+		end
 		return
 	end
-	if st.seated then
-		card.Position = UDim2.new(0.5, 0, 1, -offsetControls)
-	else
-		local g = refs.gui
-		local qp = refs.quickPlay
-		lobbyLift = (g.AbsolutePosition.Y + g.AbsoluteSize.Y) - qp.AbsolutePosition.Y + 62
-		card.Position = UDim2.new(0.5, 0, 1, -lobbyLift)
+	slideTw = TweenService:Create(pop, TweenInfo.new(t, Enum.EasingStyle.Quint, dir), { Position = goal })
+	if done then
+		slideTw.Completed:Connect(function(state)
+			if state == Enum.PlaybackState.Completed then
+				done()
+			end
+		end)
 	end
+	slideTw:Play()
+end
+local function offLeft(p)
+	return UDim2.fromOffset(-(W * popScale.Scale) - 24, p.Y.Offset)
 end
 
 local function onScreen(g)
@@ -387,13 +467,13 @@ local function reaim()
 	bubble.Position = UDim2.fromOffset(x, y)
 	bubble.Visible = true
 	if not Style.reduced() then
-		bubbleTw = TweenService:Create(bubble, BOB, { Position = UDim2.fromOffset(x, y - 8) })
+		bubbleTw = TweenService:Create(bubble, loop(0.6), { Position = UDim2.fromOffset(x, y - 6) })
 		bubbleTw:Play()
 	end
 end
 
 local function render()
-	if not card then
+	if not pop then
 		return
 	end
 	st.on = Guide.on
@@ -405,20 +485,27 @@ local function render()
 	if st.phase == "Ready" and refs.gui:FindFirstChild("PrizeRoll") then
 		key = nil
 	end
-	place()
 	if key == showing then
+		if key and not (slideTw and slideTw.PlaybackState == Enum.PlaybackState.Playing) then
+			pop.Position = restPos()
+		end
 		task.defer(reaim)
 		return
 	end
 	showing = key
 	token += 1
+	local my = token
 	stopLoops()
-	for _, a in arts do
-		a.frame.Visible = false
-	end
 	if key == nil then
-		card.Visible = false
-		reaim()
+		task.defer(reaim)
+		if pop.Visible then
+			-- Exit: quick slide back off the left edge.
+			slide(offLeft(pop.Position), 0.18, Enum.EasingDirection.In, function()
+				if token == my then
+					pop.Visible = false
+				end
+			end)
+		end
 		return
 	end
 	local s = STEPS[key]
@@ -426,20 +513,36 @@ local function render()
 	titleLbl.Text = s.title
 	subLbl.Text = s.sub.all or s.sub[kind]
 	local c = Style.ROLES[s.role]
+	headWash.Color = ColorSequence.new(c[1], c[2])
 	artWash.Color = ColorSequence.new(c[1], c[3])
-	for i, d in dots do
-		local n = key == "done" and TutorialSteps.COUNT + 1 or key
+	local n = key == "done" and TutorialSteps.COUNT + 1 or key
+	for i, d in pips do
 		d.BackgroundColor3 = i < n and Style.GREEN or (i == n and Style.GOLD or Style.DUSK_HI)
-		d.Size = i == n and UDim2.fromOffset(20, 20) or UDim2.fromOffset(16, 16)
+		d.Size = i == n and UDim2.fromOffset(16, 16) or UDim2.fromOffset(12, 12)
 	end
 	skipBtn.Visible = key ~= "done"
-	fitCard()
-	card.Visible = true
-	Style.popIn(card, cardScale.Scale)
+	for _, a in arts do
+		a.frame.Visible = false
+	end
 	arts[key].frame.Visible = true
 	arts[key].play()
-	-- Wait a frame so the target button has its final layout before reading its position.
-	local my = token
+	fitPop()
+	local rest = restPos()
+	if not pop.Visible then
+		-- Entrance: slide in from the left edge.
+		pop.Position = offLeft(rest)
+		pop.Visible = true
+		slide(rest, 0.4, Enum.EasingDirection.Out)
+	else
+		-- Next step: the window stays, the art tile pops and the line fades in.
+		slide(rest, 0.3, Enum.EasingDirection.Out)
+		if not Style.reduced() then
+			artScale.Scale = 0.6
+			TweenService:Create(artScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			subLbl.TextTransparency = 1
+			TweenService:Create(subLbl, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0 }):Play()
+		end
+	end
 	task.defer(reaim)
 	if key == "done" then
 		doneShown = true
@@ -472,11 +575,11 @@ function Guide.mount(parent, _hint, r)
 	label = Style.label(pill, { Size = UDim2.fromScale(1, 1), ZIndex = 41, TextColor3 = Style.GOLD }, { stroke = 2.5 })
 	local sc = Instance.new("UIScale")
 	sc.Parent = pill
-	buildCard(refs.gui)
+	buildPopup(refs.gui)
 	refs.gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		if card.Visible then
-			fitCard()
-			place()
+		if showing then
+			fitPop()
+			pop.Position = restPos()
 			task.defer(reaim)
 		end
 	end)
@@ -487,7 +590,9 @@ function Guide.offsets(controls, above)
 	if pill then
 		pill.Position = UDim2.new(0.5, 0, 1, -(lastAbove and offsetAbove or offsetControls))
 	end
-	place()
+	if showing then
+		pop.Position = restPos()
+	end
 end
 
 local function say(msg, above)

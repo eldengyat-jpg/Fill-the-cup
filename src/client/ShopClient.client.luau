@@ -45,6 +45,7 @@ end
 -- Left rail: big square icon tiles. Placed by offsets in layoutLobby (no UIListLayout: each slab's
 -- shadow is a sibling Frame in the rail and a layout would treat it as a cell).
 local rail = Instance.new("Frame")
+rail.Name = "Rail" -- the tutorial pop-up (Guide.luau) docks beside it
 rail.BackgroundTransparency = 1
 rail.AnchorPoint = Vector2.new(0, 0.5)
 rail.Position = UDim2.new(0, 16, 0.45, 0)
