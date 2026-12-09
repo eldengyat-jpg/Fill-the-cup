@@ -204,6 +204,30 @@ do
 	check("code expired", select(2, Codes.find("POUR250", c and c.expires or 0)) == "expired")
 end
 
+-- New-player tutorial: step derived from game state.
+do
+	local T = require("../src/shared/TutorialSteps")
+	local function at(t)
+		t.on = t.on ~= false
+		return T.stepFor(t)
+	end
+	check("tut off shows nothing", at({ on = false }) == nil)
+	check("tut lobby = sit down", at({ seated = false }) == 1)
+	check("tut waiting hides", at({ seated = true, phase = "Waiting" }) == nil)
+	check("tut ready = pour", at({ seated = true, phase = "Ready", round = 0 }) == 2)
+	check("tut pour below goal", at({ seated = true, phase = "Choosing", round = 1, poured = 10 }) == 2)
+	check("tut pour at goal = lock", at({ seated = true, phase = "Choosing", round = 1, poured = T.POUR_GOAL }) == 3)
+	check("tut locked hides", at({ seated = true, phase = "Choosing", round = 1, poured = 30, locked = true }) == nil)
+	-- Reveal snapshots already count the next round.
+	check("tut first reveal = bigger cup", at({ seated = true, phase = "Reveal", round = 2 }) == 4)
+	check("tut auto-lock no pour still reaches 4", at({ seated = true, phase = "Reveal", round = 2, poured = 0 }) == 4)
+	check("tut second reveal hides", at({ seated = true, phase = "Reveal", round = 3 }) == nil)
+	check("tut round 2 = done", at({ seated = true, phase = "Choosing", round = 2 }) == "done")
+	check("tut later rounds hide", at({ seated = true, phase = "Choosing", round = 3 }) == nil)
+	check("tut left mid-match = sit down", at({ seated = false, phase = "Choosing", round = 1 }) == 1)
+	check("tut results hide", at({ seated = true, phase = "Results", round = 4 }) == nil)
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	error("tests failed")
