@@ -429,6 +429,9 @@ local function startMatch(t, practice)
 	t.prizeTier = (not practice) and Rules.rollPrizeTier(Config, function()
 		return rng:NextNumber()
 	end) or nil
+	-- The pair's hourly credit is used here, not at the end: leaving during Ready to re-roll the prize still costs it.
+	local a, b = t.occ[1], t.occ[2]
+	t.credited = not practice and typeof(a) == "Instance" and typeof(b) == "Instance" and pairCredited(a, b)
 	t.phase = "Ready"
 	setPrompts(t)
 	for i = 1, 2 do
@@ -599,7 +602,7 @@ function finishMatch(t, winnerIdx, reason)
 			prize = Config.PRIZES[t.prizeTier or 1].coins
 			local loser = t.occ[3 - winnerIdx]
 			if typeof(loser) == "Instance" then
-				if pairCredited(winner, loser) then
+				if t.credited then
 					recordHumanResult(winner, loser)
 				else
 					prize = 0
