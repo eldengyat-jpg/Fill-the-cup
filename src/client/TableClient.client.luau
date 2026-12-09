@@ -1465,7 +1465,7 @@ local function renderMine(s, idx)
 	end
 
 	if s.phase == "Ready" then
-		statusText.Text = s.practice and "PRACTICE · no cash at stake" or ""
+		statusText.Text = s.practice and ("PRACTICE · win +" .. Style.cash(Config.BOT_WIN_COINS)) or (s.forFun and "FOR FUN · no prize" or "")
 		timerText.Text = ""
 	elseif s.phase == "Choosing" then
 		local parts = {}
@@ -1493,7 +1493,7 @@ local function renderMine(s, idx)
 				resPrize.Text = (r.prize > 0 and ("+" .. Style.cash(r.prize) .. (tierName and (" · " .. tierName) or "")) or (s.practice and "Bot cash cap reached today" or "Same rival too often · no prize this hour"))
 					.. ((r.bonus or 0) > 0 and ("  +" .. Style.cash(r.bonus) .. " FIRST WIN TODAY") or "")
 			else
-				resPrize.Text = r.reason == "lastcall" and "Out of juice · LAST CALL" or (s.practice and "Practice match" or (tierName and ("They took the " .. Config.PRIZES[r.prizeTier].name) or "Better luck next time"))
+				resPrize.Text = r.reason == "lastcall" and "Out of juice · LAST CALL" or (s.practice and "Practice match" or (s.forFun and "For fun · no prize this hour" or (tierName and ("They took the " .. Config.PRIZES[r.prizeTier].name) or "Better luck next time")))
 			end
 		else
 			resTitle.Text = reasonText[r.reason] or "Match over"
@@ -1617,6 +1617,8 @@ local function onTable(s)
 			myStreak = nil
 			if not s.practice and s.prizeTier then
 				PrizeRoll.play(gui, s.prizeTier, Config.PRIZE_ROLL_TIME - 0.2)
+			elseif s.forFun then
+				Style.announce(gui, "FOR FUN · no prize", "info", 0.8)
 			else
 				Style.announce(gui, "PRACTICE MATCH!", "win", 0.8)
 			end

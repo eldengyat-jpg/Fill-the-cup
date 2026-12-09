@@ -169,7 +169,8 @@ local function snapshot(t, extra)
 		deadline = t.deadline,
 		lastCall = t.lastCall,
 		rematch = { t.rematch[1], t.rematch[2] },
-		prizeTier = t.prizeTier or false, -- human matches: rolled at start, paid to the winner
+		prizeTier = t.prizeTier or false, -- credited human matches: rolled at start, paid to the winner
+		forFun = m ~= nil and not t.practice and not t.credited, -- same pair too often this hour: no prize
 		drinks = { drinkOf(t.occ[1]), drinkOf(t.occ[2]) },
 	}
 	if extra then
@@ -443,13 +444,14 @@ local function startMatch(t, practice)
 	t.deadline = nil
 	t.lastCall = false
 	t.demoSteal = { practice, practice }
-	-- Human matches roll the winner's prize up front; the client plays the roll during Ready.
-	t.prizeTier = (not practice) and Rules.rollPrizeTier(Config, function()
-		return rng:NextNumber()
-	end) or nil
 	-- The pair's hourly credit is used here, not at the end: leaving during Ready to re-roll the prize still costs it.
 	local a, b = t.occ[1], t.occ[2]
 	t.credited = not practice and typeof(a) == "Instance" and typeof(b) == "Instance" and pairCredited(a, b)
+	-- Credited human matches roll the winner's prize up front; the client plays the roll during Ready.
+	-- A capped pair plays for fun: no roll, no prize.
+	t.prizeTier = t.credited and Rules.rollPrizeTier(Config, function()
+		return rng:NextNumber()
+	end) or nil
 	t.phase = "Ready"
 	setPrompts(t)
 	for i = 1, 2 do
