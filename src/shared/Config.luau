@@ -68,8 +68,9 @@ return {
 		flashSound = 9113024908, -- 35mm Camera Flash 1 (ProSoundEffects)
 		popSound = 106984966606682, -- Cartoon Pop (DailySoundsFX): low when the head grows, high when it shrinks
 		scareSound = 0, -- 0 = silent; pick a licensed sound before turning FEATURES.trollScare on
-		scareImage = "", -- "rbxassetid://..." of the BOO picture; "" = a big "BOO!" text
-		icons = { flash = "", goofy = "", scare = "" }, -- "rbxassetid://..." troll pictures; "" = TROLL tile icon
+		scareImage = "rbxassetid://74123846823408", -- icons2/troll_boo_fullscreen.png ("" = a big "BOO!" text)
+		-- icons2/troll_flash.png, troll_giant_head.png, troll_boo_icon.png ("" = TROLL tile icon)
+		icons = { flash = "rbxassetid://128698070358277", goofy = "rbxassetid://79451354880341", scare = "rbxassetid://101512905765431" },
 	},
 	-- Developer Product ids. 0 = not created yet: the buy prompt stays hidden.
 	PRODUCTS = {
