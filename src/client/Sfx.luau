@@ -39,6 +39,26 @@ local VOLUME = {
 	Tick = 0.45,
 }
 
+-- Settings mute whole SoundGroups (Player attributes Sfx / Music, set by the server and on tap).
+-- Background music, when added, must set Sound.SoundGroup = SoundService.Music to follow the Music toggle.
+local function group(name, attr)
+	local g = SoundService:FindFirstChild(name)
+	if not (g and g:IsA("SoundGroup")) then
+		g = Instance.new("SoundGroup")
+		g.Name = name
+		g.Parent = SoundService
+	end
+	local lp = Players.LocalPlayer
+	local function sync()
+		g.Volume = lp:GetAttribute(attr) == false and 0 or 1
+	end
+	lp:GetAttributeChangedSignal(attr):Connect(sync)
+	sync()
+	return g
+end
+local sfxGroup = group("Sfx", "Sfx")
+group("Music", "Music")
+
 local folder = Instance.new("Folder")
 folder.Name = "PourSfx"
 folder.Parent = SoundService
@@ -48,6 +68,7 @@ for name, id in IDS do
 	s.Name = name
 	s.SoundId = "rbxassetid://" .. id
 	s.Volume = VOLUME[name] or 0.5
+	s.SoundGroup = sfxGroup -- clones (one-shots, the pour loop) keep it
 	s.Parent = folder
 	base[name] = s
 end

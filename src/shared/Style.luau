@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 
 local Style = {}
 
@@ -40,8 +41,16 @@ Style.ROLES = {
 local SHADOW = Vector2.new(0, 6)
 local SHADOW_HOVER = Vector2.new(5, 10)
 
+-- Reduced motion: the Roblox setting or the in-game one (Player attribute ReducedMotion).
 function Style.reduced()
-	return GuiService.ReducedMotionEnabled
+	local lp = Players.LocalPlayer
+	return GuiService.ReducedMotionEnabled or (lp ~= nil and lp:GetAttribute("ReducedMotion") == true)
+end
+
+-- In-game Reduced flashes setting (Player attribute ReducedFlashes). Gate any screen flash on this.
+function Style.reducedFlashes()
+	local lp = Players.LocalPlayer
+	return lp ~= nil and lp:GetAttribute("ReducedFlashes") == true
 end
 
 function Style.corner(p, r)
@@ -170,13 +179,12 @@ function Style.slab(parent, text, role, props)
 	slabs[b] = state
 	Style.setRole(b, role)
 
-	local reduced = Style.reduced()
 	local function to(s, rot, shadowOff, t, style)
 		local info = TweenInfo.new(t, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		TweenService:Create(scale, info, { Scale = s }):Play()
 		TweenService:Create(shadowScale, info, { Scale = s }):Play()
 		off = shadowOff
-		if reduced then
+		if Style.reduced() then -- read live: the setting can change after the slab is built
 			sync()
 			return
 		end
@@ -528,16 +536,18 @@ function Style.announce(gui, text, kind, hold)
 	end)
 end
 
+-- Full-screen flash. Reduced flashes: a faint tint that fades slowly instead.
 function Style.flash(gui, color, alpha)
+	local calm = Style.reducedFlashes()
 	local f = Instance.new("Frame")
 	f.BackgroundColor3 = color or Style.WHITE
-	f.BackgroundTransparency = alpha or 0.35
+	f.BackgroundTransparency = calm and math.max(alpha or 0.35, 0.88) or (alpha or 0.35)
 	f.BorderSizePixel = 0
 	f.Size = UDim2.fromScale(1, 1)
 	f.ZIndex = 35
 	f.Active = false
 	f.Parent = gui
-	local t = TweenService:Create(f, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
+	local t = TweenService:Create(f, TweenInfo.new(calm and 0.6 or 0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
 	t.Completed:Once(function()
 		f:Destroy()
 	end)

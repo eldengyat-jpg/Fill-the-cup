@@ -204,6 +204,21 @@ do
 	check("code expired", select(2, Codes.find("POUR250", c and c.expires or 0)) == "expired")
 end
 
+-- Settings: only known keys with boolean values get through; defaults are a fresh copy.
+do
+	local Settings = require("../src/server/Settings")
+	check("settings non-table", Settings.sanitize("Music") == nil and Settings.sanitize(nil) == nil)
+	local s = Settings.sanitize({ Music = false, Sfx = "true", ReducedFlashes = 1, ReducedMotion = true, Admin = true })
+	check("settings keeps booleans", s.Music == false and s.ReducedMotion == true)
+	check("settings drops non-booleans", s.Sfx == nil and s.ReducedFlashes == nil)
+	check("settings drops unknown keys", s.Admin == nil)
+	check("settings empty table", next(Settings.sanitize({})) == nil)
+	local d = Settings.defaults()
+	d.Music = false
+	check("settings defaults copy", Settings.DEFAULTS.Music == true and Settings.defaults().Sfx == true)
+	check("settings defaults off", Settings.DEFAULTS.ReducedFlashes == false and Settings.DEFAULTS.ReducedMotion == false)
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	error("tests failed")
