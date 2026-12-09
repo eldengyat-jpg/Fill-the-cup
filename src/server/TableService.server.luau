@@ -160,6 +160,8 @@ local function snapshot(t, extra)
 			typeof(t.occ[2]) == "Instance" and t.occ[2].UserId or false,
 		},
 		round = m and m.round or 0,
+		-- Last round played: Rules.settle advances m.round after a reveal unless that reveal ended the match.
+		played = m and (m.ended and m.round or m.round - 1) or 0,
 		token = t.roundToken or 0, -- clients echo this with draft/lock
 		score = m and { m.score[1], m.score[2] } or { 0, 0 },
 		bottle = t.publicBottle or { Config.BOTTLE, Config.BOTTLE },

@@ -1457,7 +1457,7 @@ local function renderMine(s, idx)
 	end
 	local opp = 3 - idx
 	myPct.TextColor3 = Catalog.color(s.drinks and s.drinks[idx] or "water"):Lerp(Style.WHITE, 0.35)
-	ribbonText.Text = ("ROUND %d"):format(math.max(1, (s.phase == "Reveal" or s.phase == "Results") and s.round - 1 or s.round))
+	ribbonText.Text = ("ROUND %d"):format(math.max(1, (s.phase == "Reveal" or s.phase == "Results") and (s.played or s.round - 1) or s.round))
 	ribbon.ImageColor3 = #mp > 0 and Style.WHITE or RIBBON_RED -- gold ribbon on match point
 	if s.phase ~= "Reveal" then
 		-- During a reveal the new bottles would give away the result before the cups fill.
