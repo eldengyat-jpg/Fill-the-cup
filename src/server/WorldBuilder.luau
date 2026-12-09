@@ -566,7 +566,8 @@ return function()
 		local top = pos + Vector3.new(0, h, 0)
 		local face = Vector3.new(C0.X, top.Y, C0.Z)
 		part({ Name = "Pedestal", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, dia, dia), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = col, Parent = show })
-		local rim = part({ Name = "PedestalRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.14, dia + 0.25, dia + 0.25), CFrame = CFrame.new(top - Vector3.new(0, 0.07, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = col:Lerp(Color3.new(1, 1, 1), 0.45), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, Parent = show })
+		-- Rim top 0.18 under the pedestal top (it was flush and z-fought): only its outer 0.125 lip glows.
+		local rim = part({ Name = "PedestalRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.14, dia + 0.25, dia + 0.25), CFrame = CFrame.new(top - Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = col:Lerp(Color3.new(1, 1, 1), 0.45), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, Parent = show })
 		local glow = Instance.new("PointLight")
 		glow.Range = 6
 		glow.Brightness = 0.6
