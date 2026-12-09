@@ -37,6 +37,30 @@ local function stat(ls, name)
 	return v
 end
 
+-- Daily wheel odds: the shown % must be the real %, so the weights must add up to exactly 100.
+-- A bad Config.WHEEL turns off only the wheel (with a warning), never the shop, codes or TROLL.
+-- tests/run.luau catches the same mistakes before release.
+local wheelOn = typeof(Config.WHEEL) == "table" and #Config.WHEEL > 0
+do
+	local total = 0
+	for _, s in (wheelOn and Config.WHEEL or {}) do
+		local valid = typeof(s) == "table" and typeof(s.weight) == "number" and s.weight > 0
+			and ((typeof(s.coins) == "number" and s.coins > 0)
+				or (Catalog.chairById[s.chair] ~= nil and typeof(s.dupeCoins) == "number" and s.dupeCoins > 0))
+		if not valid then
+			wheelOn = false
+			break
+		end
+		total += s.weight
+	end
+	if wheelOn and math.abs(total - 100) > 1e-6 then
+		wheelOn = false
+	end
+	if not wheelOn then
+		warn("[ShopService] Config.WHEEL is invalid (bad slice, or weights do not add up to 100): daily wheel is off")
+	end
+end
+
 local function push(player, p)
 	if not player.Parent then
 		return
@@ -60,17 +84,10 @@ local function push(player, p)
 		ready = PlayerData.ready(player),
 		groupId = Config.GROUP_ID,
 		trollCharges = p.charges.troll,
-		wheelReady = p.wheelDay ~= PlayerData.utcDay(),
+		wheelReady = wheelOn and p.wheelDay ~= PlayerData.utcDay(),
 	})
 end
 
--- Daily wheel odds: the shown % must be the real %, so the weights must add up to exactly 100.
-local wheelTotal = 0
-for _, s in Config.WHEEL do
-	assert((s.coins or 0) > 0 or (Catalog.chairById[s.chair] and s.dupeCoins), "Config.WHEEL: bad slice")
-	wheelTotal += s.weight
-end
-assert(math.abs(wheelTotal - 100) < 1e-6, "Config.WHEEL weights add up to " .. wheelTotal .. ", not 100")
 -- lihfolk-ignore: paid-random-no-policy (the wheel is free; Marketplace here only sells TROLL)
 local wheelRng = Random.new()
 local function rollWheel()
@@ -360,6 +377,10 @@ ShopNet.OnServerEvent:Connect(function(player, op, id)
 			ShopNet:FireClient(player, "toast", "Saving is unavailable right now. Try again soon.")
 		end
 	elseif op == "spinWheel" then
+		if not wheelOn then
+			ShopNet:FireClient(player, "toast", "The daily wheel is resting. Try again later!")
+			return
+		end
 		-- Check, mark and grant in one update: a double tap can never spin twice. Granted now, not
 		-- after the client animation, so leaving mid-spin never loses (or rerolls) the prize.
 		local slice, dupe
