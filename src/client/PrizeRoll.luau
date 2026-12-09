@@ -153,6 +153,11 @@ function PrizeRoll.play(gui, tier, secs, instant)
 		old:Destroy()
 	end
 	local calm = instant or Style.reduced()
+	if calm then -- live diagnosis (F9 console): why the reel was skipped
+		print(("[PrizeRoll] reel skipped: lateJoin=%s robloxReducedMotion=%s inGameReducedMotion=%s"):format(
+			tostring(instant), tostring(game:GetService("GuiService").ReducedMotionEnabled),
+			tostring(game:GetService("Players").LocalPlayer:GetAttribute("ReducedMotion"))))
+	end
 	local spin = calm and 0 or math.min(SPIN, secs - 1.7)
 	local panel = Style.panel(gui, {
 		Name = "PrizeRoll",

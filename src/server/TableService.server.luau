@@ -454,7 +454,6 @@ local function startMatch(t, practice)
 		return rng:NextNumber()
 	end) or nil
 	t.phase = "Ready"
-	t.readyAt = now() -- clients skip the prize reel only if they see Ready long after it began
 	setPrompts(t)
 	for i = 1, 2 do
 		local o = t.occ[i]
@@ -466,6 +465,7 @@ local function startMatch(t, practice)
 			Meta.event(o, "MatchStart", 1, { practice and "bot" or "human" })
 		end
 	end
+	t.readyAt = now() -- stamped as the Ready snapshot goes out: clients skip the reel only if they see it late
 	broadcast(t)
 	local id = t.matchId
 	task.delay(practice and Config.READY_TIME or Config.PRIZE_ROLL_TIME, guard(t, function()
