@@ -81,7 +81,7 @@ local coinsLabel = label(cashBox, {
 	ZIndex = 2,
 	Position = UDim2.fromOffset(74, 4),
 	Size = UDim2.new(1, -74, 1, -8),
-	Text = "$0",
+	Text = "…", -- until the profile arrives (not "$0", which reads as a wiped save)
 	TextColor3 = Style.CASH,
 	TextXAlignment = Enum.TextXAlignment.Left,
 }, { stroke = 4 })
@@ -635,6 +635,26 @@ for i, c in Catalog.chairs do
 	end)
 	chairCards[c.id] = action
 end
+
+-- Phones draw the shop at UIScale 0.6: BUY / EQUIP and REDEEM grow to stay >= 44 px tall on screen
+-- (same rule as Style.window's close X), and the cards grow with them.
+local function sizeTaps()
+	local tap = math.max(42, math.ceil(44 / fit.Scale))
+	for _, l in { list, chairList } do
+		l:FindFirstChildOfClass("UIGridLayout").CellSize = UDim2.new(0.25, -14, 0, 128 + tap)
+	end
+	for _, set in { cards, chairCards } do
+		for _, b in set do
+			b.Size = UDim2.new(1, -20, 0, tap)
+			if bars[b] then
+				bars[b].Size = b.Size
+			end
+		end
+	end
+	redeemBtn.Size = UDim2.new(0.5, 0, 0, math.max(56, math.ceil(44 / fit.Scale)))
+end
+sizeTaps()
+fit:GetPropertyChangedSignal("Scale"):Connect(sizeTaps)
 
 -- Buy / equip label and colour, shared by drink and chair cards.
 local function setAction(b, stroke, equipped, owned, price)

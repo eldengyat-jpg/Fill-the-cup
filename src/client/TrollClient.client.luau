@@ -398,6 +398,7 @@ local function setOpen(open)
 	scrim.Enabled = open
 	Style.blur(open)
 	if open then
+		player:SetAttribute("OpenWindow", "troll") -- closes the settings window (one window at a time)
 		ShopNet:FireServer("hello") -- fresh charges
 		render()
 		Style.popIn(panel, fit.Scale)
@@ -425,6 +426,11 @@ close.Activated:Connect(function()
 end)
 shade.Activated:Connect(function()
 	setOpen(false)
+end)
+player:GetAttributeChangedSignal("OpenWindow"):Connect(function()
+	if player:GetAttribute("OpenWindow") ~= "troll" then
+		setOpen(false)
+	end
 end)
 openEvent.Event:Connect(function()
 	setOpen(not panel.Visible)

@@ -615,9 +615,12 @@ function Style.shake(camera, amount, dur)
 	end)
 end
 
--- Cash format: 1850 -> "$1,850"; 12500 -> "$12.5K".
+-- Cash format: 1850 -> "$1,850"; 125000 -> "$125K"; 1250000 -> "$1.25M".
 function Style.cash(n)
 	n = math.floor(n or 0)
+	if n >= 1000000 then
+		return "$" .. ("%.2f"):format(n / 1000000):gsub("%.?0+$", "") .. "M"
+	end
 	if n >= 100000 then
 		return (("$%.1fK"):format(n / 1000):gsub("%.0K", "K"))
 	end

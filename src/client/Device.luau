@@ -14,6 +14,11 @@ function Device.kind(): string
 	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and not UserInputService.MouseEnabled then
 		return "mobile"
 	end
+	-- Some phones report a keyboard: a touch screen under 500 px tall, or touch as the last input, is a phone.
+	local cam = workspace.CurrentCamera
+	if UserInputService.TouchEnabled and ((cam and cam.ViewportSize.Y < 500) or UserInputService:GetLastInputType() == Enum.UserInputType.Touch) then
+		return "mobile"
+	end
 	return "pc"
 end
 

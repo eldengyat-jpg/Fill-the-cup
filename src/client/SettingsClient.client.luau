@@ -36,7 +36,7 @@ local pg = player:WaitForChild("PlayerGui")
 -- clear of the left rail, the phone cash readout and the player list under the top bar.
 local bar = Instance.new("ScreenGui")
 bar.Name = "SettingsGear"
-bar.DisplayOrder = 8
+bar.DisplayOrder = 10 -- over this window and its shade, so the gear still toggles it
 bar.ResetOnSpawn = false
 bar.ScreenInsets = Enum.ScreenInsets.None
 bar.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -69,7 +69,7 @@ GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placeGear)
 -- Window: same solid look as the shop, over a dim, blurred world.
 local gui = Instance.new("ScreenGui")
 gui.Name = "SettingsHud"
-gui.DisplayOrder = 7 -- above the shop window (5), under the gear
+gui.DisplayOrder = 9 -- above the shop (5) and TROLL (7) windows, under the gear
 gui.ResetOnSpawn = false
 gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -81,14 +81,18 @@ scrim.ResetOnSpawn = false
 scrim.ScreenInsets = Enum.ScreenInsets.None
 scrim.Enabled = false
 scrim.Parent = pg
-local shade = Instance.new("Frame")
+-- The shade takes every tap (a plain Frame let taps reach the lobby rail behind it); a tap on it closes.
+local shade = Instance.new("TextButton")
+shade.AutoButtonColor = false
+shade.Text = ""
+shade.Selectable = false
 shade.BackgroundColor3 = Color3.new(0, 0, 0)
 shade.BackgroundTransparency = 0.45
 shade.BorderSizePixel = 0
 shade.Size = UDim2.fromScale(1, 1)
 shade.Parent = scrim
 
-local ROW, GAP = 56, 12
+local ROW, GAP = 66, 12 -- 60 px toggles stay >= 44 px on screen at the phone fit (~0.8)
 local W, H = 480, 86 + #ROWS * ROW + (#ROWS - 1) * GAP + 18
 local panel, body, close = Style.window(gui, "SETTINGS", "neutral", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -156,7 +160,7 @@ for i, row in ROWS do
 	local btn = Style.slab(f, "", "go", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -8, 0.5, -2),
-		Size = UDim2.fromOffset(120, 44),
+		Size = UDim2.fromOffset(120, 60),
 		ZIndex = f.ZIndex + 2,
 	})
 	row.btn = btn
@@ -181,6 +185,7 @@ local function setOpen(open)
 	scrim.Enabled = open
 	Style.blur(open)
 	if open then
+		player:SetAttribute("OpenWindow", "settings") -- closes the TROLL window (one window at a time)
 		ContextActionService:BindActionAtPriority("SettingsNoZoom", function()
 			return Enum.ContextActionResult.Sink
 		end, false, 3001, Enum.UserInputType.MouseWheel)
@@ -209,6 +214,14 @@ gear.Activated:Connect(function()
 end)
 close.Activated:Connect(function()
 	setOpen(false)
+end)
+shade.Activated:Connect(function()
+	setOpen(false)
+end)
+player:GetAttributeChangedSignal("OpenWindow"):Connect(function()
+	if player:GetAttribute("OpenWindow") ~= "settings" then
+		setOpen(false)
+	end
 end)
 
 -- Lobby only: hide the gear and close the window while seated at a table.
