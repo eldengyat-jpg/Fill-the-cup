@@ -39,6 +39,7 @@ local STEPS = {
 		sub = { pc = "Hold left-click to fill your cup", touch = "Hold POUR to fill your cup", pad = "Hold RT to fill your cup" },
 		verb = { pc = "HOLD", touch = "HOLD", pad = "RT" },
 		target = "pour",
+		aimX = 0.1, -- left part of POUR: the STEAL CUP label sits over its right half
 	},
 	{
 		title = "LOCK IN",
@@ -481,7 +482,7 @@ local function reaim()
 		return
 	end
 	local g = refs.gui
-	local x = target.AbsolutePosition.X - g.AbsolutePosition.X + target.AbsoluteSize.X / 2
+	local x = target.AbsolutePosition.X - g.AbsolutePosition.X + target.AbsoluteSize.X * (s.aimX or 0.5)
 	local y = target.AbsolutePosition.Y - g.AbsolutePosition.Y - 14
 	bubbleText.Text = verb
 	bubble.Position = UDim2.fromOffset(x, y)
