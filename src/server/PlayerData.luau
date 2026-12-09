@@ -187,6 +187,8 @@ end
 local releasing = {}
 -- Players with a real-money commit in flight; the leave save waits for it so it never writes a pre-grant snapshot.
 local committing: { [Player]: number } = {}
+local commitBusy: { [Player]: boolean } = {} -- one commit at a time per player (see PlayerData.commit)
+local closing = false -- BindToClose started: the leave save's wait for a commit is capped
 
 local function save(player, release, data)
 	local p = profiles[player]
@@ -196,7 +198,9 @@ local function save(player, release, data)
 	if release then
 		releasing[player] = true
 		local t0 = os.clock()
-		while committing[player] and os.clock() - t0 < 8 do -- fits inside BindToClose's 30 s
+		-- A normal leave waits for the commit to finish (its retries included), so the release save never
+		-- overwrites a grant already reported as granted. Shutdown caps it to fit inside BindToClose's 30 s.
+		while committing[player] and (not closing or os.clock() - t0 < 8) do
 			task.wait(0.1)
 		end
 	elseif releasing[player] then
@@ -232,6 +236,10 @@ end
 -- Real-money grants: apply fn to a copy, save the copy, and only on success apply fn to the
 -- live profile. A failed save leaves memory and the store untouched. Returns true on success.
 function PlayerData.commit(player, fn)
+	-- One at a time: each commit saves a whole copy, so two at once would each write a copy missing the other's grant.
+	while commitBusy[player] do
+		task.wait(0.05)
+	end
 	local p = profiles[player]
 	if not p or not p._saved then
 		return false
@@ -241,6 +249,7 @@ function PlayerData.commit(player, fn)
 	if not pcall(fn, copy) then
 		return false
 	end
+	commitBusy[player] = true
 	committing[player] = (committing[player] or 0) + 1
 	local okSave, saved = pcall(save, player, false, copy)
 	local ok = okSave and saved == true
@@ -248,6 +257,7 @@ function PlayerData.commit(player, fn)
 		fn(p) -- already ran cleanly on the copy
 	end
 	committing[player] = committing[player] > 1 and committing[player] - 1 or nil
+	commitBusy[player] = nil
 	if not ok then
 		return false
 	end
@@ -328,6 +338,7 @@ task.spawn(function()
 end)
 
 game:BindToClose(function()
+	closing = true
 	if RunService:IsStudio() and not store then
 		return
 	end
