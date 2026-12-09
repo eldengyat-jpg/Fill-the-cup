@@ -401,6 +401,18 @@ end
 ----------------------------------------------------------------- lifecycle
 local startRound, settleRound, finishMatch, resetTable, toWaiting
 
+-- Timer callbacks run outside any caller: an error there would freeze the table with its seats taken.
+-- On an error, warn and put the table back to Waiting.
+local function guard(t, fn)
+	return function()
+		local ok, err = pcall(fn)
+		if not ok then
+			warn("[TableService] timer error at table " .. tostring(t.id) .. ": " .. tostring(err))
+			pcall(toWaiting, t)
+		end
+	end
+end
+
 local function unseat(player)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -448,11 +460,11 @@ local function startMatch(t, practice)
 	end
 	broadcast(t)
 	local id = t.matchId
-	task.delay(practice and Config.READY_TIME or Config.PRIZE_ROLL_TIME, function()
+	task.delay(practice and Config.READY_TIME or Config.PRIZE_ROLL_TIME, guard(t, function()
 		if t.matchId == id and t.phase == "Ready" then
 			startRound(t)
 		end
-	end)
+	end))
 end
 
 function startRound(t)
@@ -499,7 +511,7 @@ function startRound(t)
 			t.drafts[i] = amt
 			t.touched[i] = true
 			local delay = math.min(rng:NextNumber(0.8, 3.6), dur - 0.4)
-			task.delay(delay, function()
+			task.delay(delay, guard(t, function()
 				if t.roundToken == token and t.phase == "Choosing" and not t.locks[i] then
 					t.locks[i] = true
 					broadcast(t)
@@ -507,7 +519,7 @@ function startRound(t)
 						settleRound(t)
 					end
 				end
-			end)
+			end))
 		end
 	end
 
@@ -515,7 +527,7 @@ function startRound(t)
 		settleRound(t)
 		return
 	end
-	task.delay(dur + Config.LOCK_GRACE, function()
+	task.delay(dur + Config.LOCK_GRACE, guard(t, function()
 		if t.roundToken == token and t.phase == "Choosing" then
 			for i = 1, 2 do
 				if not t.locks[i] then
@@ -525,7 +537,7 @@ function startRound(t)
 			end
 			settleRound(t)
 		end
-	end)
+	end))
 end
 
 function settleRound(t)
@@ -578,7 +590,7 @@ function settleRound(t)
 	-- (settle already advanced m.round unless the match ended, so the round just played is m.round - 1.)
 	local suspense = (not m.ended and m.round > Config.QUICK_REVEAL_FROM) and Config.QUICK_SUSPENSE or Config.SUSPENSE_TIME
 	local wait = Config.REVEAL_TIME - (Config.SUSPENSE_TIME - suspense) + (res.refilled and Config.REFILL_TIME or 0) + (stole and 1.7 or (perfect and 1.1 or 0))
-	task.delay(wait, function()
+	task.delay(wait, guard(t, function()
 		if t.matchId ~= id or t.roundToken ~= token or t.phase ~= "Reveal" then
 			return
 		end
@@ -587,7 +599,7 @@ function settleRound(t)
 		else
 			startRound(t)
 		end
-	end)
+	end))
 end
 
 function finishMatch(t, winnerIdx, reason)
@@ -660,7 +672,7 @@ function finishMatch(t, winnerIdx, reason)
 	end
 
 	local id = t.matchId
-	task.delay(Config.RESULTS_TIME, function()
+	task.delay(Config.RESULTS_TIME, guard(t, function()
 		if t.matchId == id and t.phase == "Results" then
 			-- Rematch window closed. Whoever pressed REMATCH keeps the seat and waits; the rest stand up.
 			local keep = false
@@ -689,7 +701,7 @@ function finishMatch(t, winnerIdx, reason)
 			end
 			toWaiting(t)
 		end
-	end)
+	end))
 end
 
 function resetTable(t)
