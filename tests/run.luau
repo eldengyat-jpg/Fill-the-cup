@@ -68,6 +68,21 @@ do
 	check("three zeros end", m.ended and m.endReason == "zeros" and m.winner == nil)
 end
 
+-- Griefer who touches Pour but locks 0 every round cannot stall: vs an AFK rival the 0-0 rule ends it
+-- in 3 rounds; vs a rival pouring 1 a round the rival wins in WIN_TARGET rounds.
+do
+	local m = Rules.newMatch(Config)
+	while not m.ended do
+		Rules.settle(m, { pour = { 0, 0 }, idle = { true, false } })
+	end
+	check("0-griefer vs AFK ends at ZERO_LIMIT", m.endReason == "zeros" and m.round == Config.ZERO_LIMIT)
+	m = Rules.newMatch(Config)
+	while not m.ended do
+		Rules.settle(m, { pour = { 1, 0 } })
+	end
+	check("0-griefer loses in WIN_TARGET rounds", m.winner == 1 and m.round == Config.WIN_TARGET)
+end
+
 -- Two mutual idle rounds end with no contest.
 do
 	local m = Rules.newMatch(Config)
