@@ -191,6 +191,9 @@ local function buildTable(parent, id, cf)
 	model.PrimaryPart = top
 	-- Kit duel table (top surface 3.6 above the floor) with its divider between the lanes.
 	unpack(placeBy("DuelTable", "DuelTable", cf * CFrame.new(0, SURFACE - 3.6, 0), model), model, { DuelTable = "Body" })
+	-- Lobby players can't stand on the table and block the seated players' camera: an invisible box over the top,
+	-- higher than any jump. CanQuery off, so clicks, prompts and cameras ignore it.
+	part({ Name = "NoStand", Size = Vector3.new(10.5, 11.8, 5.5), CFrame = cf * CFrame.new(0, 7, 0), Transparency = 1, CanQuery = false, CanTouch = false, Parent = model })
 
 	buildLane(model, cf, 1, C.orange)
 	buildLane(model, cf, 2, C.berry)
@@ -722,6 +725,7 @@ return function()
 	-- Topper: the kit's gold header block (tiny dark text) is hidden; a chunky orange sign in the leaderboard's style
 	-- stands in front of it and of the frame's star, with gradient lettering and a thick dark outline.
 	board.Header.Transparency = 1
+	board.Header.CanCollide = false -- invisible: nothing to bump into
 	local fr = board.LeaderboardFrame
 	local topY = board.Header.Position.Y + 2.3
 	local sign = part({ Name = "HowToTopper", Size = Vector3.new(19, 8.4, 0.1), CFrame = CFrame.lookAt(Vector3.new(0, topY, fr.Position.Z + fr.Size.Z / 2 + 0.25), Vector3.new(0, topY, 40)), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = world })
@@ -784,9 +788,10 @@ return function()
 		local x = s * (W / 2 + 3.3)
 		sp({ Name = "HowToPillar", Size = Vector3.new(3.2, top - ST, 3.2), CFrame = CFrame.new(x, (top + ST) / 2, bz), Color = CREAM }) -- no higher than the border: the cup shows above it
 		sp({ Name = "HowToPillarCap", Size = Vector3.new(3.8, 0.8, 3.8), CFrame = CFrame.new(x, top + 0.4, bz), Color = GOLD2 })
-		local tr = Instance.new("TrussPart")
+		local tr = Instance.new("Part") -- a plain part, not a TrussPart: players could climb it to ~30 studs
 		tr.Name = "StageTruss"
 		tr.Anchored = true
+		tr.CanCollide = false
 		tr.Size = Vector3.new(2, 30, 2)
 		tr.CFrame = CFrame.new(s * 20.5, ST + 15, bz - 2)
 		tr.Color = PURPLE_D
