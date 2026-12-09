@@ -359,6 +359,7 @@ local function showToast(msg)
 	toast.Text = msg
 	toastPill.Visible = true
 	Style.popIn(toastPill)
+	Sfx.play("Notify")
 	task.delay(2.5, function()
 		if toastN == n then
 			toastPill.Visible = false
@@ -643,7 +644,7 @@ end
 ShopNet.OnClientEvent:Connect(function(kind, data)
 	if kind == "profile" then
 		if profile and data.coins < profile.coins then
-			Sfx.play("Coin") -- spent coins: a purchase went through
+			Sfx.play("Purchase") -- spent coins: a purchase went through
 		end
 		profile = data
 		render()

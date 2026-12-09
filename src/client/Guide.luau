@@ -10,6 +10,7 @@ local Style = require(ReplicatedStorage.Shared:WaitForChild("Style"))
 local Config = require(ReplicatedStorage.Shared:WaitForChild("Config"))
 local Catalog = require(ReplicatedStorage.Shared:WaitForChild("Catalog"))
 local TutorialSteps = require(ReplicatedStorage.Shared:WaitForChild("TutorialSteps"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
 local Guide = { on = false }
 
@@ -499,6 +500,7 @@ local function say(msg, above)
 	pill.Position = UDim2.new(0.5, 0, 1, -(above and offsetAbove or offsetControls))
 	if not pill.Visible then
 		pill.Visible = true
+		Sfx.play("Notify")
 		local sc = pill:FindFirstChildOfClass("UIScale")
 		sc.Scale = 0.85
 		TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()

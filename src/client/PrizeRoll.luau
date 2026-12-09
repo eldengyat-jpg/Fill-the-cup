@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -186,7 +187,7 @@ function PrizeRoll.play(gui, tier, secs)
 		reel.Position = UDim2.fromOffset(xFor(STOP, 0), 8)
 		local c = cards[STOP]
 		c.Rim.Thickness = 5
-		Sfx.play(tier >= 4 and "Perfect" or "Coin")
+		Sfx.play(tier >= 4 and "PrizeRare" or "PrizeLand")
 		result.Text = Config.PRIZES[tier].rarity .. " · " .. string.upper(Config.PRIZES[tier].name) .. " · " .. Style.cash(Config.PRIZES[tier].coins)
 		if not Style.reduced() then
 			c.UIScale.Scale = 1.18
@@ -200,7 +201,22 @@ function PrizeRoll.play(gui, tier, secs)
 		local tw = TweenService:Create(reel, TweenInfo.new(spin, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
 			Position = UDim2.fromOffset(xFor(STOP, lean), 8),
 		})
+		-- One tick each time a card centre passes the window centre; slows down with the reel.
+		local lastCard = nil
+		local ticker
+		ticker = RunService.RenderStepped:Connect(function()
+			if not panel.Parent then
+				ticker:Disconnect()
+				return
+			end
+			local card = math.floor((windowW / 2 - reel.Position.X.Offset) / (CARD_W + GAP))
+			if lastCard and card ~= lastCard then
+				Sfx.play("PrizeTick")
+			end
+			lastCard = card
+		end)
 		tw.Completed:Connect(function()
+			ticker:Disconnect()
 			if panel.Parent then
 				-- Settle the lean back onto the card centre.
 				TweenService:Create(reel, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Position = UDim2.fromOffset(xFor(STOP, 0), 8) }):Play()
