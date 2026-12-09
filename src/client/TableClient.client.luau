@@ -1629,7 +1629,7 @@ local function onTable(s)
 		if s.phase == "Ready" and newPhase then
 			myStreak = nil
 			if not s.practice and s.prizeTier then
-				PrizeRoll.play(gui, s.prizeTier, Config.PRIZE_ROLL_TIME - 0.2)
+				PrizeRoll.play(gui, s.prizeTier, Config.PRIZE_ROLL_TIME - 0.2, prev == nil) -- first snapshot: joined mid-Ready
 			elseif s.forFun then
 				Style.announce(gui, "FOR FUN · no prize", "info", 0.8)
 			else
@@ -1660,8 +1660,8 @@ local function onTable(s)
 		if s.phase ~= "Choosing" then
 			stopPour()
 		end
-		if s.phase == "Waiting" then
-			local roll = gui:FindFirstChild("PrizeRoll") -- opponent left during Ready
+		if s.phase ~= "Ready" then
+			local roll = gui:FindFirstChild("PrizeRoll") -- opponent left during Ready, or a late-joiner's roll outlived it
 			if roll then
 				roll:Destroy()
 			end
