@@ -61,7 +61,8 @@ return {
 		juiceSteal = true,
 		trollScare = true, -- TROLL BOO! jumpscare (owner turned it on 2026-12-08); false hides the card
 	},
-	-- TROLL look and sound. Sounds are free licensed Creator Store audio only (no user re-uploads).
+	-- TROLL look and sound. Free Creator Store audio; flash and scare are ProSoundEffects, popSound is a
+	-- community upload (DailySoundsFX), to swap for a licensed pop later.
 	TROLL = {
 		goofyTime = 18, -- seconds the giant head lasts (undone early on sitting at a table)
 		headScale = 3.5, -- head size while goofy (normal is 1)
