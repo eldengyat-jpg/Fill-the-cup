@@ -75,9 +75,9 @@ return {
 	},
 	-- Developer Product ids. 0 = not created yet: the buy prompt stays hidden.
 	PRODUCTS = {
-		perfectPour = 0, -- 39 Robux, one charge
-		juiceSteal = 0, -- 49 Robux, one Cup Steal charge (takes the rival's whole cup)
-		streakSaver = 0, -- 29 Robux, restores the win streak you just lost
-		troll = 0, -- 19 Robux, one TROLL on another lobby player (0 = TROLL is off, PAY reads SOON)
+		perfectPour = 3741858710, -- 39 Robux, one charge
+		juiceSteal = 3741858768, -- 49 Robux, one Cup Steal charge (takes the rival's whole cup)
+		streakSaver = 3741858783, -- 29 Robux, restores the win streak you just lost
+		troll = 3741858801, -- 19 Robux, one TROLL on another lobby player (0 = TROLL is off, PAY reads SOON)
 	},
 }
