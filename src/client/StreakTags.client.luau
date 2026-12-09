@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -142,6 +143,9 @@ local function track(p)
 		end
 		local function update()
 			tag.n = streak.Value
+			if p == player and streak.Value >= MIN_SHOWN and tag.shown >= 0 and streak.Value > tag.shown then
+				Sfx.play("StreakUp") -- only your own tag, only when it grows (not on spawn or join)
+			end
 			if streak.Value >= MIN_SHOWN then
 				paint(tag, streak.Value)
 			else
