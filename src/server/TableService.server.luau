@@ -218,7 +218,11 @@ local function syncSkins(t)
 end
 
 local function broadcast(t, extra)
-	syncSkins(t)
+	-- A chair skin error (e.g. a missing model) must never stop the snapshot, or the table freezes.
+	local ok, err = pcall(syncSkins, t)
+	if not ok then
+		warn("[TableService] chair skins at table " .. tostring(t.id) .. ": " .. tostring(err))
+	end
 	t.lastSnap = snapshot(t, extra)
 	ToClient:FireAllClients("table", t.lastSnap)
 end
