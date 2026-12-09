@@ -761,7 +761,8 @@ local function depart(player)
 			-- Opponent left: no prize. Small payout if the stayer was leading after enough settled rounds.
 			local coins = 0
 			local o = 3 - idx
-			if m.round - 1 >= Config.QUIT_MIN_ROUNDS and m.score[o] > m.score[idx] then
+			-- Only a credited pair: two accounts must not farm quit coins past the hourly pair limit.
+			if t.credited and m.round - 1 >= Config.QUIT_MIN_ROUNDS and m.score[o] > m.score[idx] then
 				coins = Config.QUIT_COINS
 				addCoins(other, coins)
 			end
