@@ -1,10 +1,12 @@
 -- Coin shop (drinks), group gift, leaderstats, and the private profile feed to each client.
 -- Every grant happens here on the server; clients only ask.
 
+local Debris = game:GetService("Debris")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -62,27 +64,41 @@ end
 
 PlayerData.changed.Event:Connect(push)
 
--- TROLL effects. The flash is one short white flash on the target's screen (TrollClient), never
--- repeated; the goofy head is server-side so everyone sees it, and it undoes itself.
+-- TROLL effects. Trolls are anonymous: the target never learns who sent one (so friends keep
+-- guessing), but always learns how to block them. The flash is one flash on the target's screen
+-- (TrollClient), never repeated. The giant head is server-side so everyone sees it, and undoes itself.
+local TROLL = Config.TROLL
 local goofy: { [Model]: boolean } = {}
+local function headPop(head, pitch)
+	if TROLL.popSound == 0 then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = "rbxassetid://" .. TROLL.popSound
+	s.PlaybackSpeed = pitch
+	s.Volume = 0.8
+	s.RollOffMaxDistance = 80
+	s.Parent = head
+	s:Play()
+	Debris:AddItem(s, 4)
+end
 local function goofyHead(target)
 	local char = target.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not hum or goofy[char] then
+	local head = char and char:FindFirstChild("Head")
+	if not hum or not head or goofy[char] then
 		return
 	end
 	local hs = hum:FindFirstChild("HeadScale") -- R15
-	local mesh = not hs and char:FindFirstChild("Head") and char.Head:FindFirstChildOfClass("SpecialMesh") -- R6
+	local mesh = not hs and head:FindFirstChildOfClass("SpecialMesh") -- R6
 	if not hs and not mesh then
 		return
 	end
 	goofy[char] = true
-	local old = hs and hs.Value or mesh.Scale
-	if hs then
-		hs.Value = old * 2
-	else
-		mesh.Scale = old * 2
-	end
+	local obj, prop = hs or mesh, hs and "Value" or "Scale"
+	local old = obj[prop]
+	TweenService:Create(obj, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { [prop] = old * TROLL.headScale }):Play()
+	headPop(head, 0.6)
 	local done = false
 	local seatConn
 	local function undo()
@@ -94,10 +110,9 @@ local function goofyHead(target)
 		if seatConn then
 			seatConn:Disconnect()
 		end
-		if hs and hs.Parent then
-			hs.Value = old
-		elseif mesh and mesh.Parent then
-			mesh.Scale = old
+		if obj.Parent then
+			TweenService:Create(obj, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { [prop] = old }):Play()
+			headPop(head, 1.5)
 		end
 	end
 	seatConn = hum.Seated:Connect(function(active)
@@ -105,7 +120,7 @@ local function goofyHead(target)
 			undo() -- sat down at a table: the match starts with a normal head
 		end
 	end)
-	task.delay(Troll.GOOFY_TIME, undo)
+	task.delay(TROLL.goofyTime, undo)
 end
 
 Troll.bind({
@@ -128,7 +143,7 @@ Troll.bind({
 			goofyHead(target)
 		end
 		ShopNet:FireClient(target, "trolled", kind)
-		ShopNet:FireClient(target, "toast", buyer.DisplayName .. " trolled you! Block trolls in the TROLL menu")
+		ShopNet:FireClient(target, "toast", "You got trolled! Block trolls in the TROLL menu") -- never says who
 		ShopNet:FireClient(buyer, "toast", "Trolled " .. target.DisplayName .. "!")
 		Meta.event(buyer, "Troll", 1, { kind })
 	end,

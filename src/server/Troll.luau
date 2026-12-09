@@ -11,7 +11,6 @@ Troll.KINDS = { flash = true, goofy = true } -- "scare" only while Config.FEATUR
 Troll.BUYER_CD = 30 -- seconds between trolls sent by one buyer
 Troll.TARGET_CD = 60 -- seconds before the same player can be trolled again
 Troll.INTENT_TTL = 180 -- an older intent (prompt left open, rejoin) is dropped; the charge stays
-Troll.GOOFY_TIME = 5
 
 Troll.MSG = {
 	kind = "Pick a troll first",
