@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local RunService = game:GetService("RunService")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -29,6 +30,7 @@ end
 local ToServer = remote("ToServer")
 local ToClient = remote("ToClient")
 
+-- lihfolk-ignore: paid-random-no-policy (rng drives the free bot and prize roll; the only purchase here, Streak Saver, is not random)
 local rng = Random.new()
 local function now()
 	return workspace:GetServerTimeNow()
@@ -1009,9 +1011,17 @@ ToServer.OnServerEvent:Connect(function(player, op, a, b)
 			end
 		end
 	elseif op == "savestreak" then
-		-- Studio only: restore for free so the Streak Saver flow can be tested. Live servers restore in
-		-- PurchaseService when the Developer Product receipt arrives.
-		if RunService:IsStudio() then
+		-- The server decides: only a live offer (same check as the results screen) may prompt. Live servers
+		-- restore in PurchaseService when the receipt arrives; Studio with no product id restores free.
+		local info = streakInfo(player)
+		if not (info and info.canSave) then
+			return
+		end
+		if Config.PRODUCTS.streakSaver ~= 0 then
+			if PlayerData.durable(player) then
+				MarketplaceService:PromptProductPurchase(player, Config.PRODUCTS.streakSaver)
+			end
+		elseif RunService:IsStudio() then
 			PlayerData.update(player, function(p)
 				p.streak += p.lostStreak or 0
 				p.bestStreak = math.max(p.bestStreak, p.streak)

@@ -1915,11 +1915,7 @@ ContextActionService:BindActionAtPriority("LockIn", function(_, state)
 	return Enum.ContextActionResult.Sink
 end, false, 3000, Enum.KeyCode.Return, Enum.KeyCode.ButtonX)
 saveBtn.Activated:Connect(function()
-	if Config.PRODUCTS.streakSaver ~= 0 then
-		MarketplaceService:PromptProductPurchase(player, Config.PRODUCTS.streakSaver)
-	elseif RunService:IsStudio() then
-		ToServer:FireServer("savestreak")
-	end
+	ToServer:FireServer("savestreak") -- the server checks the offer, then prompts (or restores free in Studio)
 end)
 quickPlay.Activated:Connect(function()
 	quickPlay.Text = "FINDING…"
