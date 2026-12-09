@@ -1,7 +1,7 @@
 -- TROLL: a paid mild prank on another player in the lobby (one short flash, or a goofy head for a few
 -- seconds). Shared by ShopService (intents, stored charges) and PurchaseService (receipts).
 -- Every purchase becomes a stored charge first; a charge is only spent when the troll really fires,
--- so a target who left, sat down or opted out never costs the buyer anything.
+-- so a target who left or sat down never costs the buyer anything.
 -- No game access at the top level and no requires: ShopService wires the world in with Troll.bind,
 -- and tests wire fakes.
 
@@ -16,7 +16,6 @@ Troll.MSG = {
 	kind = "Pick a troll first",
 	self = "You can't troll yourself",
 	gone = "That player left",
-	blocked = "That player blocks trolls",
 	seated = "They're in a match. Try when they're back in the lobby",
 	buyerCooldown = "Wait a moment before your next troll",
 	targetCooldown = "They were just trolled. Try again soon",
@@ -28,7 +27,7 @@ Troll.intents = {} -- buyer userId -> { target = userId, kind = string, t = cloc
 Troll.buyerAt = {} -- buyer userId -> clock of their last troll
 Troll.targetAt = {} -- target userId -> clock of the last troll on them
 
--- Pure check. s = { buyer, target, kind, now, present, blocked, seated, scareOn }.
+-- Pure check. s = { buyer, target, kind, now, present, seated, scareOn }.
 -- Returns true, or false and a Troll.MSG key.
 function Troll.check(s)
 	if s.kind == "scare" then
@@ -43,9 +42,6 @@ function Troll.check(s)
 	end
 	if not s.present then
 		return false, "gone"
-	end
-	if s.blocked then
-		return false, "blocked"
 	end
 	if s.seated then
 		return false, "seated"
@@ -69,7 +65,7 @@ function Troll.intent(buyerId, now)
 	return it
 end
 
--- env = { now(), find(userId) -> Player?, blocked(Player), seated(Player), scareOn,
+-- env = { now(), find(userId) -> Player? (nil until their profile loads), seated(Player), scareOn,
 --         data = PlayerData-like { get, update }, fire(buyer, target, kind), toast(player, msg) }
 local env
 function Troll.bind(e)
@@ -85,7 +81,6 @@ function Troll.validate(buyer, targetId, kind)
 		kind = kind,
 		now = env.now(),
 		present = target ~= nil,
-		blocked = target ~= nil and env.blocked(target),
 		seated = target ~= nil and env.seated(target),
 		scareOn = env.scareOn,
 	})

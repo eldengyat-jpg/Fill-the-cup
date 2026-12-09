@@ -48,7 +48,6 @@ local function defaults()
 		groupClaimed = false,
 		codes = {}, -- redeemed code -> os.time()
 		charges = { perfect = 0, steal = 0, troll = 0 }, -- troll: bought TROLLs not fired yet
-		blockTrolls = false, -- "Block trolls on me" toggle
 		receipts = {}, -- PurchaseId -> os.time(), so a retried receipt never grants twice
 		botDay = "",
 		botEarned = 0,
@@ -80,6 +79,7 @@ local function reconcile(data)
 			end
 		end
 	end
+	data.blockTrolls = nil -- old "Block trolls on me" switch, removed 2026-12-08 (owner)
 	data.drinks.water = true
 	data.chairs.default = true -- the free chair (older saves called it "diner")
 	if RunService:IsStudio() and data.charges.perfect + data.charges.steal == 0 then

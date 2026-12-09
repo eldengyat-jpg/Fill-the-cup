@@ -38,7 +38,7 @@ Status: UI v2, new main island, kit models, chair display are live in the Studio
 - Cup and bottle (and the little pictures) still look ugly. Research how top games make them look better, then redo (glass/bottle models are `assets/models/glass.fbx`, `bottle.fbx`).
 
 ## TROLL feature (new)
-- BUILT 2026-12-08 (not in Studio yet), OFF until `Config.PRODUCTS.troll` gets a real id. Window: `src/client/TrollClient.client.luau`; server: `src/server/Troll.luau` + `troll`/`trollBlock` ops in ShopService; receipts in PurchaseService.
+- BUILT 2026-12-08 (not in Studio yet), OFF until `Config.PRODUCTS.troll` gets a real id. Window: `src/client/TrollClient.client.luau`; server: `src/server/Troll.luau` + `troll` op in ShopService (Block switch removed 2026-12-08, owner); receipts in PurchaseService.
 - A cute TROLL button opens a menu: pick a player, pick a troll, pay 19 Robux, it fires on that player.
 - Simple trolls: (1) screen flash/blind (single short white flash, NO strobing or rapid flashing), (2) make their character ugly for a few seconds, (3) a mild scare only if the owner re-enables it.
 - Constraints: the jumpscare stays DISABLED unless the owner turns it on. Purchases must go through a Developer Product and ProcessReceipt on the server (`src/server/PurchaseService.server.luau`); product IDs are not set yet, so keep it switched off until the owner enters real IDs. Server validates target and cooldown. Must follow Roblox rules (no harassment, photosensitivity safe, target can opt out).

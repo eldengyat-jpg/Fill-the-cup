@@ -263,7 +263,7 @@ end
 do
 	local Troll = require("../src/server/Troll")
 	local function s(over)
-		local t = { buyer = 1, target = 2, kind = "flash", now = 1000, present = true, blocked = false, seated = false, scareOn = false }
+		local t = { buyer = 1, target = 2, kind = "flash", now = 1000, present = true, seated = false, scareOn = false }
 		for k, v in over or {} do
 			t[k] = v
 		end
@@ -278,7 +278,7 @@ do
 	check("troll goofy valid", Troll.check(s({ kind = "goofy" })) == true)
 	check("troll self", why({ target = 1 }) == "self")
 	check("troll gone", why({ present = false }) == "gone")
-	check("troll blocked", why({ blocked = true }) == "blocked")
+	check("troll has no block switch", Troll.MSG.blocked == nil and Troll.check(s({ blocked = true })) == true)
 	check("troll seated", why({ seated = true }) == "seated")
 	check("troll unknown kind", why({ kind = "nuke" }) == "kind")
 	check("troll non-string kind", why({ kind = 5 }) == "kind")
@@ -296,7 +296,7 @@ do
 	-- Fake world: buyer 1, target 2 in the server.
 	local now = 5000
 	local buyer, target = { UserId = 1 }, { UserId = 2 }
-	local profiles = { [buyer] = { charges = { troll = 1 } }, [target] = { blockTrolls = false } }
+	local profiles = { [buyer] = { charges = { troll = 1 } }, [target] = {} }
 	local present = { [2] = target }
 	local fired, toasts = {}, {}
 	Troll.bind({
@@ -305,9 +305,6 @@ do
 		end,
 		find = function(id)
 			return present[id]
-		end,
-		blocked = function(pl)
-			return profiles[pl].blockTrolls
 		end,
 		seated = function()
 			return false
@@ -343,10 +340,6 @@ do
 	check("troll target gone tells buyer", toasts[#toasts] == "That player left. Your troll is saved")
 
 	present[2] = target
-	profiles[target].blockTrolls = true
-	check("troll blocked keeps charge", select(2, Troll.tryFire(buyer)) == "blocked" and p.charges.troll == 1)
-	profiles[target].blockTrolls = false
-
 	check("troll fires", Troll.tryFire(buyer) == true and p.charges.troll == 0 and #fired == 1 and fired[1][3] == "flash")
 	check("troll intent spent", Troll.intents[1] == nil)
 	check("troll cooldowns stamped", Troll.buyerAt[1] == now and Troll.targetAt[2] == now)
