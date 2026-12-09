@@ -363,3 +363,6 @@ Players.PlayerRemoving:Connect(function(player)
 	seeded[player] = nil
 	Troll.forget(player.UserId, os.clock())
 end)
+
+-- Admin panel (AdminService): the giant-head troll on the owner themself, with no charge or cooldown.
+require(ServerScriptService.Server.Admin).hooks.goofy = goofyHead
