@@ -5,6 +5,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 
 local player = Players.LocalPlayer
 
@@ -47,11 +48,31 @@ local function build()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	local toggle = Style.slab(gui, "ADMIN", "danger", {
-		Position = UDim2.fromOffset(134, 12), -- right of the match LEAVE button (12, 12, 110 wide)
-		Size = UDim2.fromOffset(96, 44),
+	-- Toggle: in the top bar strip just left of the settings gear (SettingsClient places the gear at the
+	-- strip's right end). Top-left covered the lobby cash bar and the tutorial pop-up on phones.
+	local bar = Instance.new("ScreenGui")
+	bar.Name = "AdminBar"
+	bar.DisplayOrder = 10 -- with the gear: over every window, so the toggle always works
+	bar.ResetOnSpawn = false
+	bar.ScreenInsets = Enum.ScreenInsets.None
+	bar.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	bar.Parent = gui.Parent
+	local toggle = Style.slab(bar, "ADMIN", "danger", {
+		AnchorPoint = Vector2.new(1, 0),
+		Size = UDim2.fromOffset(96, 44), -- 44 tall: a full tap target on phones too
 		ZIndex = 3,
 	})
+	local function placeToggle()
+		local inset = GuiService.TopbarInset
+		if inset.Width >= 60 + 104 then
+			local gearSize = math.clamp(inset.Height - 14, 32, 44) -- same as SettingsClient's gear
+			toggle.Position = UDim2.fromOffset(inset.Max.X - 8 - gearSize - 8, inset.Min.Y + math.max(0, (inset.Height - 44) / 2))
+		else -- no free top bar space: under it, left of the gear's fallback spot
+			toggle.Position = UDim2.new(1, -64, 0, 64)
+		end
+	end
+	placeToggle()
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placeToggle)
 
 	local panel, body, close = Style.window(gui, "ADMIN", "danger", {
 		AnchorPoint = Vector2.new(1, 0.5),
