@@ -1221,3 +1221,39 @@ PlayerData.changed.Event:Connect(function(player)
 		end
 	end
 end)
+
+----------------------------------------------------------------- admin panel (AdminService)
+-- Bot-match shortcuts for the owner. Practice tables only, so no other player's prize, streak or
+-- leaderboard score is ever touched.
+local Admin = require(ServerScriptService.Server.Admin)
+Admin.hooks.botMatch = function(player)
+	if not seatOf[player] then
+		-- An empty table only: Quick Play could seat the owner with a waiting stranger.
+		for _, t in tables do
+			if t.phase == "Idle" and claim(player, t, 1, false) then
+				break
+			end
+		end
+	end
+	local t = seatedIn(player, "Waiting")
+	if not t or humans(t) ~= 1 then
+		return seatOf[player] and "Already in a match" or "No free table (or no character yet)"
+	end
+	startBot(player)
+	local s = seatOf[player]
+	return s and s.t.practice and s.t.phase ~= "Waiting" and "Bot match started" or "Could not start the bot"
+end
+Admin.hooks.endBot = function(player, win)
+	local s = seatOf[player]
+	local t = s and s.t
+	local m = t and t.match
+	if not (t and t.practice and m and not m.ended and (t.phase == "Ready" or t.phase == "Choosing" or t.phase == "Reveal")) then
+		return "Only during a bot match"
+	end
+	-- End it as a normal win: the pending round timers check the phase and stop on their own.
+	local w = win and s.idx or 3 - s.idx
+	m.score[w] = Config.WIN_TARGET
+	m.ended, m.winner, m.endReason = true, w, "win"
+	finishMatch(t, w, "win")
+	return win and "You won the bot match" or "You lost the bot match"
+end

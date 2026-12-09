@@ -412,6 +412,90 @@ do
 	check("wheel lands on the granted slice", ok)
 end
 
+-- Admin panel: only listed UserIds (or a Studio play-test) get through, on every call.
+do
+	local Admin = require("../src/server/Admin")
+	local OWNER, OTHER = 111, 222
+	local ids = { OWNER }
+	check("admin listed id", Admin.isAdmin(OWNER, ids, false))
+	check("admin other id refused", not Admin.isAdmin(OTHER, ids, false))
+	check("admin empty list refused", not Admin.isAdmin(OWNER, {}, false))
+	check("admin negative id refused live", not Admin.isAdmin(-1, { -1 }, false))
+	check("admin non-number refused", not Admin.isAdmin(tostring(OWNER), ids, false) and not Admin.isAdmin(nil, ids, false))
+	check("admin studio test player", Admin.isAdmin(-1, {}, true))
+	check("admin config ids is a list", type(Config.ADMIN_IDS) == "table" and #Config.ADMIN_IDS == (function()
+		local n = 0
+		for _ in Config.ADMIN_IDS do
+			n += 1
+		end
+		return n
+	end)())
+	for _, id in Config.ADMIN_IDS do
+		check("admin config id is a positive integer", type(id) == "number" and id > 0 and id == math.floor(id))
+	end
+
+	local profiles = {
+		[OWNER] = { coins = 5, charges = { perfect = 0, steal = 0, troll = 0 }, receipts = { r1 = 1 }, wins = 9, _saved = true },
+		[OTHER] = { coins = 5, charges = { perfect = 0, steal = 0, troll = 0 }, receipts = {}, wins = 9 },
+	}
+	local calls = {}
+	local edits = 0
+	Admin.bind({
+		ids = ids,
+		isStudio = false,
+		ctx = {
+			catalog = { drinks = { { id = "water" }, { id = "grape" } }, chairs = { { id = "default" }, { id = "lava" } } },
+			defaults = function()
+				return { coins = 0, charges = { perfect = 0, steal = 0, troll = 0 }, receipts = {}, wins = 0, tutorialDone = false }
+			end,
+		},
+		edit = function(player, fn)
+			edits += 1
+			fn(profiles[player.UserId])
+			return true
+		end,
+		actions = {
+			flash = function(player)
+				table.insert(calls, player.UserId)
+				return "flashed"
+			end,
+		},
+	})
+	local owner, other = { UserId = OWNER }, { UserId = OTHER }
+
+	check("admin non-admin edit refused", Admin.handle(other, "coins") == nil and profiles[OTHER].coins == 5 and edits == 0)
+	check("admin non-admin action refused", Admin.handle(other, "flash") == nil and #calls == 0)
+	check("admin non-admin reset refused", Admin.handle(other, "resetData") == nil and profiles[OTHER].wins == 9)
+	check("admin unknown op ignored", Admin.handle(owner, "nope") == nil and Admin.handle(owner, "__index") == nil)
+	check("admin non-string op ignored", Admin.handle(owner, 5) == nil and Admin.handle(owner, nil) == nil and edits == 0)
+	check("admin coins", Admin.handle(owner, "coins") == "Done" and profiles[OWNER].coins == 1005)
+	check("admin edits only the caller", profiles[OTHER].coins == 5)
+	check("admin action runs for caller", Admin.handle(owner, "flash") == "flashed" and calls[1] == OWNER and #calls == 1)
+	Admin.handle(owner, "perfect")
+	Admin.handle(owner, "troll")
+	check("admin charges", profiles[OWNER].charges.perfect == 3 and profiles[OWNER].charges.troll == 3)
+	profiles[OWNER].drinks, profiles[OWNER].chairs = { water = true }, { default = true }
+	Admin.handle(owner, "unlockSkins")
+	check("admin unlock skins all", profiles[OWNER].drinks.grape and profiles[OWNER].chairs.lava)
+	Admin.handle(owner, "resetSkins")
+	check("admin reset skins", profiles[OWNER].drinks.grape == nil and profiles[OWNER].equipped.chair == "default")
+	Admin.handle(owner, "resetData")
+	local r = profiles[OWNER]
+	check("admin reset data", r.coins == 0 and r.wins == 0 and r.charges.perfect == 0 and r.drinks == nil and r.tutorialDone == false)
+	check("admin reset keeps receipts", r.receipts.r1 == 1)
+	check("admin reset keeps private keys", r._saved == true)
+
+	local studio = { UserId = -1 }
+	Admin.bind({ ids = {}, isStudio = true, ctx = {}, edit = function()
+		return false
+	end, actions = {} })
+	check("admin studio no profile yet", Admin.handle(studio, "coins") == "Profile not loaded yet")
+	Admin.bind({ ids = {}, isStudio = false, ctx = {}, edit = function()
+		error("must not run")
+	end, actions = {} })
+	check("admin live empty list refuses all", Admin.handle(owner, "coins") == nil and Admin.handle(studio, "coins") == nil)
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	error("tests failed")

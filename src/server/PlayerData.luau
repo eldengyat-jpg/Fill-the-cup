@@ -61,6 +61,8 @@ local function defaults()
 	}
 end
 
+PlayerData.defaults = defaults -- Admin panel: "reset my data"
+
 local function reconcile(data)
 	if data.onboard == nil then
 		-- Profile from before these fields: a returning player, not a new one.
