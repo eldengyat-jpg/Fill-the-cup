@@ -72,6 +72,7 @@ local doneShown = false -- the YOU'RE READY card shows once
 local bubbleTw, slideTw = nil, nil
 local token = 0 -- bumps on every step change; delayed beats check it
 local offsetControls, offsetAbove = 182, 272 -- px from the bottom edge (TableClient's applyLayout)
+local offsetTop = 0 -- px from the top edge to the bottom of the score plates (under LEAVE too)
 local lastAbove = false
 
 local function stopLoops()
@@ -291,14 +292,31 @@ local function buildPopup(gui)
 		Selectable = false,
 		ZIndex = Z + 4,
 	})
-	skipBtn.Activated:Connect(function()
+	local function skip()
 		if refs.toServer then
 			refs.toServer:FireServer("skipGuide")
 		end
 		Guide.on = false
 		st.on = false
 		Guide.hide()
-	end)
+	end
+	skipBtn.Activated:Connect(skip)
+	-- Phones draw the card at 0.6 (a 22 px X): an invisible hit box keeps the tap target >= 44 px on screen.
+	local hit = Instance.new("TextButton")
+	hit.Text = ""
+	hit.BackgroundTransparency = 1
+	hit.Selectable = false
+	hit.AnchorPoint = Vector2.new(0.5, 0.5)
+	hit.Position = UDim2.fromScale(0.5, 0.5)
+	hit.ZIndex = Z + 5
+	hit.Parent = skipBtn
+	hit.Activated:Connect(skip)
+	local function sizeHit()
+		local n = math.max(36, math.ceil(44 / math.max(popScale.Scale, 0.1)))
+		hit.Size = UDim2.fromOffset(n, n)
+	end
+	sizeHit()
+	popScale:GetPropertyChangedSignal("Scale"):Connect(sizeHit)
 
 	-- Art tile on the left of the body.
 	artBox = Instance.new("Frame")
@@ -407,6 +425,8 @@ local function restPos()
 	else
 		x = 12
 		y = math.min(gs.Y * 0.45 - h / 2, gs.Y - offsetControls - 64 - h)
+		-- Never over LEAVE or the left score plate: on short phones that wins over the gap above the controls.
+		y = math.min(math.max(y, offsetTop + 6), gs.Y - offsetControls - h)
 	end
 	return UDim2.fromOffset(x, math.max(8, y))
 end
@@ -585,8 +605,8 @@ function Guide.mount(parent, _hint, r)
 	end)
 end
 
-function Guide.offsets(controls, above)
-	offsetControls, offsetAbove = controls, above
+function Guide.offsets(controls, above, top)
+	offsetControls, offsetAbove, offsetTop = controls, above, top or 0
 	if pill then
 		pill.Position = UDim2.new(0.5, 0, 1, -(lastAbove and offsetAbove or offsetControls))
 	end

@@ -239,18 +239,17 @@ for side = 1, 2 do
 	local x0 = onLeft and 0 or 28
 	p.x0 = x0
 	p.icon = img(holder, "", { Position = UDim2.fromOffset(x0 - 8, 2), Size = UDim2.fromOffset(90, 90), ZIndex = 4 })
+	-- Fixed size: TextScaled plus truncation cut names to ~6 letters ("SQUIDG..."). 26 x the 0.6 phone floor = 16 px.
 	p.name = text(holder, {
 		Position = UDim2.fromOffset(x0 + 84, 10),
 		Size = UDim2.fromOffset(188, 38),
+		TextScaled = false,
+		TextSize = 26,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextColor3 = CREAM,
 		ZIndex = 6, -- over the pour stream, which passes behind the name
 	}, { font = CARTOON, stroke = 3 })
-	local fit = Instance.new("UITextSizeConstraint")
-	fit.MaxTextSize = 32
-	fit.MinTextSize = 24 -- x the 0.6 phone HUD floor = 14 px
-	fit.Parent = p.name
 	for k = 1, Config.WIN_TARGET do
 		local cup = img(holder, Catalog.ICONS.cupEmpty, {
 			AnchorPoint = Vector2.new(0.5, 0.5), -- scales about its centre in the pour
@@ -702,7 +701,7 @@ local resTitle = text(results, { Position = UDim2.new(0, 0, 0, 10), Size = UDim2
 local resPrize = text(results, { Position = UDim2.new(0, 0, 0, 56), Size = UDim2.new(1, 0, 0, 30) }, { stroke = 3 })
 -- Streak row: "WIN STREAK 3" after a win; after a loss that ended a streak, the Streak Saver offer.
 local resStreak = text(results, { Position = UDim2.new(0, 0, 0, 92), Size = UDim2.new(1, 0, 0, 34), TextColor3 = Color3.fromHex("FF9A3C") }, { stroke = 3 })
-local saveBtn = button(results, "SAVE STREAK", "premium", { Position = UDim2.new(0.12, 0, 0, 90), Size = UDim2.new(0.76, 0, 0, 40), Visible = false })
+local saveBtn = button(results, "SAVE STREAK", "premium", { Position = UDim2.new(0.12, 0, 0, 86), Size = UDim2.new(0.76, 0, 0, 40), Visible = false })
 local rematchBtn = button(results, "REMATCH", "go", { Position = UDim2.new(0.04, 0, 0, 142), Size = UDim2.new(0.44, 0, 0, 76) })
 local resLeave = button(results, "LEAVE", "danger", { Position = UDim2.new(0.52, 0, 0, 142), Size = UDim2.new(0.44, 0, 0, 76) })
 local myStreak = nil -- latest private streak info from the server
@@ -790,9 +789,23 @@ function applyLayout()
 
 	-- Solo and results panels shrink to fit between the top HUD and the bottom edge.
 	local ps = math.clamp((size.Y - hudBottom - 34) / 250, 0.6, 1)
-	panelScale[solo].Scale = ps
+	local ss = ps
+	local mobile = Device.kind() == "mobile"
+	if mobile then
+		-- Phones: the top HUD is hidden while Waiting, so the solo panel only has to fit the height; results use
+		-- all the room under the HUD. Both span most of the width on screen (the UIScale would shrink them to
+		-- ~290 px with 7-9 px button text), and the paid SAVE STREAK stays >= 44 px tall.
+		ss = math.clamp((size.Y - 40) / 200, 0.6, 1)
+		ps = math.clamp((size.Y - hudBottom - 16) / 240, 0.6, 1)
+	end
+	panelScale[solo].Scale = ss
 	panelScale[results].Scale = ps
-	Guide.offsets(L.bottom + ctrlH + 10, 16 + math.ceil(250 * ps) + 10)
+	solo.Size = UDim2.new(mobile and 0.94 / ss or 0.6, 0, 0, 156)
+	results.Size = UDim2.new(mobile and 0.94 / ps or 0.6, 0, 0, 240)
+	soloLimit.MaxSize = Vector2.new(mobile and 4000 or 620, 210)
+	resLimit.MaxSize = Vector2.new(mobile and 4000 or 620, 250)
+	saveBtn.Size = UDim2.new(0.76, 0, 0, mobile and math.clamp(math.ceil(44 / ps), 40, 54) or 40)
+	Guide.offsets(L.bottom + ctrlH + 10, 16 + math.ceil(250 * ps) + 10, math.max(L.edge + L.leave.Y, hudTop + math.ceil((PLATE_Y + PLATE_H) * s)))
 end
 hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout)
 player:GetAttributeChangedSignal("ForceDevice"):Connect(applyLayout)
@@ -1994,7 +2007,7 @@ end
 leaveBtn.Activated:Connect(pressLeave)
 -- Gamepad: the View/Select button is LEAVE (same two-press confirm during a match).
 ContextActionService:BindActionAtPriority("PourLeave", function(_, state)
-	if state == Enum.UserInputState.Begin and leaveBtn.Visible then
+	if state == Enum.UserInputState.Begin and leaveBtn.Visible and hud.Visible and mySeat then -- lobby: let Select through
 		pressLeave()
 		return Enum.ContextActionResult.Sink
 	end
